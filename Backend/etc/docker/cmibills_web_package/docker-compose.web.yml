@@ -1,0 +1,19 @@
+version: "3.8"
+
+services:
+  cmibills_web:
+    container_name: cmibills_web
+    image: 172.16.2.186:5001/cmibills_web:v1.0.0
+    restart: always
+    ports:
+      - "44324:44324"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./CMIBills.Web.env
+    networks:
+      - cmibills
+
+networks:
+  cmibills:
+    external: true

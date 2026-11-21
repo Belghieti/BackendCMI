@@ -1,0 +1,32 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@using CMIBills.POSAuthentication.Web.Pages.Terminals
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.POSAuthentication.Terminals;
+@using System.Globalization
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@model DetailModalModel
+@{
+}
+<form autocomplete="off" asp-page="/Terminals/DetailModal">
+    <abp-modal id="TerminalDetailModal">
+        <abp-modal-header title="@L["TerminalDetails"].Value"></abp-modal-header>
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+            <abp-input asp-for="ActorName" readonly="true" />
+            <abp-input asp-for="PdvName" readonly="true" />
+            <abp-input asp-for="TerminalBarand" readonly="true" />
+            <abp-input asp-for="TerminalModel" readonly="true" />
+            <abp-input asp-for="TerminalOPSys" readonly="true" />
+            <abp-input asp-for="Terminaltype" readonly="true" />
+            <abp-input asp-for="Terminalcapacities" readonly="true" />
+            <abp-input asp-for="Terminalstatus" readonly="true" />
+            <abp-input asp-for="Terminal.SerialNumber" readonly="true" />
+            <abp-input asp-for="Terminal.MacAddress" readonly="true" />
+            <abp-input asp-for="Terminal.IpAddress" readonly="true" />
+        </abp-modal-body>
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+    </form>

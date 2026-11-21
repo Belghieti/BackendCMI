@@ -1,0 +1,818 @@
+pipeline {
+    agent any
+    
+    parameters {
+        choice(
+            name: 'DEPLOYMENT_MODE',
+            choices: ['AUTO_CHANGED', 'SINGLE_SERVICE', 'ALL_SERVICES', 'GATEWAYS', 'APPS'],
+            description: 'Select deployment mode (AUTO_CHANGED = deploy only changed services)'
+        )
+        choice(
+            name: 'SERVICE_NAME',
+            choices: [
+                'administration', 'audit-logging', 'creances', 'file-management',
+                'gdpr', 'identity', 'integration', 'language',
+                'merchantconfiguration', 'notification', 'payment', 'posauthentication',
+                'reconciliation', 'saas', 'web-gateway', 'public-gateway',
+                'auth-server', 'backoffice', 'web', 'public'
+            ],
+            description: 'Select service to deploy (SINGLE_SERVICE mode only)'
+        )
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'staging', 'production'],
+            description: 'Target environment'
+        )
+        booleanParam(
+            name: 'SKIP_TESTS',
+            defaultValue: false,
+            description: 'Skip tests during build'
+        )
+        booleanParam(
+            name: 'FORCE_REBUILD',
+            defaultValue: false,
+            description: 'Force rebuild and redeploy even if no changes detected'
+        )
+        string(
+            name: 'REPO_CREDENTIAL_ID',
+            defaultValue: 'AZURE_DEVOPS_PAT',
+            description: 'Jenkins credentials ID for repository'
+        )
+        string(
+            name: 'GIT_URL',
+            defaultValue: 'https://dev.azure.com/B3G-CMI/CMI%20Bills/_git/Backend',
+            description: 'Repository clone URL'
+        )
+        string(
+            name: 'GIT_BRANCH',
+            defaultValue: 'test/final',
+            description: 'Branch to build from'
+        )
+    }
+
+    environment {
+        DOCKER_REGISTRY = '192.168.88.132:5001'
+        DOCKER_NETWORK = 'cmibills'
+        HOST_IP = 'host-gateway'
+        DOTNET_TARGET = 'net9.0'
+        RABBITMQ_HOST = 'rabbitmq'
+        
+        SONARQUBE_URL = 'http://192.168.88.132:9001'
+        PATH = "${env.PATH}:/root/.dotnet/tools"
+
+        // Microservices configuration with paths for change detection
+        SERVICES_CONFIG = '''
+        {
+            "administration": {"path":"services/administration/CMIBills.AdministrationService","httpPort":44301,"grpcPort":7001},
+            "audit-logging": {"path":"services/audit-logging/CMIBills.AuditLoggingService","httpPort":44302,"grpcPort":7002},
+            "creances": {"path":"services/creances/CMIBills.Creances","httpPort":44303,"grpcPort":7003},
+            "file-management": {"path":"services/file-management/CMIBills.FileManagementService","httpPort":44304,"grpcPort":7004},
+            "gdpr": {"path":"services/gdpr/CMIBills.GdprService","httpPort":44305,"grpcPort":7005},
+            "identity": {"path":"services/identity/CMIBills.IdentityService","httpPort":44306,"grpcPort":7006},
+            "integration": {"path":"services/integration/CMIBills.Integration","httpPort":44300,"grpcPort":7010},
+            "language": {"path":"services/language/CMIBills.LanguageService","httpPort":44307,"grpcPort":7007},
+            "merchantconfiguration": {"path":"services/merchantconfiguration/CMIBills.MerchantConfiguration","httpPort":44308,"grpcPort":7008},
+            "notification": {"path":"services/notification/CMIBills.Notification","httpPort":44309,"grpcPort":7009},
+            "payment": {"path":"services/payment/CMIBills.Payment","httpPort":44310,"grpcPort":7011},
+            "posauthentication": {"path":"services/posauthentication/CMIBills.POSAuthentication","httpPort":44311,"grpcPort":7012},
+            "reconciliation": {"path":"services/reconciliation/CMIBills.Reconciliation","httpPort":44312,"grpcPort":7013},
+            "saas": {"path":"services/saas/CMIBills.SaasService","httpPort":44313,"grpcPort":7014},
+            "web-gateway": {"path":"gateways/web/CMIBills.WebGateway","httpPort":44320,"grpcPort":0},
+            "public-gateway": {"path":"gateways/public/CMIBills.PublicGateway","httpPort":44321,"grpcPort":0},
+            "auth-server": {"path":"apps/auth-server/CMIBills.AuthServer","httpPort":44330,"grpcPort":0},
+            "backoffice": {"path":"apps/backoffice/CMIBills.Backoffice","httpPort":44331,"grpcPort":0},
+            "web": {"path":"apps/web/CMIBills.Web","httpPort":44332,"grpcPort":0},
+            "public": {"path":"apps/public/CMIBills.Web.Public","httpPort":44333,"grpcPort":0}
+        }
+        '''
+    }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        timestamps()
+        ansiColor('xterm')
+        buildDiscarder(logRotator(numToKeepStr: '30', daysToKeepStr: '30'))
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Checking out monorepo:"
+                    echo "  URL: ${params.GIT_URL}"
+                    echo "  Branch: ${params.GIT_BRANCH}"
+                    echo "  Credentials: ${params.REPO_CREDENTIAL_ID}"
+                    echo "═══════════════════════════════════════════════════"
+                    
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "*/${params.GIT_BRANCH}"]],
+                        doGenerateSubmoduleConfigurations: false,
+                        extensions: [
+                            [$class: 'CleanBeforeCheckout'],
+                            [$class: 'CloneOption', depth: 0, shallow: false, noTags: false]
+                        ],
+                        userRemoteConfigs: [[
+                            url: params.GIT_URL,
+                            credentialsId: params.REPO_CREDENTIAL_ID
+                        ]]
+                    ])
+                    
+                    echo "✅ Monorepo checkout completed"
+                }
+            }
+        }
+
+        stage('Detect Changes') {
+            when {
+                expression { params.DEPLOYMENT_MODE == 'AUTO_CHANGED' }
+            }
+            steps {
+                script {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "🔍 Detecting changed services..."
+                    echo "═══════════════════════════════════════════════════"
+                    
+                    def changedServices = detectChangedServices(env.SERVICES_CONFIG)
+                    
+                    if (changedServices.isEmpty()) {
+                        echo "ℹ️  No service changes detected in this commit"
+                        echo "Deployment will be skipped"
+                        env.SERVICES_TO_DEPLOY = ""
+                        currentBuild.result = 'SUCCESS'
+                        return
+                    }
+                    
+                    env.SERVICES_TO_DEPLOY = changedServices.join(',')
+                    
+                    echo "Changed services detected:"
+                    changedServices.each { service ->
+                        echo "  • ${service}"
+                    }
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Prepare') {
+            steps {
+                script {
+                    // If AUTO_CHANGED mode already set SERVICES_TO_DEPLOY in Detect Changes stage
+                    if (params.DEPLOYMENT_MODE != 'AUTO_CHANGED') {
+                        env.SERVICES_TO_DEPLOY = determineServices(
+                            params.DEPLOYMENT_MODE,
+                            params.SERVICE_NAME,
+                            env.SERVICES_CONFIG
+                        )
+                    }
+                    
+                    // Skip if no services to deploy
+                    if (!env.SERVICES_TO_DEPLOY || env.SERVICES_TO_DEPLOY.trim().isEmpty()) {
+                        echo "═══════════════════════════════════════════════════"
+                        echo "ℹ️  No services to deploy - skipping pipeline"
+                        echo "═══════════════════════════════════════════════════"
+                        currentBuild.result = 'SUCCESS'
+                        return
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Deployment Configuration:"
+                    echo "  Mode: ${params.DEPLOYMENT_MODE}"
+                    echo "  Environment: ${params.ENVIRONMENT}"
+                    echo "  Branch: ${params.GIT_BRANCH}"
+                    echo "  Services: ${env.SERVICES_TO_DEPLOY}"
+                    echo "  Skip Tests: ${params.SKIP_TESTS}"
+                    echo "  Force Rebuild: ${params.FORCE_REBUILD}"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Restore Dependencies') {
+            when {
+                expression { env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty() }
+            }
+            steps {
+                script {
+                    echo "Restoring .NET dependencies for selected microservices..."
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        def serviceConfig = servicesConfig[svcName]
+                        if (serviceConfig == null) {
+                            echo "⚠️  Warning: No configuration found for ${svcName}, skipping restore"
+                            return
+                        }
+                        
+                        def servicePath = serviceConfig.path
+                        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+                        echo "Restoring: ${svcName}"
+                        
+                        sh """
+                            set -e
+                            if [ -d "${servicePath}" ]; then
+                                cd ${servicePath}
+                                
+                                PROJECT_FILE=\$(find . -maxdepth 1 -name "*.csproj" | head -n 1)
+                                
+                                if [ -n "\$PROJECT_FILE" ]; then
+                                    echo "  → Project: \$PROJECT_FILE"
+                                    dotnet restore "\$PROJECT_FILE" \
+                                        --verbosity minimal \
+                                        --force
+                                    echo "  ✅ Restore completed for ${svcName}"
+                                else
+                                    echo "  ⚠️  No .csproj found in ${servicePath}"
+                                    exit 1
+                                fi
+                            else
+                                echo "  ❌ Directory not found: ${servicePath}"
+                                exit 1
+                            fi
+                        """
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ All dependencies restored successfully"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            when {
+                expression { env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty() }
+            }
+            steps {
+                script {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "🔍 Running SonarQube Analysis"
+                    echo "═══════════════════════════════════════════════════"
+                    
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'SONARQUBE_TOKEN',
+                            usernameVariable: 'SONAR_USER',
+                            passwordVariable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        servicesToDeploy.each { serviceName ->
+                            def svcName = serviceName.trim()
+                            if (!svcName) return
+                            
+                            def serviceConfig = servicesConfig[svcName]
+                            if (serviceConfig == null) {
+                                echo "⚠️  Warning: No configuration for ${svcName}, skipping analysis"
+                                return
+                            }
+                            
+                            def servicePath = serviceConfig.path
+                            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+                            echo "Analyzing: ${svcName}"
+                            
+                            sh """
+                                set -e
+                                cd ${servicePath}
+                                
+                                # Find the .csproj file
+                                PROJECT_FILE=\$(find . -maxdepth 1 -name "*.csproj" | head -n 1)
+                                
+                                if [ -z "\$PROJECT_FILE" ]; then
+                                    echo "  ⚠️  No .csproj found, skipping analysis"
+                                    exit 0
+                                fi
+                                
+                                # Extract project name from .csproj
+                                PROJECT_NAME=\$(basename "\$PROJECT_FILE" .csproj)
+                                
+                                echo "  → Project: \$PROJECT_NAME"
+                                echo "  → Starting SonarQube analysis..."
+                                
+                                # Install SonarScanner for .NET if not already installed
+                                if ! command -v dotnet-sonarscanner &> /dev/null; then
+                                    echo "  → Installing SonarScanner for .NET..."
+                                    dotnet tool install --global dotnet-sonarscanner || true
+                                fi
+                                
+                                # Begin SonarQube analysis
+                                dotnet sonarscanner begin \
+                                    /k:"cmibills-${svcName}" \
+                                    /n:"CMIBills.${svcName}" \
+                                    /d:sonar.host.url="http://192.168.88.132:9001" \
+                                    /d:sonar.login="${SONAR_TOKEN}" \
+                                    /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
+                                    /d:sonar.cs.vstest.reportsPaths="**/*.trx"
+                                
+                                # Build the project
+                                dotnet build "\$PROJECT_FILE" --configuration Release --no-restore
+                                
+                                # End SonarQube analysis and upload results
+                                dotnet sonarscanner end /d:sonar.login="${SONAR_TOKEN}"
+                                
+                                echo "  ✅ SonarQube analysis completed for ${svcName}"
+                                echo "  📊 View report: http://192.168.88.132:9001/dashboard?id=cmibills-${svcName}"
+                            """
+                        }
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ All SonarQube analyses completed"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            when {
+                allOf {
+                    expression { env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty() }
+                    expression { params.ENVIRONMENT == 'production' } // Only enforce for production
+                }
+            }
+            steps {
+                script {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "🚦 Checking SonarQube Quality Gates"
+                    echo "═══════════════════════════════════════════════════"
+                    
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    def qualityGateFailed = false
+                    
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'SONARQUBE_TOKEN',
+                            usernameVariable: 'SONAR_USER',
+                            passwordVariable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        servicesToDeploy.each { serviceName ->
+                            def svcName = serviceName.trim()
+                            if (!svcName) return
+                            
+                            echo "Checking quality gate for: ${svcName}"
+                            
+                            def qualityGateStatus = sh(
+                                script: """
+                                    curl -s -u "${SONAR_TOKEN}:" \
+                                        "http://192.168.88.132:9001/api/qualitygates/project_status?projectKey=cmibills-${svcName}" \
+                                        | grep -o '"status":"[^"]*"' \
+                                        | cut -d'"' -f4
+                                """,
+                                returnStdout: true
+                            ).trim()
+                            
+                            echo "  → Quality Gate Status: ${qualityGateStatus}"
+                            
+                            if (qualityGateStatus != "OK") {
+                                echo "  ❌ Quality gate failed for ${svcName}"
+                                qualityGateFailed = true
+                            } else {
+                                echo "  ✅ Quality gate passed for ${svcName}"
+                            }
+                        }
+                    }
+                    
+                    if (qualityGateFailed) {
+                        error "❌ Quality gate check failed. Stopping deployment to production."
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ All quality gates passed"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            when {
+                allOf {
+                    expression { !params.SKIP_TESTS }
+                    expression { env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty() }
+                }
+            }
+            steps {
+                script {
+                    echo "Running tests for selected microservices..."
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        def serviceConfig = servicesConfig[svcName]
+                        if (serviceConfig == null) return
+                        
+                        def servicePath = serviceConfig.path
+                        def serviceDir = servicePath.substring(0, servicePath.lastIndexOf('/'))
+                        
+                        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+                        echo "Testing: ${svcName}"
+                        
+                        sh """
+                            set +e
+                            cd ${serviceDir}
+                            
+                            find . -name "*.Tests.csproj" -type f | while read -r testProject; do
+                                echo "  → Running tests: \$testProject"
+                                dotnet test "\$testProject" \
+                                    --configuration Release \
+                                    --no-restore \
+                                    --logger "trx;LogFileName=${svcName}_test_results.trx" \
+                                    --verbosity minimal
+                                
+                                if [ \$? -ne 0 ]; then
+                                    echo "  ⚠️  Tests failed for \$testProject"
+                                fi
+                            done
+                        """
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ Test execution completed"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/*_test_results.trx'
+                    archiveArtifacts artifacts: '**/*_test_results.trx', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Build & Deploy Services') {
+            when {
+                expression { env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty() }
+            }
+            steps {
+                script {
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    if (servicesToDeploy.isEmpty()) {
+                        echo "No services to deploy"
+                        return
+                    }
+
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Building and deploying ${servicesToDeploy.size()} service(s) in parallel"
+                    echo "═══════════════════════════════════════════════════"
+
+                    def parallelBranches = [:]
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        parallelBranches[svcName] = {
+                            node {
+                                timeout(time: 30, unit: 'MINUTES') {
+                                    script {
+                                        checkout([
+                                            $class: 'GitSCM',
+                                            branches: [[name: "*/${params.GIT_BRANCH}"]],
+                                            doGenerateSubmoduleConfigurations: false,
+                                            extensions: [
+                                                [$class: 'CloneOption', depth: 1, shallow: true]
+                                            ],
+                                            userRemoteConfigs: [[
+                                                url: params.GIT_URL,
+                                                credentialsId: params.REPO_CREDENTIAL_ID
+                                            ]]
+                                        ])
+                                        
+                                        def serviceConfig = servicesConfig[svcName]
+                                        if (serviceConfig == null) {
+                                            error "No configuration found for service: ${svcName}"
+                                        }
+                                        deploySingleService(svcName, serviceConfig)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    parallel parallelBranches
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (env.SERVICES_TO_DEPLOY && !env.SERVICES_TO_DEPLOY.trim().isEmpty()) {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ DEPLOYMENT SUCCESSFUL"
+                    echo "Environment: ${params.ENVIRONMENT}"
+                    echo "Mode: ${params.DEPLOYMENT_MODE}"
+                    echo "Services: ${env.SERVICES_TO_DEPLOY}"
+                    echo "Build: #${env.BUILD_NUMBER}"
+                    echo "═══════════════════════════════════════════════════"
+                } else {
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ PIPELINE COMPLETED"
+                    echo "No services required deployment"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+        failure {
+            echo "═══════════════════════════════════════════════════"
+            echo "❌ DEPLOYMENT FAILED"
+            echo "Check logs above for error details"
+            echo "═══════════════════════════════════════════════════"
+        }
+        always {
+            script {
+                echo "Cleaning workspace..."
+                sh '''
+                    find . -type d -name "bin" -exec rm -rf {} + 2>/dev/null || true
+                    find . -type d -name "obj" -exec rm -rf {} + 2>/dev/null || true
+                    find . -type d -name "publish" -exec rm -rf {} + 2>/dev/null || true
+                    echo "✅ Cleanup completed"
+                '''
+            }
+        }
+    }
+}
+
+
+def detectChangedServices(String servicesJson) {
+    def servicesConfig = readJSON text: servicesJson
+    def changedServices = []
+    
+    try {
+        // Get changed files between current commit and previous commit
+        def changedFiles = sh(
+            script: '''
+                if [ -z "$(git rev-parse HEAD^)" ]; then
+                    # First commit, get all files
+                    git diff-tree --no-commit-id --name-only -r HEAD
+                else
+                    # Compare with previous commit
+                    git diff --name-only HEAD^ HEAD
+                fi
+            ''',
+            returnStdout: true
+        ).trim()
+        
+        if (!changedFiles) {
+            echo "No changed files detected"
+            return changedServices
+        }
+        
+        echo "Changed files:"
+        changedFiles.split('\n').each { file ->
+            echo "  • ${file}"
+        }
+        
+        // Check which services are affected by the changes
+        servicesConfig.each { serviceName, config ->
+            def servicePath = config.path
+            
+            // Check if any changed file is in this service's directory
+            def serviceChanged = changedFiles.split('\n').any { file ->
+                file.startsWith(servicePath)
+            }
+            
+            if (serviceChanged) {
+                changedServices.add(serviceName)
+                echo "✅ Service '${serviceName}' has changes"
+            }
+        }
+        
+    } catch (Exception e) {
+        echo "⚠️  Error detecting changes: ${e.message}"
+        echo "Falling back to deploy all services"
+        return servicesConfig.keySet().toList()
+    }
+    
+    return changedServices
+}
+
+def determineServices(String deployMode, String serviceName, String servicesJson) {
+    def servicesMap = readJSON text: servicesJson
+    
+    switch (deployMode) {
+        case 'SINGLE_SERVICE':
+            if (!serviceName) {
+                error "SERVICE_NAME must be specified for SINGLE_SERVICE mode"
+            }
+            return serviceName
+            
+        case 'ALL_SERVICES':
+            return servicesMap.keySet().join(',')
+            
+        case 'GATEWAYS':
+            return 'web-gateway,public-gateway'
+            
+        case 'APPS':
+            return 'auth-server,backoffice,web,public'
+            
+        case 'AUTO_CHANGED':
+            // This is handled in the "Detect Changes" stage
+            return ""
+            
+        default:
+            error "Unknown DEPLOYMENT_MODE: ${deployMode}"
+    }
+}
+
+def deploySingleService(String serviceName, Map serviceConfig) {
+    echo "═══════════════════════════════════════════════════"
+    echo "🚀 Deploying Microservice: ${serviceName}"
+    echo "═══════════════════════════════════════════════════"
+    
+    def servicePath = serviceConfig.path
+    def httpPort = serviceConfig.httpPort as Integer
+    def grpcPort = serviceConfig.grpcPort as Integer
+    def imageBase = "cmibills.${serviceName}".toLowerCase().replaceAll('_', '.')
+    def buildTag = "${params.ENVIRONMENT}-${env.BUILD_NUMBER}"
+    def imageLatest = "${env.DOCKER_REGISTRY}/${imageBase}:latest"
+    def imageTagged = "${env.DOCKER_REGISTRY}/${imageBase}:${buildTag}"
+
+    withCredentials([
+        usernamePassword(
+            credentialsId: 'DOCKER_REGISTRY_CREDENTIALS',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )
+    ]) {
+        echo "[${serviceName}] 📦 Building .NET application..."
+        sh '''
+            set -e
+            cd ''' + servicePath + '''
+            
+            PROJECT_FILE=$(find . -maxdepth 1 -name "*.csproj" | head -n 1)
+            
+            if [ -z "$PROJECT_FILE" ]; then
+                echo "❌ ERROR: No .csproj file found"
+                exit 1
+            fi
+            
+            echo "  → Project: $PROJECT_FILE"
+            echo "  → Restoring dependencies..."
+            dotnet restore "$PROJECT_FILE" --verbosity minimal
+            
+            echo "  → Publishing..."
+            dotnet publish "$PROJECT_FILE" \
+                --configuration Release \
+                --output ./bin/Release/''' + env.DOTNET_TARGET + '''/publish/ \
+                --no-restore \
+                --verbosity minimal
+            
+            echo "  ✅ Build completed"
+        '''
+
+        echo "[${serviceName}] 🐳 Building Docker image..."
+        sh '''
+            set -e
+            cd ''' + servicePath + '''
+            
+            echo "''' + env.DOCKER_PASS + '''" | docker login ''' + env.DOCKER_REGISTRY + ''' \
+                --username "''' + env.DOCKER_USER + '''" \
+                --password-stdin
+            
+            echo "  → Pulling existing image for cache..."
+            docker pull ''' + imageLatest + ''' || echo "  ℹ️  No previous image found"
+            
+            echo "  → Building image..."
+            docker build \
+                --pull \
+                --cache-from ''' + imageLatest + ''' \
+                --tag ''' + imageLatest + ''' \
+                --tag ''' + imageTagged + ''' \
+                --build-arg BUILDKIT_INLINE_CACHE=1 \
+                .
+            
+            echo "  → Pushing images..."
+            docker push ''' + imageLatest + '''
+            docker push ''' + imageTagged + '''
+            
+            echo "  ✅ Docker image built and pushed"
+        '''
+
+        def shouldDeploy = params.FORCE_REBUILD || checkImageChanged(serviceName, imageLatest)
+        
+        if (!shouldDeploy) {
+            echo "[${serviceName}] ℹ️  No changes detected, skipping container restart"
+            return
+        }
+
+        echo "[${serviceName}] 🚢 Deploying container..."
+        deployContainer(serviceName, imageLatest, httpPort, grpcPort)
+        
+        echo "[${serviceName}] 🔍 Verifying deployment..."
+        verifyContainer(serviceName)
+        
+        echo "═══════════════════════════════════════════════════"
+        echo "[${serviceName}] ✅ DEPLOYED SUCCESSFULLY"
+        echo "  Image: ${imageTagged}"
+        echo "  HTTP Port: ${httpPort > 0 ? httpPort : 'N/A'}"
+        echo "  gRPC Port: ${grpcPort > 0 ? grpcPort : 'N/A'}"
+        echo "═══════════════════════════════════════════════════"
+    }
+}
+
+def deployContainer(String serviceName, String image, int httpPort, int grpcPort) {
+    sh '''
+        set -e
+        
+        EXISTING=$(docker ps -aq -f "name=cmibills_''' + serviceName + '''" || true)
+        if [ -n "$EXISTING" ]; then
+            echo "  → Stopping existing container..."
+            docker stop cmibills_''' + serviceName + ''' || true
+            docker rm -f cmibills_''' + serviceName + ''' || true
+        fi
+        
+        DOCKER_CMD="docker run -d"
+        DOCKER_CMD="$DOCKER_CMD --name cmibills_''' + serviceName + '''"
+        DOCKER_CMD="$DOCKER_CMD --network ''' + env.DOCKER_NETWORK + '''"
+        DOCKER_CMD="$DOCKER_CMD --add-host localhost:''' + env.HOST_IP + '''"
+        DOCKER_CMD="$DOCKER_CMD --restart unless-stopped"
+        DOCKER_CMD="$DOCKER_CMD -e ASPNETCORE_ENVIRONMENT=''' + params.ENVIRONMENT + '''"
+        DOCKER_CMD="$DOCKER_CMD -e RabbitMQ__Connections__Default__HostName=''' + env.RABBITMQ_HOST + '''"
+        
+        if [ ''' + httpPort + ''' -gt 0 ]; then
+            DOCKER_CMD="$DOCKER_CMD -p ''' + httpPort + ''':''' + httpPort + '''"
+            DOCKER_CMD="$DOCKER_CMD -e Kestrel__Endpoints__Http__Url=http://''' + env.HOST_IP + ''':''' + httpPort + '''"
+        fi
+        
+        if [ ''' + grpcPort + ''' -gt 0 ]; then
+            DOCKER_CMD="$DOCKER_CMD -p ''' + grpcPort + ''':''' + grpcPort + '''"
+            DOCKER_CMD="$DOCKER_CMD -e Kestrel__Endpoints__gRPC__Url=http://''' + env.HOST_IP + ''':''' + grpcPort + '''"
+        fi
+        
+        DOCKER_CMD="$DOCKER_CMD ''' + image + '''"
+        
+        echo "  → Starting new container..."
+        eval $DOCKER_CMD
+        
+        echo "  ✅ Container started"
+    '''
+}
+
+def verifyContainer(String serviceName) {
+    sh '''
+        set -e
+        
+        MAX_ATTEMPTS=36
+        ATTEMPT=0
+        
+        while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            STATUS=$(docker inspect -f '{{.State.Status}}' cmibills_''' + serviceName + ''' 2>/dev/null || echo "not_found")
+            
+            if [ "$STATUS" = "running" ]; then
+                HEALTH_CONFIG=$(docker inspect -f '{{json .State.Health}}' cmibills_''' + serviceName + ''' 2>/dev/null || echo "null")
+                
+                if [ "$HEALTH_CONFIG" != "null" ]; then
+                    HEALTH_STATUS=$(docker inspect -f '{{.State.Health.Status}}' cmibills_''' + serviceName + ''' 2>/dev/null || echo "unknown")
+                    echo "  → Health: $HEALTH_STATUS"
+                    
+                    if [ "$HEALTH_STATUS" = "healthy" ]; then
+                        echo "  ✅ Container is healthy!"
+                        exit 0
+                    fi
+                else
+                    echo "  ✅ Container is running (no health check configured)"
+                    exit 0
+                fi
+            fi
+            
+            ATTEMPT=$((ATTEMPT + 1))
+            echo "  → Waiting for container... (attempt $ATTEMPT/$MAX_ATTEMPTS)"
+            sleep 5
+        done
+        
+        echo "  ❌ ERROR: Container failed to become ready"
+        echo "  Container logs:"
+        docker logs --tail 50 cmibills_''' + serviceName + ''' || true
+        exit 1
+    '''
+}
+
+def checkImageChanged(String serviceName, String image) {
+    try {
+        def result = sh(
+            script: "docker manifest inspect ${image} >/dev/null 2>&1 && echo 'EXISTS' || echo 'NOT_FOUND'",
+            returnStdout: true
+        ).trim()
+        
+        return result == 'EXISTS'
+    } catch (Exception e) {
+        echo "  ℹ️  Could not check image status: ${e.message}"
+        return true
+    }
+}

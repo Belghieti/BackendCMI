@@ -1,0 +1,7 @@
+{
+  "packages": {
+    "CMIBills.WebGateway": {
+      "path": "CMIBills.WebGateway/CMIBills.WebGateway.abppkg"
+    }
+  }
+}

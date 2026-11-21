@@ -1,0 +1,3640 @@
+{
+  "modules": {
+    "payment": {
+      "rootPath": "payment",
+      "remoteServiceName": "Payment",
+      "controllers": {
+        "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodsAppService": {
+          "controllerName": "ActorPaymentMethods",
+          "controllerGroupName": "ActorPaymentMethods",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodsAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService",
+              "name": "IActorPaymentMethodsAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput",
+                      "typeSimple": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                      "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                      "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+                  }
+                },
+                {
+                  "name": "GetEnabledMethodsByActorIdAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "actorId",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Collections.Generic.List<CMIBills.Payment.PaymentMethods.PaymentMethodDto>",
+                    "typeSimple": "[CMIBills.Payment.PaymentMethods.PaymentMethodDto]"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetEnabledMethodsByActorIdAsyncByActorId": {
+              "uniqueName": "GetEnabledMethodsByActorIdAsyncByActorId",
+              "name": "GetEnabledMethodsByActorIdAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/actor-payment-methods/enabled-methods-by-actor-id/{actorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "actorId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "actorId",
+                  "name": "actorId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Collections.Generic.List<CMIBills.Payment.PaymentMethods.PaymentMethodDto>",
+                "typeSimple": "[CMIBills.Payment.PaymentMethods.PaymentMethodDto]"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            },
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/actor-payment-methods",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput",
+                  "typeSimple": "CMIBills.Payment.ActorPaymentMethods.GetActorPaymentMethodsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMethodId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IsEnabled",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Configuration",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FeesOverrideMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FeesOverrideMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LimitsOverride",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/actor-payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/actor-payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/actor-payment-methods",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                  "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                  "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/payment/actor-payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                  "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                  "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.ActorPaymentMethods.ActorPaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.ActorPaymentMethods.IActorPaymentMethodsAppService"
+            }
+          }
+        },
+        "CMIBills.Payment.Controllers.DemoController": {
+          "controllerName": "Demo",
+          "controllerGroupName": "Demo",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Payment.Controllers.DemoController",
+          "interfaces": [],
+          "actions": {
+            "HelloWorld": {
+              "uniqueName": "HelloWorld",
+              "name": "HelloWorld",
+              "httpMethod": "GET",
+              "url": "api/payment/demo/hello",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Controllers.DemoController"
+            },
+            "HelloWorldAuthorized": {
+              "uniqueName": "HelloWorldAuthorized",
+              "name": "HelloWorldAuthorized",
+              "httpMethod": "GET",
+              "url": "api/payment/demo/hello-authorized",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Controllers.DemoController"
+            }
+          }
+        },
+        "CMIBills.Payment.PaymentMethods.PaymentMethodsAppService": {
+          "controllerName": "PaymentMethods",
+          "controllerGroupName": "PaymentMethods",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Payment.PaymentMethods.PaymentMethodsAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService",
+              "name": "IPaymentMethodsAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput",
+                      "typeSimple": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.PaymentMethods.PaymentMethodDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.PaymentMethods.PaymentMethodDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                      "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                      "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                    "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payment-methods",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput",
+                  "typeSimple": "CMIBills.Payment.PaymentMethods.GetPaymentMethodsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Name",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Code",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Description",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Provider",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IsActive",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MinAmountMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MinAmountMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxAmountMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxAmountMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionFeeMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionFeeMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SupportedCurrencies",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "RequiredFields",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Configuration",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ApiEndpoint",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TestMode",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PriorityMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PriorityMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IconUrl",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.PaymentMethods.PaymentMethodDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.PaymentMethods.PaymentMethodDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payment-methods",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                  "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                  "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/payment/payment-methods/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                  "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                  "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.PaymentMethods.PaymentMethodDto",
+                "typeSimple": "CMIBills.Payment.PaymentMethods.PaymentMethodDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.PaymentMethods.IPaymentMethodsAppService"
+            }
+          }
+        },
+        "CMIBills.Payment.Payments.PaymentsAppService": {
+          "controllerName": "Payments",
+          "controllerGroupName": "Payments",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Payment.Payments.PaymentsAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.Payment.Payments.IPaymentsAppService",
+              "name": "IPaymentsAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Payments.GetPaymentsInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Payments.GetPaymentsInput",
+                      "typeSimple": "CMIBills.Payment.Payments.GetPaymentsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Payments.PaymentDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Payments.PaymentDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Payments.PaymentDto",
+                    "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Payments.PaymentCreateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Payments.PaymentCreateDto",
+                      "typeSimple": "CMIBills.Payment.Payments.PaymentCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Payments.PaymentDto",
+                    "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Payments.PaymentUpdateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                      "typeSimple": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Payments.PaymentDto",
+                    "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+                  }
+                },
+                {
+                  "name": "GetListAsExcelFileAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Payments.PaymentExcelDownloadDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Payments.PaymentExcelDownloadDto",
+                      "typeSimple": "CMIBills.Payment.Payments.PaymentExcelDownloadDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Content.IRemoteStreamContent",
+                    "typeSimple": "Volo.Abp.Content.IRemoteStreamContent"
+                  }
+                },
+                {
+                  "name": "DeleteByIdsAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "paymentIds",
+                      "typeAsString": "System.Collections.Generic.List`1[[System.Guid, System.Private.CoreLib, Version=9.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], System.Private.CoreLib",
+                      "type": "System.Collections.Generic.List<System.Guid>",
+                      "typeSimple": "[string]",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "DeleteAllAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Payments.GetPaymentsInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Payments.GetPaymentsInput",
+                      "typeSimple": "CMIBills.Payment.Payments.GetPaymentsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "GetDownloadTokenAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Shared.DownloadTokenResultDto",
+                    "typeSimple": "CMIBills.Payment.Shared.DownloadTokenResultDto"
+                  }
+                },
+                {
+                  "name": "InitiatePaymentAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentResultDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentResultDto"
+                  }
+                },
+                {
+                  "name": "GetPaymentDetailsAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "reference",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "methodCode",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse"
+                  }
+                },
+                {
+                  "name": "UpdatePaymentStatusAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentConfirmationResultDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentConfirmationResultDto"
+                  }
+                },
+                {
+                  "name": "GetPaymentStatusAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "reference",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentStatusDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentStatusDto"
+                  }
+                },
+                {
+                  "name": "GetFatouratiImpaysAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "request",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse"
+                  }
+                },
+                {
+                  "name": "CreatePaymentAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "request",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Payments.PaymentCreateDto",
+                    "typeSimple": "CMIBills.Payment.Payments.PaymentCreateDto"
+                  }
+                },
+                {
+                  "name": "CancelPaymentAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto"
+                  }
+                },
+                {
+                  "name": "NotifyPaymentStatusAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto"
+                  }
+                },
+                {
+                  "name": "RetrieveLastBillAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.LastBillResponseDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.LastBillResponseDto"
+                  }
+                },
+                {
+                  "name": "RetrieveLastBillFatouratiAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto"
+                  }
+                },
+                {
+                  "name": "GetPaymentHistoryAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput",
+                      "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto>"
+                  }
+                },
+                {
+                  "name": "GetPaymentQrCodeAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "reference",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentQrCodeDto",
+                    "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentQrCodeDto"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "InitiatePaymentAsyncByInput": {
+              "uniqueName": "InitiatePaymentAsyncByInput",
+              "name": "InitiatePaymentAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/initiate-payment",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentResultDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.InitiatePaymentResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "UpdatePaymentStatusAsyncByInput": {
+              "uniqueName": "UpdatePaymentStatusAsyncByInput",
+              "name": "UpdatePaymentStatusAsync",
+              "httpMethod": "PUT",
+              "url": "api/payment/payments/payment-status",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.UpdatePaymentStatusDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentConfirmationResultDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentConfirmationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetPaymentStatusAsyncByReference": {
+              "uniqueName": "GetPaymentStatusAsyncByReference",
+              "name": "GetPaymentStatusAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/payment-status",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "reference",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "reference",
+                  "name": "reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentStatusDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentStatusDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetPaymentDetailsAsyncByReferenceAndMethodCode": {
+              "uniqueName": "GetPaymentDetailsAsyncByReferenceAndMethodCode",
+              "name": "GetPaymentDetailsAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/payment-details",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "reference",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "methodCode",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "reference",
+                  "name": "reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "methodCode",
+                  "name": "methodCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetFatouratiImpaysAsyncByInput": {
+              "uniqueName": "GetFatouratiImpaysAsyncByInput",
+              "name": "GetFatouratiImpaysAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/fatourati-impays",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.GetFatouratiImpayesRequest",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "TypeCanal",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "OperatorCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BillerCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BillCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "CreancierVals",
+                  "jsonName": null,
+                  "type": "System.Collections.Generic.List<CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.CreancierVal>",
+                  "typeSimple": "[CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.CreancierVal]",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PdvCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "RefTxSysPmt",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "RefTxFatourati",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Outlet",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Params",
+                  "jsonName": null,
+                  "type": "System.Collections.Generic.List<CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.Param>",
+                  "typeSimple": "[CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.Param]",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.HttpCommunications.Fatourati.GetImpayesResponse"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "CreatePaymentAsyncByInput": {
+              "uniqueName": "CreatePaymentAsyncByInput",
+              "name": "CreatePaymentAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/payment",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.CreatePaymentRequest",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Payments.PaymentCreateDto",
+                "typeSimple": "CMIBills.Payment.Payments.PaymentCreateDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "CancelPaymentAsyncByInput": {
+              "uniqueName": "CancelPaymentAsyncByInput",
+              "name": "CancelPaymentAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/cancel-payment",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PushCancelRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "NotifyPaymentStatusAsyncByInput": {
+              "uniqueName": "NotifyPaymentStatusAsyncByInput",
+              "name": "NotifyPaymentStatusAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/notify-payment-status",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.NotifyPaymentStatusDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentOperationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "RetrieveLastBillAsyncByInput": {
+              "uniqueName": "RetrieveLastBillAsyncByInput",
+              "name": "RetrieveLastBillAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/retrieve-last-bill",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.LastBillRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.LastBillResponseDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.LastBillResponseDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetPaymentHistoryAsyncByInput": {
+              "uniqueName": "GetPaymentHistoryAsyncByInput",
+              "name": "GetPaymentHistoryAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/payment-history",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput",
+                  "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.GetPaymentHistoryInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "StartDate",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "EndDate",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Status",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMethod",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "RetrieveLastBillFatouratiAsync": {
+              "uniqueName": "RetrieveLastBillFatouratiAsync",
+              "name": "RetrieveLastBillFatouratiAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments/retrieve-last-bill-fatourati",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentHistoryDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetPaymentQrCodeAsyncByReference": {
+              "uniqueName": "GetPaymentQrCodeAsyncByReference",
+              "name": "GetPaymentQrCodeAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/payment-qr-code",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "reference",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "reference",
+                  "name": "reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Services.Dtos.Payments.PaymentQrCodeDto",
+                "typeSimple": "CMIBills.Payment.Services.Dtos.Payments.PaymentQrCodeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Payments.GetPaymentsInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Payments.GetPaymentsInput",
+                  "typeSimple": "CMIBills.Payment.Payments.GetPaymentsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ExternalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentStatus",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Currency",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMethod",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FailureReason",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentChannel",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "OperatorCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Payments.PaymentDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Payments.PaymentDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Payments.PaymentDto",
+                "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/payments/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/payments",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Payments.PaymentCreateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Payments.PaymentCreateDto",
+                  "typeSimple": "CMIBills.Payment.Payments.PaymentCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Payments.PaymentCreateDto",
+                  "typeSimple": "CMIBills.Payment.Payments.PaymentCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Payments.PaymentDto",
+                "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/payment/payments/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Payments.PaymentUpdateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                  "typeSimple": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                  "typeSimple": "CMIBills.Payment.Payments.PaymentUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Payments.PaymentDto",
+                "typeSimple": "CMIBills.Payment.Payments.PaymentDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetListAsExcelFileAsyncByInput": {
+              "uniqueName": "GetListAsExcelFileAsyncByInput",
+              "name": "GetListAsExcelFileAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/as-excel-file",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Payments.PaymentExcelDownloadDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Payments.PaymentExcelDownloadDto",
+                  "typeSimple": "CMIBills.Payment.Payments.PaymentExcelDownloadDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "DownloadToken",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ExternalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentStatus",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Currency",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMethod",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FailureReason",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentChannel",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "OperatorCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Content.IRemoteStreamContent",
+                "typeSimple": "Volo.Abp.Content.IRemoteStreamContent"
+              },
+              "allowAnonymous": true,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "DeleteByIdsAsyncByPaymentIds": {
+              "uniqueName": "DeleteByIdsAsyncByPaymentIds",
+              "name": "DeleteByIdsAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/payments/by-ids",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "paymentIds",
+                  "typeAsString": "System.Collections.Generic.List`1[[System.Guid, System.Private.CoreLib, Version=9.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], System.Private.CoreLib",
+                  "type": "System.Collections.Generic.List<System.Guid>",
+                  "typeSimple": "[string]",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "paymentIds",
+                  "name": "paymentIds",
+                  "jsonName": null,
+                  "type": "System.Collections.Generic.List<System.Guid>",
+                  "typeSimple": "[string]",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "DeleteAllAsyncByInput": {
+              "uniqueName": "DeleteAllAsyncByInput",
+              "name": "DeleteAllAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/payments/all",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Payments.GetPaymentsInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Payments.GetPaymentsInput",
+                  "typeSimple": "CMIBills.Payment.Payments.GetPaymentsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Reference",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ExternalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentStatus",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMin",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TotalAmountMax",
+                  "jsonName": null,
+                  "type": "System.Decimal?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Currency",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMethod",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentMode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "FailureReason",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalRef",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PaymentChannel",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "OperatorCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            },
+            "GetDownloadTokenAsync": {
+              "uniqueName": "GetDownloadTokenAsync",
+              "name": "GetDownloadTokenAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/payments/download-token",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "CMIBills.Payment.Shared.DownloadTokenResultDto",
+                "typeSimple": "CMIBills.Payment.Shared.DownloadTokenResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Payment.Payments.IPaymentsAppService"
+            }
+          }
+        },
+        "CMIBills.Payment.Receipts.ReceiptsAppService": {
+          "controllerName": "Receipts",
+          "controllerGroupName": "Receipts",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Payment.Receipts.ReceiptsAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.Payment.Receipts.IReceiptsAppService",
+              "name": "IReceiptsAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Receipts.GetReceiptsInput, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Receipts.GetReceiptsInput",
+                      "typeSimple": "CMIBills.Payment.Receipts.GetReceiptsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Receipts.ReceiptDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Receipts.ReceiptDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                    "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Receipts.ReceiptCreateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                      "typeSimple": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                    "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.Payment.Receipts.ReceiptUpdateDto, CMIBills.Payment.Contracts",
+                      "type": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                      "typeSimple": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                    "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/receipts",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Receipts.GetReceiptsInput, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Receipts.GetReceiptsInput",
+                  "typeSimple": "CMIBills.Payment.Receipts.GetReceiptsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TransactionId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ReceiptNumber",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Template",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Data",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Format",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PrintedAtMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PrintedAtMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ReprintedAtMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ReprintedAtMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IsPrinted",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ReprintCountMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ReprintCountMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "QrCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "DigitalCopy",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "EmailSent",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SmsSent",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Receipts.ReceiptDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.Payment.Receipts.ReceiptDto>"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Receipts.IReceiptsAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/payment/receipts/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Receipts.IReceiptsAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/payment/receipts/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Receipts.IReceiptsAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/payment/receipts",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Receipts.ReceiptCreateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                  "typeSimple": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                  "typeSimple": "CMIBills.Payment.Receipts.ReceiptCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Receipts.IReceiptsAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/payment/receipts/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.Payment.Receipts.ReceiptUpdateDto, CMIBills.Payment.Contracts",
+                  "type": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                  "typeSimple": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                  "typeSimple": "CMIBills.Payment.Receipts.ReceiptUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.Payment.Receipts.ReceiptDto",
+                "typeSimple": "CMIBills.Payment.Receipts.ReceiptDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Payment.Receipts.IReceiptsAppService"
+            }
+          }
+        }
+      }
+    }
+  },
+  "types": {}
+}

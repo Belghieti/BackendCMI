@@ -1,0 +1,115 @@
+volumes:
+  cmibills_payment:
+  cmibills_notification:
+  cmibills_posauthentication:
+  cmibills_merchantconfiguration:
+  cmibills_reconciliation:
+  cmibills_thememanagement:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  cmibills_payment:
+    container_name: cmibills_payment
+    image: 172.16.2.186:5001/cmibills.payment:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_payment:/var/lib/cmibills_payment
+    networks:
+      - cmibills
+    ports:
+      - "44380:44380"
+      - "7002:7002"
+    extra_hosts:
+      - "localhost:host-gateway"
+      - "test.fatourati.ma:PLACEHOLDER"
+      - "auth-dev.cmi.co.ma:172.16.2.31"
+      - "agg-fatourati-dev.cmi.co.ma:172.16.2.31"
+      - "agg-merchant-qa.cmi.co.ma:172.16.2.31"
+    env_file:
+      - ./docker-environnement/business-env/CMIBills.Payment.env
+
+  cmibills_notification:
+    container_name: cmibills_notification
+    image: 172.16.2.186:5001/cmibills.notification:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_notification:/var/lib/cmibills_notification
+    networks:
+      - cmibills
+    ports:
+      - "44336:44336"
+      - "7008:7008"
+    extra_hosts:
+      - "localhost:host-gateway"
+      - "dev-cmibills-ntfy.cmi.co.ma:172.16.13.125"
+    env_file:
+      - ./docker-environnement/business-env/CMIBills.Notification.env
+
+  cmibills_posauthentication:
+    container_name: cmibills_posauthentication
+    image: 172.16.2.186:5001/cmibills.posauthentication:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_posauthentication:/var/lib/cmibills_posauthentication
+    networks:
+      - cmibills
+    ports:
+      - "44347:44347"
+      - "7004:7004"
+    extra_hosts:
+      - "localhost:host-gateway"
+      - "dev-cmibills-ntfy.cmi.co.ma:172.16.13.125"
+    env_file:
+      - ./docker-environnement/business-env/CMIBills.POSAuthentication.env
+
+  cmibills_merchantconfiguration:
+    container_name: cmibills_merchantconfiguration
+    image: 172.16.2.186:5001/cmibills.merchantconfiguration:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_merchantconfiguration:/var/lib/cmibills_merchantconfiguration
+    networks:
+      - cmibills
+    ports:
+      - "44301:44301"
+      - "7005:7005"
+    extra_hosts:
+      - "localhost:host-gateway"
+      - "test.fatourati.ma:PLACEHOLDER"
+    env_file:
+      - ./docker-environnement/business-env/CMIBills.MerchantConfiguration.env
+
+  # cmibills_reconciliation:
+  #   container_name: cmibills_reconciliation
+  #   image: 172.16.2.186:5001/cmibills.reconciliation
+  #   restart: always
+  #   volumes:
+  #     - cmibills_reconciliation:/var/lib/cmibills_reconciliation
+  #   networks:
+  #     - cmibills
+  #   ports:
+  #     - "44360:44360"
+  #     - "7007:7007"
+  #   extra_hosts:
+  #     - "localhost:host-gateway"
+  #   env_file:
+  #     - ./docker-environnement/business-env/CMIBills.Reconciliation.env
+
+  cmibills_thememanagement:
+    container_name: cmibills_thememanagement
+    image: 172.16.2.186:5001/cmibills.thememanagement:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_thememanagement:/var/lib/cmibills_thememanagement
+    networks:
+      - cmibills
+    ports:
+      - "44339:44339"
+      - "7009:7009"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/business-env/CMIBills.ThemeManagement.env

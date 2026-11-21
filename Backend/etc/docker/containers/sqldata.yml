@@ -1,0 +1,19 @@
+volumes:
+  cmibills_sqldata:
+networks:
+  cmibills:
+    external: true
+
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:14-alpine
+    volumes:
+      - ~/apps/postgres:/var/lib/postgresql/data
+    networks:
+      - cmibills
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=myPassword
+    ports:
+      - "5432:5432"

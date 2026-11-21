@@ -1,0 +1,35 @@
+{
+  "packages": {
+    "CMIBills.ThemeManagement": {
+      "path": "CMIBills.ThemeManagement/CMIBills.ThemeManagement.abppkg"
+    },
+    "CMIBills.ThemeManagement.Tests": {
+      "path": "CMIBills.ThemeManagement.Tests/CMIBills.ThemeManagement.Tests.abppkg"
+    },
+    "CMIBills.ThemeManagement.Contracts": {
+      "path": "CMIBills.ThemeManagement.Contracts/CMIBills.ThemeManagement.Contracts.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

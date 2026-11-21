@@ -1,0 +1,9 @@
+{
+  "Culture": "en",
+  "Texts": {
+    "Permission:Notification": "Notification",
+    "Permission:Notification.Send": "Send notifications",
+    "Permission:Notification.Settings": "Manage notification settings",
+    "Permission:Notification.Admin": "Notification administration"
+  }
+}

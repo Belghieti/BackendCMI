@@ -1,0 +1,29 @@
+# After first deploy, create the admin user:
+# docker exec -e NTFY_PASSWORD='cmi2026' cmibills-ntfy ntfy user add --role=admin cmibills-backend
+services:
+  ntfy:
+    image: binwiederhier/ntfy
+    container_name: cmibills-ntfy
+    restart: unless-stopped
+    command: serve
+    ports:
+      - "8066:80"
+    environment:
+      NTFY_BASE_URL: http://localhost:8066
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: read-only
+      NTFY_ENABLE_LOGIN: "true"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+    volumes:
+      - ntfy_data:/var/lib/ntfy
+    networks:
+      - cmibills
+
+volumes:
+  ntfy_data:
+
+networks:
+  cmibills:
+    driver: bridge

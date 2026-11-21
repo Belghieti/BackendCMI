@@ -1,0 +1,156 @@
+volumes:
+  cmibills_elasticdata:
+  cmibills_rabbitmq:
+  cmibills_grafana_storage:
+  cmibills_prometheus_storage:
+  cmibills_prometheus_config:
+  cmibills_portainer_data:
+  cmibills_ntfy_data:
+  cmibills_ntfy_attachments:
+  cmibills_nexus_data:
+  cmibills_jenkins_home:
+  cmibills_sonarqube_data:
+  cmibills_sonarqube_extensions:
+  cmibills_sonarqube_logs:
+  cmibills_postgresql_data:
+  cmibills_consul_data:
+  cmibills_ntfy_data:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3.12.7-management-alpine
+    restart: always
+    volumes:
+      - cmibills_rabbitmq:/var/lib/rabbitmq
+    networks:
+      - cmibills
+    ports:
+      - "15672:15672"
+      - "5672:5672"
+
+  redis:
+    container_name: redis
+    image: redis:7.2.2-alpine
+    networks:
+      - cmibills
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    container_name: elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.4
+    volumes:
+      - cmibills_elasticdata:/usr/share/elasticsearch/data
+    networks:
+      - cmibills
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.enrollment.enabled=false
+      - ELASTIC_PASSWORD=***REMOVED***
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+
+  kibana:
+    container_name: kibana
+    image: docker.elastic.co/kibana/kibana:8.10.4
+    depends_on:
+      - elasticsearch
+    networks:
+      - cmibills
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=***REMOVED***
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=***REMOVED***
+      - XPACK_REPORTING_ENCRYPTIONKEY=***REMOVED***
+      - XPACK_SECURITY_ENCRYPTIONKEY=***REMOVED***
+    ports:
+      - "5601:5601"
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:10.2.0
+    volumes:
+      - cmibills_grafana_storage:/var/lib/grafana
+    networks:
+      - cmibills
+    ports:
+      - "3001:3000"
+
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v2.47.2
+    volumes:
+      - cmibills_prometheus_storage:/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - cmibills
+    ports:
+      - "9090:9090"
+
+  portainer:
+    container_name: portainer
+    image: portainer/portainer-ce:2.19.1
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - cmibills_portainer_data:/data
+    networks:
+      - cmibills
+    command: -H unix:///var/run/docker.sock
+
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: cmibills-ntfy
+    command: serve
+    ports:
+      - "8066:80"
+    environment:
+      - NTFY_BASE_URL=http://localhost:8066
+      - NTFY_DISABLE_LOGIN=true
+      - NTFY_DISABLE_SIGNUP=true
+    volumes:
+      - cmibills_ntfy_data:/var/cache/ntfy
+      - cmibills_ntfy_attachments:/var/lib/ntfy
+    networks:
+      - cmibills
+    volumes:
+      - cmibills_consul_data:/consul/data
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # After first deploy, create the admin user:
+  # docker exec -e NTFY_PASSWORD='cmi2026' cmibills-ntfy ntfy user add --role=admin cmibills-backend
+  ntfy:
+    image: binwiederhier/ntfy
+    container_name: cmibills-ntfy
+    restart: unless-stopped
+    command: serve
+    ports:
+      - "8066:80"
+    environment:
+      NTFY_BASE_URL: http://localhost:8066
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: read-only
+      NTFY_ENABLE_LOGIN: "true"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+    volumes:
+      - cmibills_ntfy_data:/var/lib/ntfy
+    networks:
+      - cmibills
+      s

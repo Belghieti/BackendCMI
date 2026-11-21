@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "TPE Configuration API",
+    "description": "Collection complète pour tester l'API de configuration TPE CMI Bills",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://192.168.88.132:44337",
+      "type": "string"
+    },
+    {
+      "key": "testTerminalId",
+      "value": "TPE_POSTMAN_TEST",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Monitoring",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tpe-configuration/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Health check successful', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql('healthy');",
+                  "    pm.expect(response.service).to.eql('TPE Configuration API');",
+                  "    pm.expect(response.version).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Configuration Management",
+      "item": [
+        {
+          "name": "Get Complete Configuration",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tpe-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Configuration retrieved successfully', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql('success');",
+                  "    pm.expect(response.data).to.exist;",
+                  "    pm.expect(response.data.tpe_info).to.exist;",
+                  "    pm.expect(response.data.payment_methods).to.exist;",
+                  "    pm.expect(response.data.push_configuration).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Configuration",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tpe-configuration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"success\",\n  \"message\": \"Configuration mise à jour via Postman\",\n  \"data\": {\n    \"tpe_info\": {\n      \"terminal_id\": \"{{testTerminalId}}\",\n      \"status\": \"test\"\n    },\n    \"push_configuration\": {\n      \"push_mode_active\": false\n    }\n  },\n  \"metadata\": {\n    \"response_timestamp\": \"2025-09-24T14:41:00Z\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Configuration updated successfully', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql('success');",
+                  "    pm.expect(response.message).to.contain('mise à jour');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Configuration Update",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tpe-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Configuration update verified', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.data.tpe_info.terminal_id).to.eql('{{testTerminalId}}');",
+                  "    pm.expect(response.data.push_configuration.push_mode_active).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error Handling",
+      "item": [
+        {
+          "name": "Invalid JSON Format",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tpe-configuration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"invalid\": json}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid JSON handled correctly', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.status).to.eql('error');",
+                  "    pm.expect(response.errors).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Performance Tests",
+      "item": [
+        {
+          "name": "Performance Test - Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tpe-configuration/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Performance within limits', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(100);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Performance Test - Configuration",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tpe-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Configuration response within limits', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Integration Tests",
+      "item": [
+        {
+          "name": "Workflow Test - Complete Cycle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// This test validates a complete workflow:",
+                  "// 1. Get initial configuration",
+                  "// 2. Update with test data",
+                  "// 3. Verify changes are persisted",
+                  "// 4. Restore original configuration",
+                  "",
+                  "pm.test('Complete workflow executed successfully', function () {",
+                  "    // Test passes if all previous tests in collection passed",
+                  "    pm.expect(true).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

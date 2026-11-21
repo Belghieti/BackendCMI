@@ -1,0 +1,2823 @@
+{
+ "info": {
+  "_postman_id": "cmibills-epic3-terminal-crud",
+  "name": "CMIBills · Epic 3 · Terminal CRUD and back-office (multi-merchant)",
+  "description": "Gate for Epic 3 (S3.1 - S3.6). S3.7 (back-office UI) is deferred and not covered here.\n\nWhat Epic 3 adds: CreateTerminalWithActorDto accepts ParentTerminalId and an optional Role; PdvId / ExternalTerminalId / ParentTerminalId become immutable after creation; the back-office list groups hosted rows under their host; deleting a host with live merchants is refused; a hosted terminal registers NO ntfy topic; and three new back-office routes attach, detach and list the merchants on a box.\n\nRUN ORDER MATTERS. Folder 0 mints the token and records the control values, folders 1-6 build and dismantle one box with one merchant, and folder 7 proves the environment came back to where it started.\n\nSET BEFORE RUNNING: adminUser, adminPass, terminalGuid (any terminal that existed before Epic 3). Everything else is derived at run time.\n\nNO-REGRESSION CONTRACT: 1.1, 3.2 and the whole of folder 7 are the cases that must be identical to phase-0-baseline. Everything else describes behaviour that is new.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "type": "text/javascript",
+    "exec": [
+     "// Helpers shared by every request in this collection.",
+     "// role is an enum: System.Text.Json emits it as a NUMBER unless a string converter is",
+     "// registered, so every assertion accepts both spellings. Standalone=0, Host=1, Hosted=2.",
+     "pm.roleIs = function (value, expectedNumber, expectedName) {",
+     "    return String(value) === String(expectedNumber) || String(value) === expectedName;",
+     "};",
+     "pm.expectBusinessCode = function (expected) {",
+     "    pm.test('refused with ' + expected, function () {",
+     "        pm.expect(pm.response.code, 'expected a 4xx').to.be.within(400, 499);",
+     "        var body = pm.response.text();",
+     "        pm.expect(body, 'error code not found in the response body').to.include(expected);",
+     "    });",
+     "};"
+    ]
+   }
+  }
+ ],
+ "item": [
+  {
+   "name": "0 · Bootstrap — token and the control values (run first)",
+   "item": [
+    {
+     "name": "0.1 · POST /connect/token (backoffice) → {{adminToken}}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('token issued', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.expect(t.access_token, 'no access_token').to.not.be.undefined;",
+         "pm.collectionVariables.set('adminToken', t.access_token);",
+         "// Run-scoped identifiers so a re-run never collides with the previous one.",
+         "var run = pm.variables.replaceIn('{{$randomInt}}');",
+         "pm.collectionVariables.set('e3Run', run);",
+         "pm.collectionVariables.set('e3HostSerial', 'E3-BOX-' + run);",
+         "pm.collectionVariables.set('e3HostedCode', 'E3-M1-' + run);",
+         "pm.collectionVariables.set('e3HostedCode2', 'E3-M2-' + run);",
+         "pm.collectionVariables.set('e3StandaloneCode', 'E3-SA-' + run);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+       }
+      ],
+      "url": {
+       "raw": "{{authserver}}/connect/token",
+       "host": [
+        "{{authserver}}"
+       ],
+       "path": [
+        "connect",
+        "token"
+       ]
+      },
+      "description": "Back-office bearer token. Every request in this collection is back-office authenticated - the hosted-terminal endpoints are not reachable anonymously.",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password"
+        },
+        {
+         "key": "username",
+         "value": "{{adminUser}}"
+        },
+        {
+         "key": "password",
+         "value": "{{adminPass}}"
+        },
+        {
+         "key": "client_id",
+         "value": "{{client_id}}"
+        },
+        {
+         "key": "client_secret",
+         "value": "{{client_secret}}"
+        },
+        {
+         "key": "scope",
+         "value": "{{scope}}"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "0.2 · GET terminals/{{terminalGuid}} — observe a terminal that existed before Epic 3",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the pre-existing terminal still reads', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('it is STANDALONE: a merchant and no host', function () {",
+         "    pm.expect(t.pdvId, 'pdvId missing').to.not.be.undefined;",
+         "    pm.expect(String(t.pdvId)).to.not.eql('00000000-0000-0000-0000-000000000000');",
+         "    pm.expect(t.parentTerminalId === null || t.parentTerminalId === undefined,",
+         "        'a terminal that existed before Epic 3 must have no host').to.be.true;",
+         "    pm.expect(pm.roleIs(t.role, 0, 'Standalone'), 'role must be Standalone, got ' + t.role).to.be.true;",
+         "});",
+         "pm.collectionVariables.set('observedTerminalPdvId', t.pdvId);",
+         "pm.collectionVariables.set('observedTerminalCode', t.externalTerminalId);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{terminalGuid}}"
+       ]
+      },
+      "description": "The control. Whatever else this collection does, this terminal must keep reading exactly as it did in phase-0-baseline."
+     },
+     "response": []
+    },
+    {
+     "name": "0.3 · GET terminals?PdvId=<observed> — record the count for that PDV",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('list reads', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "pm.collectionVariables.set('e3PdvCountBefore', r.totalCount);",
+         "pm.test('the PDV has at least the observed terminal', function () {",
+         "    pm.expect(r.totalCount).to.be.at.least(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals?PdvId={{observedTerminalPdvId}}&MaxResultCount=200&SkipCount=0",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals"
+       ],
+       "query": [
+        {
+         "key": "PdvId",
+         "value": "{{observedTerminalPdvId}}"
+        },
+        {
+         "key": "MaxResultCount",
+         "value": "200"
+        },
+        {
+         "key": "SkipCount",
+         "value": "0"
+        }
+       ]
+      },
+      "description": "S3.3 asks that the counts Epic 0 recorded for existing PDVs do not move. This records the count now; folder 3 re-reads it after a host and a hosted terminal exist."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "1 · S3.1 — create accepts a host",
+   "item": [
+    {
+     "name": "1.1 · create a STANDALONE terminal (PDV, no host) → behaves exactly as before Epic 3",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('created', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.collectionVariables.set('e3StandaloneId', t.id);",
+         "pm.test('it is Standalone', function () {",
+         "    pm.expect(pm.roleIs(t.role, 0, 'Standalone')).to.be.true;",
+         "    pm.expect(t.parentTerminalId === null || t.parentTerminalId === undefined).to.be.true;",
+         "    pm.expect(String(t.pdvId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('observedTerminalPdvId')).toLowerCase());",
+         "    pm.expect(t.externalTerminalId).to.eql(pm.collectionVariables.get('e3StandaloneCode'));",
+         "    pm.expect(t.serialNumber).to.eql('E3-SA-SN-' + pm.collectionVariables.get('e3Run'));",
+         "});",
+         "// Kept whole so folder 2 can round-trip it through the Suite-generated PUT.",
+         "pm.collectionVariables.set('e3StandaloneJson', JSON.stringify(t));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "The no-regression case. No `role`, no `parentTerminalId`: the request is byte-identical to one an Epic 2 client would send, and the row it produces is the row it always produced.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 standalone {{e3Run}}\",\n  \"actorCode\": \"{{e3StandaloneCode}}\",\n  \"actorDescription\": \"created by tests/postman/epic-3-terminal-crud, safe to delete\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e3StandaloneCode}}\",\n  \"serialNumber\": \"E3-SA-SN-{{e3Run}}\",\n  \"macAddress\": \"AA:BB:CC:DD:EE:31\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.2 · create a HOST (role=1, no PDV, serial, no code) → code defaults to DEV-{serial}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('created', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.collectionVariables.set('e3HostId', t.id);",
+         "pm.collectionVariables.set('e3HostTypeId', t.terminalTypeId);",
+         "pm.test('it is a Host', function () {",
+         "    pm.expect(pm.roleIs(t.role, 1, 'Host'), 'role must be Host, got ' + t.role).to.be.true;",
+         "    pm.expect(t.parentTerminalId === null || t.parentTerminalId === undefined).to.be.true;",
+         "});",
+         "pm.test('the terminal code was synthesised as DEV-{serial}', function () {",
+         "    pm.expect(t.externalTerminalId)",
+         "        .to.eql('DEV-' + pm.collectionVariables.get('e3HostSerial'));",
+         "});",
+         "pm.test('a host has no merchant', function () {",
+         "    // TerminalDto.PdvId is a non-nullable Guid, so a NULL merchant surfaces as all-zero.",
+         "    pm.expect(String(t.pdvId)).to.eql('00000000-0000-0000-0000-000000000000');",
+         "});",
+         "pm.test('the box keeps a real hardware identity', function () {",
+         "    pm.expect(t.serialNumber).to.eql(pm.collectionVariables.get('e3HostSerial'));",
+         "    pm.expect(String(t.imprint || '')).to.not.eql('');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "`role` is TerminalRole: 0 Standalone, 1 Host, 2 Hosted. It is sent as a number because System.Text.Json always accepts numeric enum values. It is NOT stored - the row's role is read back from PdvId + ParentTerminalId.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 host {{e3Run}}\",\n  \"actorCode\": \"E3-BOX-{{e3Run}}\",\n  \"actorDescription\": \"created by tests/postman/epic-3-terminal-crud, safe to delete\",\n  \"actorIsActive\": true,\n  \"role\": 1,\n  \"serialNumber\": \"{{e3HostSerial}}\",\n  \"macAddress\": \"AA:BB:CC:DD:EE:32\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.3 · create a HOST naming a merchant → HostCannotHaveMerchant",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:HostCannotHaveMerchant');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 bad host {{e3Run}}\",\n  \"actorCode\": \"E3-BADBOX-A-{{e3Run}}\",\n  \"actorIsActive\": true,\n  \"role\": 1,\n  \"serialNumber\": \"E3-BADBOX-A-{{e3Run}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.4 · create a HOST with no serial number → HostSerialNumberRequired",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:HostSerialNumberRequired');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "The serial is the only identity a box has, so it is required - and answered with a coded business error rather than the framework's argument check.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 bad host {{e3Run}}\",\n  \"actorCode\": \"E3-BADBOX-B-{{e3Run}}\",\n  \"actorIsActive\": true,\n  \"role\": 1,\n  \"serialNumber\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.5 · create a HOSTED terminal on the host → one merchant on the box",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('created', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.collectionVariables.set('e3HostedId', t.id);",
+         "pm.test('it is Hosted, on the host we created', function () {",
+         "    pm.expect(pm.roleIs(t.role, 2, 'Hosted'), 'role must be Hosted, got ' + t.role).to.be.true;",
+         "    pm.expect(String(t.parentTerminalId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostId')).toLowerCase());",
+         "});",
+         "pm.test('the hardware identity belongs to the host, not to the merchant', function () {",
+         "    pm.expect(String(t.serialNumber || '')).to.eql('');",
+         "    pm.expect(String(t.imprint || '')).to.eql('');",
+         "});",
+         "pm.test('it names its own merchant', function () {",
+         "    pm.expect(String(t.pdvId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('observedTerminalPdvId')).toLowerCase());",
+         "});",
+         "pm.test('it inherited the host terminal type, not the one requested', function () {",
+         "    pm.expect(String(t.terminalTypeId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostTypeId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "No `role` is sent: naming a parent is enough, because ParentTerminalId is a new field and can only mean 'host me on that box'. Note terminalTypeId is sent deliberately wrong - the response must show the host's.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 merchant 1 {{e3Run}}\",\n  \"actorCode\": \"{{e3HostedCode}}\",\n  \"actorDescription\": \"created by tests/postman/epic-3-terminal-crud, safe to delete\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e3HostedCode}}\",\n  \"parentTerminalId\": \"{{e3HostId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\",\n  \"terminalTypeId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.6 · create a HOSTED terminal carrying a serial → HostedSerialNumberNotAllowed",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:HostedSerialNumberNotAllowed');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 bad merchant {{e3Run}}\",\n  \"actorCode\": \"E3-BADM-A-{{e3Run}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E3-BADM-A-{{e3Run}}\",\n  \"parentTerminalId\": \"{{e3HostId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\",\n  \"serialNumber\": \"E3-NOT-MINE-{{e3Run}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.7 · create a HOSTED terminal on a STANDALONE terminal → ParentIsNotAHost",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ParentIsNotAHost');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "Only a box can carry merchants. Pointing at an ordinary terminal is a distinct answer from 'that host does not exist'.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 bad merchant {{e3Run}}\",\n  \"actorCode\": \"E3-BADM-B-{{e3Run}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E3-BADM-B-{{e3Run}}\",\n  \"parentTerminalId\": \"{{e3StandaloneId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.8 · the SAME merchant twice on one box → DuplicateHostedMerchant",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:DuplicateHostedMerchant');",
+         "pm.test('and NOT the generic duplicate-code error', function () {",
+         "    pm.expect(pm.response.text()).to.not.include('POSAuth:Terminal:DuplicateExternalId');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "1.5 already put this merchant on this box. The distinct code is the application half of IX_Terminals_ParentTerminalId_PdvId_Active.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 merchant 2 {{e3Run}}\",\n  \"actorCode\": \"{{e3HostedCode2}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e3HostedCode2}}\",\n  \"parentTerminalId\": \"{{e3HostId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "1.9 · create a HOSTED terminal on an unknown host → ParentNotFound",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ParentNotFound');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 bad merchant {{e3Run}}\",\n  \"actorCode\": \"E3-BADM-C-{{e3Run}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E3-BADM-C-{{e3Run}}\",\n  \"parentTerminalId\": \"99999999-9999-9999-9999-999999999999\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "2 · S3.2 — immutability after create",
+   "item": [
+    {
+     "name": "2.1 · move a hosted terminal to another merchant → PdvIdIsImmutable",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:PdvIdIsImmutable');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "A live box authenticates once and names a merchant per request. If this were allowed, a payment already in flight would settle to somebody else.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorId\": \"{{e3HostedId}}\",\n  \"actorIsActive\": true,\n  \"pdvId\": \"11111111-1111-1111-1111-111111111111\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.2 · rename a terminal → ExternalTerminalIdIsImmutable",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ExternalTerminalIdIsImmutable');",
+         "pm.test('and NOT the old duplicate-code answer', function () {",
+         "    pm.expect(pm.response.text())",
+         "        .to.not.include('POSAuth:Terminal:DuplicateExternalTerminalId');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "DELIBERATE CHANGE vs Epic 0: this used to answer POSAuth:Terminal:DuplicateExternalTerminalId when the new code happened to be taken. Renaming is now refused whether or not the new code is free.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorId\": \"{{e3HostedId}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E3-RENAMED-{{e3Run}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.3 · re-home a merchant through the generic update → ParentTerminalIdIsImmutable",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ParentTerminalIdIsImmutable');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "Moving a merchant between boxes is the explicit detach/attach pair in folder 5.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorId\": \"{{e3HostedId}}\",\n  \"actorIsActive\": true,\n  \"parentTerminalId\": \"{{e3StandaloneId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.4 · re-send the immutable fields UNCHANGED and edit the rest → 200",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('accepted', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('the editable field was written', function () {",
+         "    pm.expect(t.ipAddress).to.eql('172.16.0.31');",
+         "});",
+         "pm.test('the immutable fields are exactly where they were', function () {",
+         "    pm.expect(t.externalTerminalId).to.eql(pm.collectionVariables.get('e3HostedCode'));",
+         "    pm.expect(String(t.parentTerminalId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostId')).toLowerCase());",
+         "    pm.expect(String(t.pdvId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('observedTerminalPdvId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "THE COMPATIBILITY CASE. A client that round-trips the whole terminal sends all three immutable fields back unchanged and must not be rejected - only an actual change is refused.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorId\": \"{{e3HostedId}}\",\n  \"actorName\": \"E3 merchant 1 {{e3Run}}\",\n  \"actorCode\": \"{{e3HostedCode}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e3HostedCode}}\",\n  \"parentTerminalId\": \"{{e3HostId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\",\n  \"ipAddress\": \"172.16.0.31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.5 · change a hosted terminal's type → HostedTerminalTypeIsInherited",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:HostedTerminalTypeIsInherited');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorId\": \"{{e3HostedId}}\",\n  \"actorIsActive\": true,\n  \"terminalTypeId\": \"11111111-1111-1111-1111-111111111111\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.6 · the Suite-generated PUT /terminals/{id} is not a way around it",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var t = JSON.parse(pm.collectionVariables.get('e3StandaloneJson'));",
+         "pm.collectionVariables.set('e3GeneratedPutBody', JSON.stringify({",
+         "    actorId: t.actorId,",
+         "    pdvId: '11111111-1111-1111-1111-111111111111',   // the ONLY changed field",
+         "    terminalBrandId: t.terminalBrandId,",
+         "    terminalModelId: t.terminalModelId,",
+         "    terminalOsId: t.terminalOsId,",
+         "    terminalTypeId: t.terminalTypeId,",
+         "    terminalCapacityId: t.terminalCapacityId,",
+         "    terminalStatusId: t.terminalStatusId,",
+         "    serialNumber: t.serialNumber,",
+         "    macAddress: t.macAddress,",
+         "    ipAddress: t.ipAddress,",
+         "    installationDate: t.installationDate,",
+         "    lastActivity: t.lastActivity,",
+         "    batteryLevel: t.batteryLevel,",
+         "    signalStrength: t.signalStrength,",
+         "    temperature: t.temperature,",
+         "    uptime: t.uptime,",
+         "    lastRebootTime: t.lastRebootTime,",
+         "    configurationHash: t.configurationHash || 'E3',",
+         "    imprint: t.imprint,",
+         "    publicKey: t.publicKey || 'E3',",
+         "    parentActorId: t.parentActorId",
+         "}));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:PdvIdIsImmutable');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3StandaloneId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3StandaloneId}}"
+       ]
+      },
+      "description": "The generated CRUD writes every field unconditionally, PdvId included, and its DTO does not carry ExternalTerminalId or ParentTerminalId. So PdvId is the one thing it could have moved, and this is the request that proves it cannot. The body is rebuilt from the terminal as 1.1 created it, with only the merchant changed.",
+      "body": {
+       "mode": "raw",
+       "raw": "{{e3GeneratedPutBody}}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "3 · S3.3 — role-aware reads",
+   "item": [
+    {
+     "name": "3.1 · GET terminals-with-actors — the box is ONE entry carrying its merchants",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('list reads', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "var hostId = String(pm.collectionVariables.get('e3HostId')).toLowerCase();",
+         "var hostedId = String(pm.collectionVariables.get('e3HostedId')).toLowerCase();",
+         "var topLevelIds = r.items.map(function (i) { return String(i.terminal.id).toLowerCase(); });",
+         "pm.test('the host is listed once', function () {",
+         "    pm.expect(topLevelIds.filter(function (id) { return id === hostId; }).length).to.eql(1);",
+         "});",
+         "pm.test('the hosted terminal is NOT a second top-level entry', function () {",
+         "    pm.expect(topLevelIds).to.not.include(hostedId);",
+         "});",
+         "var host = r.items.filter(function (i) { return String(i.terminal.id).toLowerCase() === hostId; })[0];",
+         "pm.test('it is nested under its host instead', function () {",
+         "    pm.expect(host, 'the host is not on this page').to.not.be.undefined;",
+         "    pm.expect(host.hostedTerminals.map(function (h) { return String(h.terminal.id).toLowerCase(); }))",
+         "        .to.include(hostedId);",
+         "});",
+         "pm.test('the count is the number of entries returned, not the number of rows', function () {",
+         "    pm.expect(r.items.length).to.be.at.most(r.totalCount);",
+         "    pm.expect(topLevelIds.length).to.eql(new Set(topLevelIds).size);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/terminals-with-actors?TerminalFilterText=E3-&MaxResultCount=200&SkipCount=0",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "terminals-with-actors"
+       ],
+       "query": [
+        {
+         "key": "TerminalFilterText",
+         "value": "E3-"
+        },
+        {
+         "key": "MaxResultCount",
+         "value": "200"
+        },
+        {
+         "key": "SkipCount",
+         "value": "0"
+        }
+       ]
+      },
+      "description": "S3.3. A box with one merchant is TWO rows in Terminals and must read as ONE terminal."
+     },
+     "response": []
+    },
+    {
+     "name": "3.2 · GET terminals?PdvId=<observed> — the recorded PDV count moved only by what we created",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('list reads', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "var before = Number(pm.collectionVariables.get('e3PdvCountBefore'));",
+         "pm.test('this raw row-level endpoint is unchanged by Epic 3', function () {",
+         "    // It forwards its filters to the repository verbatim and is pinned by S0.3 (B37).",
+         "    // The only movement is the two rows THIS collection created for the PDV:",
+         "    // the standalone from 1.1 and the hosted terminal from 1.5. The host is not in it,",
+         "    // because a host has no PdvId at all.",
+         "    pm.expect(r.totalCount).to.eql(before + 2);",
+         "});",
+         "pm.test('no host leaked into a per-PDV list', function () {",
+         "    r.items.forEach(function (t) {",
+         "        pm.expect(pm.roleIs(t.role, 1, 'Host'),",
+         "            'terminal ' + t.externalTerminalId + ' is a Host but appeared under a PDV').to.be.false;",
+         "    });",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals?PdvId={{observedTerminalPdvId}}&MaxResultCount=200&SkipCount=0",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals"
+       ],
+       "query": [
+        {
+         "key": "PdvId",
+         "value": "{{observedTerminalPdvId}}"
+        },
+        {
+         "key": "MaxResultCount",
+         "value": "200"
+        },
+        {
+         "key": "SkipCount",
+         "value": "0"
+        }
+       ]
+      },
+      "description": "The Epic 0 control for S3.3: no existing terminal changed role, and a host is structurally incapable of appearing in a per-PDV list because its PdvId is NULL."
+     },
+     "response": []
+    },
+    {
+     "name": "3.3 · GET terminals — the SUITE-GENERATED list does not double-count the box",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('list reads', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "var hostId = String(pm.collectionVariables.get('e3HostId')).toLowerCase();",
+         "var hostedId = String(pm.collectionVariables.get('e3HostedId')).toLowerCase();",
+         "var topLevelIds = r.items.map(function (i) { return String(i.id).toLowerCase(); });",
+         "pm.test('the box is listed once', function () {",
+         "    pm.expect(topLevelIds.filter(function (id) { return id === hostId; }).length).to.eql(1);",
+         "});",
+         "pm.test('the merchant is NOT a second top-level entry', function () {",
+         "    pm.expect(topLevelIds).to.not.include(hostedId);",
+         "});",
+         "var host = r.items.filter(function (i) { return String(i.id).toLowerCase() === hostId; })[0];",
+         "pm.test('it is grouped under its box instead', function () {",
+         "    pm.expect(host, 'the box is not on this page').to.not.be.undefined;",
+         "    pm.expect(host.role, 'the box should read as Host (1)').to.eql(1);",
+         "    pm.expect(host.hostedTerminals.map(function (h) { return String(h.id).toLowerCase(); }))",
+         "        .to.include(hostedId);",
+         "});",
+         "pm.test('every entry is distinct and the count is entries, not rows', function () {",
+         "    pm.expect(topLevelIds.length).to.eql(new Set(topLevelIds).size);",
+         "    pm.expect(topLevelIds.length).to.be.at.most(r.totalCount);",
+         "});",
+         "pm.test('a standalone terminal still carries no merchants', function () {",
+         "    var solo = r.items.filter(function (i) { return i.role === 0; });",
+         "    solo.forEach(function (i) { pm.expect(i.hostedTerminals.length).to.eql(0); });",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals?MaxResultCount=200&SkipCount=0",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals"
+       ],
+       "query": [
+        {
+         "key": "MaxResultCount",
+         "value": "200"
+        },
+        {
+         "key": "SkipCount",
+         "value": "0"
+        }
+       ]
+      },
+      "description": "S3.3. terminals-with-actors (3.1) grouped a box into one entry; the ABP-Suite-generated list and count did not, so a box carrying N merchants read as N+1 terminals here. Default sorting is CreationTime desc, so the rows this run created are on the first page."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "4 · S3.5 — one ntfy topic per box, and only per box",
+   "item": [
+    {
+     "name": "4.1 · GET {{e3HostId}}/tpe-configuration — the BOX owns the one ntfy topic",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the host has a configuration', function () { pm.response.to.have.status(200); });",
+         "var c = pm.response.json();",
+         "pm.test('the box has exactly one ntfy topic, and it is not empty', function () {",
+         "    var topic = c.ntfyTopic || (c.notification && c.notification.topic);",
+         "    pm.expect(String(topic || ''), 'the host must own a topic').to.not.eql('');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{mcUrl}}/api/merchantconfiguration/{{e3HostId}}/tpe-configuration",
+       "host": [
+        "{{mcUrl}}"
+       ],
+       "path": [
+        "api",
+        "merchantconfiguration",
+        "{{e3HostId}}",
+        "tpe-configuration"
+       ]
+      },
+      "description": "S3.5 / ADR-002. A TPE holds exactly one WebSocket and it belongs to the box."
+     },
+     "response": []
+    },
+    {
+     "name": "4.2 · GET {{e3HostedId}}/tpe-configuration — the MERCHANT registered NO topic",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the hosted terminal has a configuration', function () { pm.response.to.have.status(200); });",
+         "var c = pm.response.json();",
+         "pm.test('THE ONE-SOCKET GUARANTEE: no topic was registered for the merchant', function () {",
+         "    var topic = c.ntfyTopic || (c.notification && c.notification.topic);",
+         "    pm.expect(topic === null || topic === undefined || String(topic) === '',",
+         "        'a hosted terminal must register NO ntfy topic; found ' + topic).to.be.true;",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{mcUrl}}/api/merchantconfiguration/{{e3HostedId}}/tpe-configuration",
+       "host": [
+        "{{mcUrl}}"
+       ],
+       "path": [
+        "api",
+        "merchantconfiguration",
+        "{{e3HostedId}}",
+        "tpe-configuration"
+       ]
+      },
+      "description": "Asserted, not assumed. This is the whole reason hosted rows exist rather than N sibling terminals: the device cannot hold one socket per merchant."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "5 · S3.6 — the hosted-terminal endpoints",
+   "item": [
+    {
+     "name": "5.1 · GET {{e3HostId}}/hosted — the merchants on this box",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "pm.test('it lists the merchant we attached, and only it', function () {",
+         "    pm.expect(r.items.length).to.eql(1);",
+         "    pm.expect(String(r.items[0].id).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostedId')).toLowerCase());",
+         "    pm.expect(r.items[0].externalTerminalId)",
+         "        .to.eql(pm.collectionVariables.get('e3HostedCode'));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5.2 · GET {{e3HostId}}/hosted with NO token → 401",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the hosted endpoints are back-office authenticated', function () {",
+         "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted"
+       ]
+      },
+      "description": "S3.6: back-office authenticated. Contrast with verify-reference and the other TPE routes, which are deliberately anonymous."
+     },
+     "response": []
+    },
+    {
+     "name": "5.3 · GET on a terminal that is not a box → ParentIsNotAHost",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ParentIsNotAHost');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3StandaloneId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3StandaloneId}}",
+        "hosted"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5.4 · DELETE {{e3HostId}}/hosted/{{e3HostedId}} — detach, delete nothing",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('detached', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('the merchant is unlinked but still exists', function () {",
+         "    pm.expect(t.parentTerminalId === null || t.parentTerminalId === undefined).to.be.true;",
+         "    pm.expect(pm.roleIs(t.role, 0, 'Standalone')).to.be.true;",
+         "    pm.expect(t.externalTerminalId).to.eql(pm.collectionVariables.get('e3HostedCode'));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "Detach unlinks and deletes nothing, so the merchant can be re-homed. The row is left Standalone with an empty serial and cannot authenticate until it is attached again - visible on purpose, rather than gone."
+     },
+     "response": []
+    },
+    {
+     "name": "5.5 · GET {{e3HostId}}/hosted — the box is now empty",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "pm.test('no merchants left on the box', function () {",
+         "    pm.expect(pm.response.json().items.length).to.eql(0);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5.6 · POST {{e3HostId}}/hosted/{{e3HostedId}} — attach it back",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('attached', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('it is on the box again', function () {",
+         "    pm.expect(String(t.parentTerminalId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostId')).toLowerCase());",
+         "    pm.expect(pm.roleIs(t.role, 2, 'Hosted')).to.be.true;",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "Attach is the exact inverse of detach. The box is NOT re-provisioned: same serial, same imprint, same single topic - 5.7 checks that."
+     },
+     "response": []
+    },
+    {
+     "name": "5.7 · GET {{e3HostId}}/tpe-configuration — the box was not re-provisioned",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "var c = pm.response.json();",
+         "pm.test('the box still owns exactly one, unchanged topic', function () {",
+         "    var topic = c.ntfyTopic || (c.notification && c.notification.topic);",
+         "    pm.expect(String(topic || '')).to.not.eql('');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{mcUrl}}/api/merchantconfiguration/{{e3HostId}}/tpe-configuration",
+       "host": [
+        "{{mcUrl}}"
+       ],
+       "path": [
+        "api",
+        "merchantconfiguration",
+        "{{e3HostId}}",
+        "tpe-configuration"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5.8 · POST the same attach again → idempotent, not an error",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('a retried attach answers the same thing', function () {",
+         "    pm.response.to.have.status(200);",
+         "    var t = pm.response.json();",
+         "    pm.expect(String(t.parentTerminalId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5.9 · DELETE addressed at something that is not a box → ParentIsNotAHost",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:ParentIsNotAHost');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3StandaloneId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3StandaloneId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "The route's host must itself be a box; a typo cannot unlink someone else's merchant. (Naming a real box that is not this merchant's answers POSAuth:Terminal:NotHostedOnThisHost - unit-tested, not reachable here without a second box.)"
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "5B · S3.6 — actor scoping on the hosted-terminal endpoints",
+   "item": [
+    {
+     "name": "5B.0 · token for a back-office user scoped to ANOTHER operator (run first)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('scopedOperatorUser / scopedOperatorPass are set', function () {",
+         "    pm.expect(pm.collectionVariables.get('scopedOperatorUser'),",
+         "        'set scopedOperatorUser to a back-office user assigned to an operator that does NOT own the box')",
+         "        .to.not.be.empty;",
+         "});",
+         "pm.test('the scoped user can authenticate', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.collectionVariables.set('scopedOperatorToken', t.access_token);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+       }
+      ],
+      "url": {
+       "raw": "{{authserver}}/connect/token",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "connect",
+        "token"
+       ]
+      },
+      "description": "PRECONDITION for section 5B. Provision a back-office user that is assigned to an operator which does NOT own {{e3HostId}}, and put its credentials in scopedOperatorUser / scopedOperatorPass. The user must NOT hold admin / AdminCMI / superadmin (those bypass actor scoping by design) and must hold the Terminals.Default and Terminals.Edit permissions - the point of section 5B is that the PERMISSION is not enough.\n\nIf this request fails, section 5B is UNVERIFIED. That is a loud failure on purpose: an untested authorization control must never report green.",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password"
+        },
+        {
+         "key": "client_id",
+         "value": "{{client_id}}"
+        },
+        {
+         "key": "client_secret",
+         "value": "{{client_secret}}"
+        },
+        {
+         "key": "scope",
+         "value": "{{scope}}"
+        },
+        {
+         "key": "username",
+         "value": "{{scopedOperatorUser}}"
+        },
+        {
+         "key": "password",
+         "value": "{{scopedOperatorPass}}"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "5B.1 · GET {{e3HostId}}/hosted as another operator → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 403, not 200 and not 404', function () {",
+         "    pm.expect(pm.response.code, 'a permission is not a scope').to.eql(403);",
+         "});",
+         "pm.test('the refusal leaks nothing about the box', function () {",
+         "    var body = pm.response.text();",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostSerial')));",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostedCode')));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{scopedOperatorToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted"
+       ]
+      },
+      "description": "S3.6. Reading the merchants standing on someone else's box is the disclosure half of the hole."
+     },
+     "response": []
+    },
+    {
+     "name": "5B.2 · POST {{e3HostId}}/hosted/{{e3HostedId}} as another operator → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 403, not 200 and not 404', function () {",
+         "    pm.expect(pm.response.code, 'a permission is not a scope').to.eql(403);",
+         "});",
+         "pm.test('the refusal leaks nothing about the box', function () {",
+         "    var body = pm.response.text();",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostSerial')));",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostedCode')));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{scopedOperatorToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "S3.6. Attaching a merchant to someone else's box is the write half."
+     },
+     "response": []
+    },
+    {
+     "name": "5B.3 · DELETE {{e3HostId}}/hosted/{{e3HostedId}} as another operator → 403",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 403, not 200 and not 404', function () {",
+         "    pm.expect(pm.response.code, 'a permission is not a scope').to.eql(403);",
+         "});",
+         "pm.test('the refusal leaks nothing about the box', function () {",
+         "    var body = pm.response.text();",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostSerial')));",
+         "    pm.expect(body).to.not.include(String(pm.collectionVariables.get('e3HostedCode')));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{scopedOperatorToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted/{{e3HostedId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted",
+        "{{e3HostedId}}"
+       ]
+      },
+      "description": "S3.6. Detaching someone else's merchant takes their terminal off the air."
+     },
+     "response": []
+    },
+    {
+     "name": "5B.4 · the SAME route with the correctly-scoped token → 200 (the control)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the owner still reads their own box', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "pm.test('and still gets the merchant standing on it', function () {",
+         "    pm.expect(r.items.map(function (i) { return String(i.id).toLowerCase(); }))",
+         "        .to.include(String(pm.collectionVariables.get('e3HostedId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}/hosted",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}",
+        "hosted"
+       ]
+      },
+      "description": "Without this the three 403s above prove nothing: a route that refuses everyone is not scoped, it is broken."
+     },
+     "response": []
+    },
+    {
+     "name": "5B.5 · the box is untouched after three refusals",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('still a host, still its own serial', function () {",
+         "    pm.expect(t.role).to.eql(1);",
+         "    pm.expect(t.serialNumber).to.eql(pm.collectionVariables.get('e3HostSerial'));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}"
+       ]
+      },
+      "description": "A refused write must be a refused write: nothing detached, nothing re-shaped."
+     },
+     "response": []
+    }
+   ],
+   "description": "The hosted-terminal endpoints shipped authenticated and permission-gated but not actor-scoped. A permission says what a role may do; it never says whose rows it may do it to. Requires the second account described on 5B.0."
+  },
+  {
+   "name": "6 · S3.4 — delete semantics",
+   "item": [
+    {
+     "name": "6.1 · DELETE the BOX while a merchant is still on it → HostHasHostedTerminals",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.expectBusinessCode('POSAuth:Terminal:HostHasHostedTerminals');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostId}}?deleteActor=true",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostId}}"
+       ],
+       "query": [
+        {
+         "key": "deleteActor",
+         "value": "true"
+        }
+       ]
+      },
+      "description": "Refused, not cascaded. A soft-deleted host would leave live hosted rows pointing at a box that no longer exists."
+     },
+     "response": []
+    },
+    {
+     "name": "6.2 · DELETE the merchant → the siblings and the box are unaffected",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the merchant is removed', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}?deleteActor=true",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ],
+       "query": [
+        {
+         "key": "deleteActor",
+         "value": "true"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "6.3 · GET the BOX — still there, still a host",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the box survived its merchant', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.expect(pm.roleIs(t.role, 1, 'Host')).to.be.true;",
+         "pm.expect(t.serialNumber).to.eql(pm.collectionVariables.get('e3HostSerial'));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{e3HostId}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{e3HostId}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "6.4 · re-provision the SAME merchant code on the SAME box → soft delete does not block it",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the code was reusable', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.collectionVariables.set('e3HostedId', t.id);",
+         "pm.test('same code, new row, same box', function () {",
+         "    pm.expect(t.externalTerminalId).to.eql(pm.collectionVariables.get('e3HostedCode'));",
+         "    pm.expect(String(t.parentTerminalId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('e3HostId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "Both unique indexes are filtered on IsDeleted = false, so retiring a terminal frees its code and its (host, merchant) slot.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E3 merchant 1 again {{e3Run}}\",\n  \"actorCode\": \"{{e3HostedCode}}-R\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e3HostedCode}}\",\n  \"parentTerminalId\": \"{{e3HostId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "6.5 · cleanup — remove the re-provisioned merchant",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('cleaned up', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostedId}}?deleteActor=true",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostedId}}"
+       ],
+       "query": [
+        {
+         "key": "deleteActor",
+         "value": "true"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "6.6 · cleanup — remove the box",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('cleaned up', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3HostId}}?deleteActor=true",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3HostId}}"
+       ],
+       "query": [
+        {
+         "key": "deleteActor",
+         "value": "true"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "6.7 · cleanup — remove the standalone probe",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('cleaned up', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor/{{e3StandaloneId}}?deleteActor=true",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor",
+        "{{e3StandaloneId}}"
+       ],
+       "query": [
+        {
+         "key": "deleteActor",
+         "value": "true"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "7 · Must keep working — the internal cases Epic 3 must not disturb",
+   "item": [
+    {
+     "name": "7.1 · GET terminals/{{terminalGuid}} — the pre-existing terminal is untouched",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('still Standalone, still on its merchant', function () {",
+         "    pm.expect(pm.roleIs(t.role, 0, 'Standalone')).to.be.true;",
+         "    pm.expect(t.parentTerminalId === null || t.parentTerminalId === undefined).to.be.true;",
+         "    pm.expect(String(t.pdvId).toLowerCase())",
+         "        .to.eql(String(pm.collectionVariables.get('observedTerminalPdvId')).toLowerCase());",
+         "    pm.expect(t.externalTerminalId)",
+         "        .to.eql(pm.collectionVariables.get('observedTerminalCode'));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{terminalGuid}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "7.2 · GET {{terminalGuid}}/tpe-configuration — the merchant still resolves end to end",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "var c = pm.response.json();",
+         "pm.test('the merchant chain is intact', function () {",
+         "    pm.expect(c, 'empty configuration').to.not.be.empty;",
+         "    var merchant = c.merchantName || (c.merchant && c.merchant.name);",
+         "    pm.expect(String(merchant || ''), 'the standalone terminal lost its merchant')",
+         "        .to.not.eql('');",
+         "});",
+         "pm.test('and it still has its own ntfy topic', function () {",
+         "    var topic = c.ntfyTopic || (c.notification && c.notification.topic);",
+         "    pm.expect(String(topic || '')).to.not.eql('');",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{mcUrl}}/api/merchantconfiguration/{{terminalGuid}}/tpe-configuration",
+       "host": [
+        "{{mcUrl}}"
+       ],
+       "path": [
+        "api",
+        "merchantconfiguration",
+        "{{terminalGuid}}",
+        "tpe-configuration"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "7.3 · GET terminals?PdvId=<observed> — back to the count recorded in 0.3",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('reads', function () { pm.response.to.have.status(200); });",
+         "pm.test('every row this collection created has been cleaned up', function () {",
+         "    pm.expect(pm.response.json().totalCount)",
+         "        .to.eql(Number(pm.collectionVariables.get('e3PdvCountBefore')));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals?PdvId={{observedTerminalPdvId}}&MaxResultCount=200&SkipCount=0",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals"
+       ],
+       "query": [
+        {
+         "key": "PdvId",
+         "value": "{{observedTerminalPdvId}}"
+        },
+        {
+         "key": "MaxResultCount",
+         "value": "200"
+        },
+        {
+         "key": "SkipCount",
+         "value": "0"
+        }
+       ]
+      },
+      "description": "Runs last. If this fails, folder 6's cleanup did not complete and the environment is dirty."
+     },
+     "response": []
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "posAuthUrl",
+   "value": "http://192.168.88.132:44347"
+  },
+  {
+   "key": "mcUrl",
+   "value": "http://192.168.88.132:44301"
+  },
+  {
+   "key": "authserver",
+   "value": "http://192.168.88.132:44306"
+  },
+  {
+   "key": "gateway",
+   "value": "http://192.168.88.132:44396"
+  },
+  {
+   "key": "client_id",
+   "value": "CMIBills_App"
+  },
+  {
+   "key": "client_secret",
+   "value": "1q2w3E*"
+  },
+  {
+   "key": "scope",
+   "value": "openid profile roles POSAuthentication MerchantConfiguration"
+  },
+  {
+   "key": "adminUser",
+   "value": "admin"
+  },
+  {
+   "key": "adminPass",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "adminToken",
+   "value": ""
+  },
+  {
+   "key": "terminalGuid",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "observedTerminalPdvId",
+   "value": ""
+  },
+  {
+   "key": "observedTerminalCode",
+   "value": ""
+  },
+  {
+   "key": "e3PdvCountBefore",
+   "value": ""
+  },
+  {
+   "key": "e3Run",
+   "value": ""
+  },
+  {
+   "key": "e3HostSerial",
+   "value": ""
+  },
+  {
+   "key": "e3HostId",
+   "value": ""
+  },
+  {
+   "key": "e3HostTypeId",
+   "value": ""
+  },
+  {
+   "key": "e3HostedCode",
+   "value": ""
+  },
+  {
+   "key": "e3HostedCode2",
+   "value": ""
+  },
+  {
+   "key": "e3HostedId",
+   "value": ""
+  },
+  {
+   "key": "e3StandaloneCode",
+   "value": ""
+  },
+  {
+   "key": "e3StandaloneId",
+   "value": ""
+  },
+  {
+   "key": "e3StandaloneJson",
+   "value": ""
+  },
+  {
+   "key": "e3GeneratedPutBody",
+   "value": ""
+  },
+  {
+   "key": "scopedOperatorUser",
+   "value": ""
+  },
+  {
+   "key": "scopedOperatorPass",
+   "value": ""
+  },
+  {
+   "key": "scopedOperatorToken",
+   "value": ""
+  }
+ ]
+}

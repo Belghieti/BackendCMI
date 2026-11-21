@@ -1,0 +1,77 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@using CMIBills.Payment.Web.Pages.ActorPaymentModes
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Payment.ActorPaymentModes;
+@using CMIBills.Payment.Enums.Authorization
+@using System.Globalization
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Mvc.Rendering
+@inject IHtmlLocalizer<PaymentResource> L
+@model EditModalModel
+@{
+    Layout = null;
+
+    var authRequirementItems = new List<SelectListItem>
+    {
+        new SelectListItem { Text = L["AuthRequirement:Inherit"].Value, Value = "" }
+    };
+    foreach (var authReq in Enum.GetValues<PaymentAuthRequirement>())
+    {
+        var authReqKey = "Enum:PaymentAuthRequirement." + ((int)authReq).ToString(CultureInfo.InvariantCulture);
+        var authReqText = L[authReqKey].Value;
+        if (authReqText == authReqKey)
+        {
+            authReqText = authReq.ToString();
+        }
+        authRequirementItems.Add(new SelectListItem { Text = authReqText, Value = authReq.ToString() });
+    }
+}
+
+<form data-ajaxForm="true" asp-page="/ActorPaymentModes/EditModal" autocomplete="off">
+    <abp-modal id="ActorPaymentModeEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    
+                    <abp-input asp-for="ActorPaymentMode.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+                    
+
+            <abp-input asp-for="ActorPaymentMode.ActorId"    />
+
+
+            <abp-input asp-for="ActorPaymentMode.PaymentModeId"    />
+
+
+            <abp-input asp-for="ActorPaymentMode.IsEnabled"    />
+
+
+            <abp-select asp-for="ActorPaymentMode.ActorType"    />
+
+
+            <abp-input asp-for="ActorPaymentMode.ActorTypeId"    />
+
+
+            <abp-select asp-for="ActorPaymentMode.AuthRequirement" asp-items="authRequirementItems" label="@L["AuthRequirement"].Value" />
+
+
+
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

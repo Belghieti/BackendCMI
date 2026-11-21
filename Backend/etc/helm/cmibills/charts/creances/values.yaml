@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/creances"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

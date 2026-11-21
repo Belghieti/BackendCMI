@@ -1,0 +1,463 @@
+syntax = "proto3";
+option csharp_namespace = "CMIBills.MerchantConfiguration";
+package merchantconfigurationgrpc;
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/empty.proto";
+
+service MerchantConfigPublic {
+  rpc GetPdvByCode(GetPdvByCodeRequest) returns (GetPdvByCodeResponse);
+  rpc GetPdvById(GetPdvByIdRequest) returns (GetPdvByCodeResponse);
+  rpc GetOperatorByCode(GetOperatorByCodeRequest) returns (GetOperatorByCodeResponse);
+  rpc GetOperatorByMerchantCode(GetOperatorByMerchantCodeRequest) returns (GetOperatorByCodeResponse);
+  rpc GetOperatorByActorId(GetOperatorByActorIdRequest) returns (GetOperatorByCodeResponse);
+  rpc GetBillerByCode(GetBillerByCodeRequest) returns (GetBillerByCodeResponse);
+  rpc GetBillByCode(GetBillByCodeRequest) returns (GetBillByCodeResponse);
+
+  // Is this bill in this bill group? The entitlement question the PAYMENT path asks, as opposed to
+  // the catalogue question ("which bills may this terminal see") that GetBillsByGroupCode answers.
+  // Deliberately a yes/no rather than a list: the caller already knows the bill it means, and
+  // shipping the whole group back to compare client-side invites the comparison being got wrong.
+  rpc CheckBillEntitlement(CheckBillEntitlementRequest) returns (CheckBillEntitlementResponse);
+  rpc GetActorTypeByCode(GetActorTypeByCodeRequest) returns (GetActorTypeByCodeResponse);
+  rpc GetActorById(GetActorByIdRequest) returns (GetActorByIdResponse);
+  rpc GetActorsList(GetActorsListRequest) returns (GetActorsListResponse);
+  rpc CreateActor(CreateActorRequest) returns (ActorResponse);
+  rpc UpdateActor(UpdateActorRequest) returns (ActorResponse);
+  rpc DeleteActor(DeleteActorRequest) returns (google.protobuf.Empty);
+  rpc GetFormByBillId(GetFormByBillIdRequest) returns (GetFormByBillIdResponse);
+  rpc GetAllSystemKeys(google.protobuf.Empty) returns (GetAllSystemKeysResponse);
+  rpc GetUserAccessTree(GetUserAccessTreeRequest) returns (GetUserAccessTreeResponse);
+  rpc VerifyTerminalBelongsToPdv(VerifyTerminalBelongsToPdvRequest) returns (VerifyTerminalBelongsToPdvResponse);
+  rpc VerifyTerminalBelongsToAllPdvs(VerifyTerminalBelongsToAllPdvsRequest) returns (VerifyTerminalBelongsToAllPdvsResponse);
+  rpc GetTerminalTypeById(GetTerminalTypeByIdRequest) returns (GetTerminalTypeByIdResponse);
+  rpc GetTerminalTypeByName(GetTerminalTypeByNameRequest) returns (GetTerminalTypeByIdResponse);
+  rpc ResolveFatouratiSecretKey(ResolveFatouratiSecretKeyRequest) returns (ResolveFatouratiSecretKeyResponse);
+}
+
+message ResolveFatouratiSecretKeyRequest {
+  string aquereur_id = 1;
+  string type_canal = 2;
+  string mode_id = 3;
+}
+
+message ResolveFatouratiSecretKeyResponse {
+  // Encrypted blob - caller decrypts locally using its own IFatouratiKeyProtector.
+  string encrypted_secret_key = 1;
+}
+
+message CheckBillEntitlementRequest {
+  // The bill group resolved for the terminal - its own, else its PDV's. Never empty: the caller
+  // decides "no catalogue configured" for itself and does not ask.
+  string group_code = 1;
+  string bill_code = 2;
+}
+
+message CheckBillEntitlementResponse {
+  // True only when a LIVE, ACTIVE BillGroups row ties this bill code to this group code.
+  bool entitled = 1;
+}
+
+message GetActorTypeByCodeRequest {
+	string code = 1;
+}
+
+message GetActorsListResponse {
+  int64 total_count = 1;
+  repeated ActorResponse items = 2;
+}
+
+
+message CreateActorRequest {
+  string name = 1;
+  string code = 2;
+  string description = 3;
+  bool is_active = 4;
+  string actor_type_id = 5;
+}
+
+message UpdateActorRequest {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  bool is_active = 5;
+  string actor_type_id = 6;
+  string concurrency_stamp = 7;
+}
+
+message GetActorsListRequest {
+  repeated string actor_ids = 1;
+  string filter_text = 2;
+  string name = 3;
+  string code = 4;
+  string description = 5;
+  google.protobuf.BoolValue isActive = 6;
+  string actor_type_id = 7;
+  string sorting = 8;
+  int32 max_result_count = 9;
+  int32 skip_count = 10;
+}
+
+
+message ActorResponse {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  bool is_active = 5;
+  string actor_type_id = 6;
+  string concurrency_stamp = 7;
+}
+
+message GetActorByIdRequest {
+  string id = 1;
+}
+
+message GetActorByIdResponse {
+  ActorResponse actor = 1;
+}
+
+message DeleteActorRequest {
+  string id = 1;
+}
+
+
+message GetPdvByCodeRequest {
+  string code = 1;
+}
+
+message GetPdvByIdRequest {
+  string id = 1;
+}
+
+message GetOperatorByCodeRequest {
+  string code = 1;
+}
+
+message GetBillerByCodeRequest {
+  string code = 1;
+}
+
+message GetBillByCodeRequest {
+  string code = 1;
+}
+
+message GetOperatorByMerchantCodeRequest {
+  string merchant_code = 1;
+}
+
+message GetOperatorByActorIdRequest {
+  string ActorId = 1;
+}
+
+message GetPdvByCodeResponse {
+  string id = 1;
+  string tenant_id = 2;
+  
+  // Actor Information
+  string actor_id = 3;
+  string actor_name = 4;
+  string actor_code = 5;
+  string actor_description = 6;
+  bool actor_is_active = 7;
+  
+  // Actor Type Information  
+  string actor_type_id = 8;
+  string actor_type_code = 9;
+  string actor_type_label = 10;
+  string actor_type_description = 11;
+  bool actor_type_is_active = 12;
+  
+  // PDV Information
+  string pdv_type_id = 13;
+  string operating_hours = 14;
+  string timezone = 15;
+  double max_daily_limit = 16;
+  double max_monthly_limit = 17;
+  double current_daily_volume = 18;
+  double current_monthly_volume = 19;
+  double latitude = 20;
+  double longitude = 21;
+  int32 geofence_radius = 22;
+  string maintenance_schedule = 23;
+  google.protobuf.Timestamp last_maintenance_date = 24;
+  google.protobuf.Timestamp next_maintenance_date = 25;
+  string parent_actor_id = 26;
+
+  //New Infos
+  string bill_group_id = 27;
+  int32 print_mode = 28;
+  string print_receipt_types = 29;
+
+  // The acquirer-issued merchant code this point of service accepts SoftPOS under, or "" when it
+  // does not accept SoftPOS at all - its PRESENCE is what marks the PDV SoftPOS-capable, which is
+  // why POSAuthentication needs it: creating a SoftPOS terminal on a PDV without one is refused.
+  // Purely additive: 30 is a new number, nothing is reused or renumbered, so a client built against
+  // the previous copy ignores it and keeps working.
+  string soft_pos_merchant_code = 30;
+}
+
+message GetOperatorByCodeResponse {
+  string id = 1;
+  string tenant_id = 2;
+  
+  // Actor Information
+  string actor_id = 3;
+  string actor_name = 4;
+  string actor_code = 5;
+  string actor_description = 6;
+  bool actor_is_active = 7;
+  
+  // Actor Type Information  
+  string actor_type_id = 8;
+  string actor_type_code = 9;
+  string actor_type_label = 10;
+  string actor_type_description = 11;
+  bool actor_type_is_active = 12;
+  
+  // Operator Information
+  string contact_email = 13;
+  string contact_phone = 14;
+  string operator_type_id = 15;
+  string government_license = 16;
+  string regulatory_body = 17;
+  string operating_license = 18;
+  google.protobuf.Timestamp license_expiry_date = 19;
+  string company_size = 20;
+  string industry = 21;
+  string website = 22;
+  int32 employee_count = 23;
+  string parent_company_id = 24;
+  string merchant_code = 25;
+}
+
+message GetBillerByCodeResponse {
+  string id = 1;
+  string tenant_id = 2;
+  
+  // Actor Information
+  string actor_id = 3;
+  string actor_name = 4;
+  string actor_code = 5;
+  string actor_description = 6;
+  bool actor_is_active = 7;
+  
+  // Actor Type Information  
+  string actor_type_id = 8;
+  string actor_type_code = 9;
+  string actor_type_label = 10;
+  string actor_type_description = 11;
+  bool actor_type_is_active = 12;
+  
+  // Biller Information
+  string business_type = 13;
+  string vat_number = 14;
+  string bank_account_number = 15;
+  string bank_name = 16;
+  string iban = 17;
+  string swift = 18;
+  double credit_limit = 19;
+  int32 payment_terms = 20;
+  google.protobuf.Timestamp contract_start_date = 21;
+  google.protobuf.Timestamp contract_end_date = 22;
+  double commission_rate = 23;
+  string risk_level = 24;
+  string kyc_status = 25;
+  string fatourati_id = 26;
+  string parent_actor_id = 27;
+  bool is_cancelable = 28;
+  bool is_confirmable = 29;
+  bool is_refundable = 30;
+  bool is_reversible = 31;
+  bool is_deletable = 32;
+  bool is_auto_confirmed = 33;
+
+  // EXTRACTIVE (a creditor) or DECLARATIVE (a merchant whose "bills" are its articles).
+  //
+  // Plain string, like every other field in this message, and BLANK IS THE WIRE FORM OF
+  // "not yet classified". That is not a shortcut: the profile mapping this message applies
+  // AddTransform<string>(s => s ?? "") so a null never reaches the wire as null anyway, and
+  // both readers already treat blank and null identically - BillerTypes.IsExplicitly trims
+  // and rejects empty, and Oracle stores '' AS NULL. A StringValue here would advertise a
+  // distinction the pipeline does not actually carry.
+  string biller_type = 34;
+
+  // Path to the biller's logo. A path, not the image - the file service serves the file and
+  // this stays small enough to ride in a catalogue payload a TPE downloads on every menu open.
+  string logo_path = 35;
+}
+
+message GetBillByCodeResponse {
+  string id = 1;
+  string tenant_id = 2;
+  
+  // Bill Information (no actor/actor_type as Bill doesn't inherit from Actor)
+  string biller_id = 3;
+  string reference = 4;
+  string external_reference = 5;
+  string name = 6;
+  google.protobuf.StringValue description = 7;
+  google.protobuf.StringValue category = 8;
+  google.protobuf.StringValue currency = 9;
+  google.protobuf.StringValue priority = 10;
+  google.protobuf.StringValue status = 11;
+  google.protobuf.StringValue ftourati_id = 12;
+  google.protobuf.Timestamp sync_date = 13;
+  bool is_active = 14;
+  google.protobuf.StringValue notes = 15;
+
+  // Path to this bill's own picture. On the DECLARATIVE side a "bill" is an ARTICLE in a
+  // shop and carries its own image; on the extractive side it is usually absent.
+  // StringValue to match every other optional field in THIS message.
+  google.protobuf.StringValue logo_path = 16;
+}
+
+message GetActorTypeByCodeResponse {
+  string id = 1;
+  string code = 3;
+  string label = 4;
+  string description = 5;
+  bool is_active = 6;
+  string concurrency_stamp = 7;
+}
+
+message GetFormByBillIdRequest {
+  string bill_id = 1;
+}
+
+message GetFormByBillIdResponse {
+  FormResponse form = 1;
+}
+
+message FormResponse {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  google.protobuf.StringValue title = 4;
+  google.protobuf.StringValue description = 5;
+  google.protobuf.StringValue bill_id = 6;
+  google.protobuf.Int32Value form_type = 7;
+  int32 version = 8;
+  bool is_active = 9;
+  google.protobuf.Int32Value layout = 10;
+  google.protobuf.StringValue submit_button_text = 11;
+  google.protobuf.StringValue cancel_button_text = 12;
+  bool show_progress_bar = 13;
+  google.protobuf.StringValue submission_limit = 14;
+  string concurrency_stamp = 15;
+  repeated FormLineResponse form_lines = 16;
+  google.protobuf.Timestamp creation_time = 17;
+  google.protobuf.StringValue creator_id = 18;
+  google.protobuf.Timestamp last_modification_time = 19;
+  google.protobuf.StringValue last_modifier_id = 20;
+}
+
+message FormLineResponse {
+  int32 id = 1;
+  string form_id = 2;
+  string label = 3;
+  string name = 4;
+  int32 field_type = 5;
+  bool is_required = 6;
+  google.protobuf.StringValue placeholder = 7;
+  int32 order = 8;
+  google.protobuf.StringValue default_value = 9;
+  google.protobuf.StringValue help_text = 10;
+  bool is_visible = 11;
+  bool is_active = 12;
+  google.protobuf.StringValue icon = 13;
+  bool is_read_only = 14;
+  int32 max_length = 15;
+  int32 min_length = 16;
+  double max_value = 17;
+  double min_value = 18;
+  double step = 19;
+  google.protobuf.StringValue regex = 20;
+  google.protobuf.StringValue options_json = 21;
+  google.protobuf.StringValue options_url = 22;
+  int32 storage_type = 23;
+  google.protobuf.StringValue system_key = 24;
+  google.protobuf.Timestamp creation_time = 25;
+  google.protobuf.StringValue creator_id = 26;
+  google.protobuf.Timestamp last_modification_time = 27;
+  google.protobuf.StringValue last_modifier_id = 28;
+  bool is_info_to_show = 29;
+}
+
+message GetAllSystemKeysResponse {
+  repeated SystemKeyResponse system_keys = 1;
+}
+
+message SystemKeyResponse {
+  string key = 1;
+  string display_name = 2;
+}
+
+message GetUserAccessTreeRequest {
+  string user_id = 1;
+  bool include_inactive = 2;
+}
+
+message GetUserAccessTreeResponse {
+  string user_id = 1;
+  repeated string operator_ids = 2;
+  repeated string pdv_ids = 3;
+  repeated string terminal_ids = 4;
+  repeated string operator_codes = 5;
+  repeated string pdv_codes = 6;
+  repeated string terminal_codes = 7;
+  ActorTypeGrpc assignedActorType = 8;
+  google.protobuf.Timestamp calculated_at = 9;
+  int32 access_token_ttl_minutes = 10;
+  int32 refresh_token_ttl_minutes = 11;
+  bool is_empty = 12;
+}
+
+enum ActorTypeGrpc {
+  UNKNOWN = 0;
+  OPERATOR = 1;
+  PDV = 2;
+  TERMINAL = 3;
+}
+
+message VerifyTerminalBelongsToPdvRequest {
+  string terminal_code = 1;
+  string pdv_code = 2;
+}
+
+message VerifyTerminalBelongsToPdvResponse {
+  bool belongs = 1;
+}
+
+message VerifyTerminalBelongsToAllPdvsRequest {
+  string terminal_code = 1;
+  repeated string pdv_codes = 2;
+}
+
+message VerifyTerminalBelongsToAllPdvsResponse {
+  bool belongs_to_all = 1;
+}
+
+message GetTerminalTypeByIdRequest {
+  string id = 1;
+}
+
+message GetTerminalTypeByNameRequest {
+  string name = 1;
+}
+
+message GetTerminalTypeByIdResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string category = 4;
+  string supported_operations = 5;
+  string security_features = 6;
+  string connectivity_requirements = 7;
+  string power_requirements = 8;
+  string environmental_requirements = 9;
+  string compliance_standards = 10;
+  bool is_active = 11;
+  string concurrency_stamp = 12;
+}

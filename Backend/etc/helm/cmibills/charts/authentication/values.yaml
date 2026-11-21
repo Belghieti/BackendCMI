@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/authentication"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

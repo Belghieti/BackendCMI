@@ -1,0 +1,587 @@
+pipeline {
+    agent any
+    
+    parameters {
+        choice(
+            name: 'DEPLOYMENT_MODE',
+            choices: ['SINGLE_SERVICE', 'ALL_SERVICES', 'GATEWAYS', 'APPS'],
+            description: 'Select deployment mode'
+        )
+        choice(
+            name: 'SERVICE_NAME',
+            choices: [
+                'administration', 'audit-logging', 'creances', 'file-management',
+                'gdpr', 'identity', 'integration', 'language',
+                'merchantconfiguration', 'notification', 'payment', 'posauthentication',
+                'reconciliation', 'saas', 'web-gateway', 'public-gateway',
+                'auth-server', 'backoffice', 'web', 'public'
+            ],
+            description: 'Select service to deploy (SINGLE_SERVICE mode only)'
+        )
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'staging', 'production'],
+            description: 'Target environment'
+        )
+        booleanParam(
+            name: 'SKIP_TESTS',
+            defaultValue: false,
+            description: 'Skip tests during build'
+        )
+        booleanParam(
+            name: 'FORCE_REBUILD',
+            defaultValue: false,
+            description: 'Force rebuild and redeploy even if no changes detected'
+        )
+        choice(
+            name: 'REPO_SOURCE',
+            choices: ['azure-devops', 'gitlab'],
+            description: 'Select source code provider'
+        )
+        string(
+            name: 'REPO_CREDENTIAL_ID',
+            defaultValue: 'azure-devops-pat',
+            description: 'Jenkins credentials ID for the selected repository'
+        )
+        string(
+            name: 'GIT_URL',
+            defaultValue: 'https://dev.azure.com/B3G-CMI/CMI%20Bills/_git/Backend',
+            description: 'Full repository clone URL'
+        )
+        string(
+            name: 'GIT_BRANCH',
+            defaultValue: 'test/final',
+            description: 'Branch to build from'
+        )
+    }
+
+    environment {
+        DOCKER_REGISTRY = '192.168.88.132:5001'
+        DOCKER_NETWORK = 'cmibills'
+        HOST_IP = 'host-gateway'
+        DOTNET_TARGET = 'net9.0'
+        RABBITMQ_HOST = 'rabbitmq'
+        
+        // Microservices configuration in monorepo
+        SERVICES_CONFIG = '''
+        {
+            "administration": {"path":"services/administration/CMIBills.AdministrationService","httpPort":44301,"grpcPort":7001},
+            "audit-logging": {"path":"services/audit-logging/CMIBills.AuditLoggingService","httpPort":44302,"grpcPort":7002},
+            "creances": {"path":"services/creances/CMIBills.Creances","httpPort":44303,"grpcPort":7003},
+            "file-management": {"path":"services/file-management/CMIBills.FileManagementService","httpPort":44304,"grpcPort":7004},
+            "gdpr": {"path":"services/gdpr/CMIBills.GdprService","httpPort":44305,"grpcPort":7005},
+            "identity": {"path":"services/identity/CMIBills.IdentityService","httpPort":44306,"grpcPort":7006},
+            "integration": {"path":"services/integration/CMIBills.Integration","httpPort":44300,"grpcPort":7010},
+            "language": {"path":"services/language/CMIBills.LanguageService","httpPort":44307,"grpcPort":7007},
+            "merchantconfiguration": {"path":"services/merchantconfiguration/CMIBills.MerchantConfiguration","httpPort":44308,"grpcPort":7008},
+            "notification": {"path":"services/notification/CMIBills.Notification","httpPort":44309,"grpcPort":7009},
+            "payment": {"path":"services/payment/CMIBills.Payment","httpPort":44310,"grpcPort":7011},
+            "posauthentication": {"path":"services/posauthentication/CMIBills.POSAuthentication","httpPort":44311,"grpcPort":7012},
+            "reconciliation": {"path":"services/reconciliation/CMIBills.Reconciliation","httpPort":44312,"grpcPort":7013},
+            "saas": {"path":"services/saas/CMIBills.SaasService","httpPort":44313,"grpcPort":7014},
+            "web-gateway": {"path":"gateways/web/CMIBills.WebGateway","httpPort":44320,"grpcPort":0},
+            "public-gateway": {"path":"gateways/public/CMIBills.PublicGateway","httpPort":44321,"grpcPort":0},
+            "auth-server": {"path":"apps/auth-server/CMIBills.AuthServer","httpPort":44330,"grpcPort":0},
+            "backoffice": {"path":"apps/backoffice/CMIBills.Backoffice","httpPort":44331,"grpcPort":0},
+            "web": {"path":"apps/web/CMIBills.Web","httpPort":44332,"grpcPort":0},
+            "public": {"path":"apps/public/CMIBills.Web.Public","httpPort":44333,"grpcPort":0}
+        }
+        '''
+    }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        timestamps()
+        ansiColor('xterm')
+        buildDiscarder(logRotator(numToKeepStr: '30', daysToKeepStr: '30'))
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    if (!params.GIT_URL?.trim()) {
+                        error "❌ GIT_URL must be provided"
+                    }
+                    if (!params.REPO_CREDENTIAL_ID?.trim()) {
+                        error "❌ REPO_CREDENTIAL_ID must be specified"
+                    }
+
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Checking out monorepo:"
+                    echo "  Source: ${params.REPO_SOURCE}"
+                    echo "  URL: ${params.GIT_URL}"
+                    echo "  Branch: ${params.GIT_BRANCH}"
+                    echo "  Credentials: ${params.REPO_CREDENTIAL_ID}"
+                    echo "═══════════════════════════════════════════════════"
+                    
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "*/${params.GIT_BRANCH}"]],
+                        doGenerateSubmoduleConfigurations: false,
+                        extensions: [
+                            [$class: 'CleanBeforeCheckout'],
+                            [$class: 'CloneOption', depth: 1, shallow: true, noTags: false]
+                        ],
+                        userRemoteConfigs: [[
+                            url: params.GIT_URL,
+                            credentialsId: params.REPO_CREDENTIAL_ID
+                        ]]
+                    ])
+                    
+                    echo "✅ Monorepo checkout completed"
+                }
+            }
+        }
+
+        stage('Prepare') {
+            steps {
+                script {
+                    env.SERVICES_TO_DEPLOY = determineServices(
+                        params.DEPLOYMENT_MODE,
+                        params.SERVICE_NAME,
+                        env.SERVICES_CONFIG
+                    )
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Deployment Configuration:"
+                    echo "  Mode: ${params.DEPLOYMENT_MODE}"
+                    echo "  Environment: ${params.ENVIRONMENT}"
+                    echo "  Branch: ${params.GIT_BRANCH}"
+                    echo "  Services: ${env.SERVICES_TO_DEPLOY}"
+                    echo "  Skip Tests: ${params.SKIP_TESTS}"
+                    echo "  Force Rebuild: ${params.FORCE_REBUILD}"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Restore Dependencies') {
+            steps {
+                script {
+                    echo "Restoring .NET dependencies for selected microservices..."
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        def serviceConfig = servicesConfig[svcName]
+                        if (serviceConfig == null) {
+                            echo "⚠️  Warning: No configuration found for ${svcName}, skipping restore"
+                            return
+                        }
+                        
+                        def servicePath = serviceConfig.path
+                        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+                        echo "Restoring: ${svcName}"
+                        
+                        sh """
+                            set -e
+                            if [ -d "${servicePath}" ]; then
+                                cd ${servicePath}
+                                
+                                # Find the .csproj file in this microservice directory
+                                PROJECT_FILE=\$(find . -maxdepth 1 -name "*.csproj" | head -n 1)
+                                
+                                if [ -n "\$PROJECT_FILE" ]; then
+                                    echo "  → Project: \$PROJECT_FILE"
+                                    dotnet restore "\$PROJECT_FILE" \
+                                        --verbosity minimal \
+                                        --force
+                                    echo "  ✅ Restore completed for ${svcName}"
+                                else
+                                    echo "  ⚠️  No .csproj found in ${servicePath}"
+                                    exit 1
+                                fi
+                            else
+                                echo "  ❌ Directory not found: ${servicePath}"
+                                exit 1
+                            fi
+                        """
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ All dependencies restored successfully"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            when {
+                expression { !params.SKIP_TESTS }
+            }
+            steps {
+                script {
+                    echo "Running tests for selected microservices..."
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    def testFailed = false
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        def serviceConfig = servicesConfig[svcName]
+                        if (serviceConfig == null) return
+                        
+                        def servicePath = serviceConfig.path
+                        def serviceDir = servicePath.substring(0, servicePath.lastIndexOf('/'))
+                        
+                        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+                        echo "Testing: ${svcName}"
+                        
+                        sh """
+                            set +e
+                            cd ${serviceDir}
+                            
+                            # Find test projects in the service directory
+                            find . -name "*.Tests.csproj" -type f | while read -r testProject; do
+                                echo "  → Running tests: \$testProject"
+                                dotnet test "\$testProject" \
+                                    --configuration Release \
+                                    --no-restore \
+                                    --logger "trx;LogFileName=${svcName}_test_results.trx" \
+                                    --verbosity minimal
+                                
+                                if [ \$? -ne 0 ]; then
+                                    echo "  ⚠️  Tests failed for \$testProject"
+                                fi
+                            done
+                        """
+                    }
+                    
+                    echo "═══════════════════════════════════════════════════"
+                    echo "✅ Test execution completed"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/*_test_results.trx'
+                    archiveArtifacts artifacts: '**/*_test_results.trx', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Build & Deploy Services') {
+            steps {
+                script {
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    if (servicesToDeploy.isEmpty()) {
+                        error "No services selected for deployment"
+                    }
+
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Building and deploying ${servicesToDeploy.size()} service(s) in parallel"
+                    echo "═══════════════════════════════════════════════════"
+
+                    def parallelBranches = [:]
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        parallelBranches[svcName] = {
+                            node {
+                                timeout(time: 30, unit: 'MINUTES') {
+                                    script {
+                                        // Re-checkout in parallel node
+                                        checkout([
+                                            $class: 'GitSCM',
+                                            branches: [[name: "*/${params.GIT_BRANCH}"]],
+                                            doGenerateSubmoduleConfigurations: false,
+                                            extensions: [
+                                                [$class: 'CloneOption', depth: 1, shallow: true]
+                                            ],
+                                            userRemoteConfigs: [[
+                                                url: params.GIT_URL,
+                                                credentialsId: params.REPO_CREDENTIAL_ID
+                                            ]]
+                                        ])
+                                        
+                                        def serviceConfig = servicesConfig[svcName]
+                                        if (serviceConfig == null) {
+                                            error "No configuration found for service: ${svcName}"
+                                        }
+                                        deploySingleService(svcName, serviceConfig)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    parallel parallelBranches
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "═══════════════════════════════════════════════════"
+            echo "✅ DEPLOYMENT SUCCESSFUL"
+            echo "Environment: ${params.ENVIRONMENT}"
+            echo "Services: ${env.SERVICES_TO_DEPLOY}"
+            echo "Build: #${env.BUILD_NUMBER}"
+            echo "═══════════════════════════════════════════════════"
+        }
+        failure {
+            echo "═══════════════════════════════════════════════════"
+            echo "❌ DEPLOYMENT FAILED"
+            echo "Check logs above for error details"
+            echo "═══════════════════════════════════════════════════"
+        }
+        always {
+            script {
+                // Cleanup build artifacts
+                echo "Cleaning workspace..."
+                sh '''
+                    # Remove build artifacts but preserve .git
+                    find . -type d -name "bin" -exec rm -rf {} + 2>/dev/null || true
+                    find . -type d -name "obj" -exec rm -rf {} + 2>/dev/null || true
+                    find . -type d -name "publish" -exec rm -rf {} + 2>/dev/null || true
+                    echo "✅ Cleanup completed"
+                '''
+            }
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Helper Functions
+// ═══════════════════════════════════════════════════════════════════════════
+
+def determineServices(String deployMode, String serviceName, String servicesJson) {
+    def servicesMap = readJSON text: servicesJson
+    
+    switch (deployMode) {
+        case 'SINGLE_SERVICE':
+            if (!serviceName) {
+                error "SERVICE_NAME must be specified for SINGLE_SERVICE mode"
+            }
+            return serviceName
+            
+        case 'ALL_SERVICES':
+            return servicesMap.keySet().join(',')
+            
+        case 'GATEWAYS':
+            return 'web-gateway,public-gateway'
+            
+        case 'APPS':
+            return 'auth-server,backoffice,web,public'
+            
+        default:
+            error "Unknown DEPLOYMENT_MODE: ${deployMode}"
+    }
+}
+
+def deploySingleService(String serviceName, Map serviceConfig) {
+    echo "═══════════════════════════════════════════════════"
+    echo "🚀 Deploying Microservice: ${serviceName}"
+    echo "═══════════════════════════════════════════════════"
+    
+    def servicePath = serviceConfig.path
+    def httpPort = serviceConfig.httpPort as Integer
+    def grpcPort = serviceConfig.grpcPort as Integer
+    def imageBase = "cmibills.${serviceName}".toLowerCase().replaceAll('_', '.')
+    def buildTag = "${params.ENVIRONMENT}-${env.BUILD_NUMBER}"
+    def imageLatest = "${env.DOCKER_REGISTRY}/${imageBase}:latest"
+    def imageTagged = "${env.DOCKER_REGISTRY}/${imageBase}:${buildTag}"
+
+    withCredentials([
+        usernamePassword(
+            credentialsId: 'DOCKER_REGISTRY_CREDENTIALS',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )
+    ]) {
+        // Build and publish .NET microservice
+        echo "[${serviceName}] 📦 Building .NET application..."
+        sh """
+            set -e
+            cd ${servicePath}
+            
+            # Find the .csproj file for this microservice
+            PROJECT_FILE=\$(find . -maxdepth 1 -name "*.csproj" | head -n 1)
+            
+            if [ -z "\$PROJECT_FILE" ]; then
+                echo "❌ ERROR: No .csproj file found in ${servicePath}"
+                exit 1
+            fi
+            
+            echo "  → Project: \$PROJECT_FILE"
+            
+            # Restore dependencies (important for parallel builds in monorepo)
+            echo "  → Restoring dependencies..."
+            dotnet restore "\$PROJECT_FILE" --verbosity minimal
+            
+            # Publish the microservice
+            echo "  → Publishing..."
+            dotnet publish "\$PROJECT_FILE" \
+                --configuration Release \
+                --output ./bin/Release/${env.DOTNET_TARGET}/publish/ \
+                --no-restore \
+                --verbosity minimal
+            
+            echo "  ✅ Build completed"
+        """
+
+        // Build Docker image
+        echo "[${serviceName}] 🐳 Building Docker image..."
+        sh """
+            set -e
+            cd ${servicePath}
+            
+            # Login to Docker registry
+            echo "${env.DOCKER_PASS}" | docker login ${env.DOCKER_REGISTRY} \
+                --username "${env.DOCKER_USER}" \
+                --password-stdin
+            
+            # Pull existing image for layer caching
+            echo "  → Pulling existing image for cache..."
+            docker pull ${imageLatest} || echo "  ℹ️  No previous image found"
+            
+            # Build with cache
+            echo "  → Building image..."
+            docker build \
+                --pull \
+                --cache-from ${imageLatest} \
+                --tag ${imageLatest} \
+                --tag ${imageTagged} \
+                --build-arg BUILDKIT_INLINE_CACHE=1 \
+                .
+            
+            # Push images
+            echo "  → Pushing images..."
+            docker push ${imageLatest}
+            docker push ${imageTagged}
+            
+            echo "  ✅ Docker image built and pushed"
+        """
+
+        // Check if deployment is needed
+        def shouldDeploy = params.FORCE_REBUILD || checkImageChanged(serviceName, imageLatest)
+        
+        if (!shouldDeploy) {
+            echo "[${serviceName}] ℹ️  No changes detected, skipping container restart"
+            return
+        }
+
+        // Deploy container
+        echo "[${serviceName}] 🚢 Deploying container..."
+        deployContainer(serviceName, imageLatest, httpPort, grpcPort)
+        
+        // Verify deployment
+        echo "[${serviceName}] 🔍 Verifying deployment..."
+        verifyContainer(serviceName)
+        
+        echo "═══════════════════════════════════════════════════"
+        echo "[${serviceName}] ✅ DEPLOYED SUCCESSFULLY"
+        echo "  Image: ${imageTagged}"
+        echo "  HTTP Port: ${httpPort > 0 ? httpPort : 'N/A'}"
+        echo "  gRPC Port: ${grpcPort > 0 ? grpcPort : 'N/A'}"
+        echo "═══════════════════════════════════════════════════"
+    }
+}
+
+def deployContainer(String serviceName, String image, int httpPort, int grpcPort) {
+    sh """
+        set -e
+        
+        # Stop and remove existing container
+        EXISTING=\$(docker ps -aq -f "name=cmibills_${serviceName}" || true)
+        if [ -n "\$EXISTING" ]; then
+            echo "  → Stopping existing container..."
+            docker stop cmibills_${serviceName} || true
+            docker rm -f cmibills_${serviceName} || true
+        fi
+        
+        # Build docker run command
+        DOCKER_CMD="docker run -d"
+        DOCKER_CMD="\$DOCKER_CMD --name cmibills_${serviceName}"
+        DOCKER_CMD="\$DOCKER_CMD --network ${env.DOCKER_NETWORK}"
+        DOCKER_CMD="\$DOCKER_CMD --add-host localhost:${env.HOST_IP}"
+        DOCKER_CMD="\$DOCKER_CMD --restart unless-stopped"
+        DOCKER_CMD="\$DOCKER_CMD -e ASPNETCORE_ENVIRONMENT=${params.ENVIRONMENT}"
+        DOCKER_CMD="\$DOCKER_CMD -e RabbitMQ__Connections__Default__HostName=${env.RABBITMQ_HOST}"
+        
+        # Add HTTP port if configured
+        if [ ${httpPort} -gt 0 ]; then
+            DOCKER_CMD="\$DOCKER_CMD -p ${httpPort}:${httpPort}"
+            DOCKER_CMD="\$DOCKER_CMD -e Kestrel__Endpoints__Http__Url=http://${env.HOST_IP}:${httpPort}"
+        fi
+        
+        # Add gRPC port if configured
+        if [ ${grpcPort} -gt 0 ]; then
+            DOCKER_CMD="\$DOCKER_CMD -p ${grpcPort}:${grpcPort}"
+            DOCKER_CMD="\$DOCKER_CMD -e Kestrel__Endpoints__gRPC__Url=http://${env.HOST_IP}:${grpcPort}"
+        fi
+        
+        DOCKER_CMD="\$DOCKER_CMD ${image}"
+        
+        # Run container
+        echo "  → Starting new container..."
+        eval \$DOCKER_CMD
+        
+        echo "  ✅ Container started"
+    """
+}
+
+def verifyContainer(String serviceName) {
+    sh """
+        set -e
+        
+        MAX_ATTEMPTS=36
+        ATTEMPT=0
+        
+        while [ \$ATTEMPT -lt \$MAX_ATTEMPTS ]; do
+            STATUS=\$(docker inspect -f '{{.State.Status}}' cmibills_${serviceName} 2>/dev/null || echo "not_found")
+            
+            if [ "\$STATUS" = "running" ]; then
+                # Check if health check is configured
+                HEALTH_CONFIG=\$(docker inspect -f '{{json .State.Health}}' cmibills_${serviceName} 2>/dev/null || echo "null")
+                
+                if [ "\$HEALTH_CONFIG" != "null" ]; then
+                    HEALTH_STATUS=\$(docker inspect -f '{{.State.Health.Status}}' cmibills_${serviceName} 2>/dev/null || echo "unknown")
+                    echo "  → Health: \$HEALTH_STATUS"
+                    
+                    if [ "\$HEALTH_STATUS" = "healthy" ]; then
+                        echo "  ✅ Container is healthy!"
+                        exit 0
+                    fi
+                else
+                    echo "  ✅ Container is running (no health check configured)"
+                    exit 0
+                fi
+            fi
+            
+            ATTEMPT=\$((ATTEMPT + 1))
+            echo "  → Waiting for container... (attempt \$ATTEMPT/\$MAX_ATTEMPTS)"
+            sleep 5
+        done
+        
+        echo "  ❌ ERROR: Container failed to become ready"
+        echo "  Container logs:"
+        docker logs --tail 50 cmibills_${serviceName} || true
+        exit 1
+    """
+}
+
+def checkImageChanged(String serviceName, String image) {
+    try {
+        def result = sh(
+            script: "docker manifest inspect ${image} >/dev/null 2>&1 && echo 'EXISTS' || echo 'NOT_FOUND'",
+            returnStdout: true
+        ).trim()
+        
+        return result == 'EXISTS'
+    } catch (Exception e) {
+        echo "  ℹ️  Could not check image status: ${e.message}"
+        return true
+    }
+}

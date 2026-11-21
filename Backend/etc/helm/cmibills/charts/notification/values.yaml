@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/notification"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

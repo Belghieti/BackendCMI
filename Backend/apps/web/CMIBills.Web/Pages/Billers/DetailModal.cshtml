@@ -1,0 +1,37 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.Billers
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Billers
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+
+<form autocomplete="off">
+    <abp-modal id="BillerDetailModal">
+        <abp-modal-header title="@L["BillersDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+
+            <abp-input asp-for="biller.ConcurrencyStamp" hidden="true" suppress-label="true" readonly="true" />
+            <abp-input asp-for="ActorName" readonly="true" />
+            <abp-input asp-for="biller.BusinessType" readonly="true" />
+            <abp-input asp-for="biller.VatNumber" readonly="true" />
+            <abp-input asp-for="biller.BankAccountNumber" readonly="true" />
+            <abp-input asp-for="biller.BankName" readonly="true" />
+            <abp-input asp-for="biller.Iban" readonly="true" />
+            <abp-input asp-for="biller.Swift" readonly="true" />
+            <abp-input asp-for="biller.CreditLimit" readonly="true" />
+            <abp-input asp-for="biller.PaymentTerms" readonly="true" />
+            <abp-input asp-for="biller.CommissionRate" readonly="true" />
+            <abp-input asp-for="biller.RiskLevel" readonly="true" />
+            <abp-input asp-for="biller.KycStatus" readonly="true" />
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

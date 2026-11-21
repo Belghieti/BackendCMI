@@ -1,0 +1,637 @@
+{
+  "info": {
+    "name": "CMIBills — Terminal public-key RESET",
+    "description": "POST /api/posauthentication/terminals/{terminalId}/reset-public-key.\n\nClears a terminal's public key after the caller confirms the key currently on file, so a replaced device can enrol the key it generated itself. The back office cannot supply the new key - the private half never leaves the device - so the action is an UNBIND, not a write.\n\nSet resetTerminalGuid to a terminal that currently HAS a key. The run restores that key at the end.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Bootstrap — token, and the key we must be able to put back",
+      "description": "Captures the terminal's CURRENT public key before anything touches it. Every later folder reads it from here, including the restore at the end - so a failed run still restores.",
+      "item": [
+        {
+          "name": "0.1 · POST /connect/token (backoffice) → {{adminToken}}",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": {
+              "raw": "{{authserver}}/connect/token",
+              "host": [
+                "{{authserver}}"
+              ],
+              "path": [
+                "connect",
+                "token"
+              ]
+            },
+            "description": "The reset is a back-office action: permission Terminals.Edit plus the caller's own actor scope. There is no anonymous way in.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "{{adminUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPass}}"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{scope}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('token issued', function () { pm.response.to.have.status(200); });",
+                  "var t = pm.response.json();",
+                  "pm.expect(t.access_token, 'no access_token').to.not.be.undefined;",
+                  "pm.collectionVariables.set('adminToken', t.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "0.2 · GET the terminal — record the key on file",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}"
+              ]
+            },
+            "description": "The key is PUBLIC: any back-office reader can see it. That is why echoing it back is an interlock against resetting the wrong terminal, not an authentication factor."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('terminal readable', function () { pm.response.to.have.status(200); });",
+                  "var t = pm.response.json();",
+                  "pm.collectionVariables.set('originalPublicKey', t.publicKey || '');",
+                  "pm.collectionVariables.set('resetTerminalCode', t.externalTerminalId || '');",
+                  "pm.test('this terminal HAS a key to reset (else pick another one)', function () {",
+                  "    pm.expect((t.publicKey || '').trim(), 'publicKey is empty - nothing to prove')",
+                  "      .to.not.equal('');",
+                  "});",
+                  "// An armour-only variant of the same key material, for the normalisation case in 2.1.",
+                  "var bare = (t.publicKey || '').replace(/-----[A-Z ]+-----/g, '').replace(/\\s+/g, '');",
+                  "pm.collectionVariables.set('sameKeyReArmoured',",
+                  "    '-----BEGIN PUBLIC KEY-----\\n' + bare + '\\n-----END PUBLIC KEY-----');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 · The gates on the door",
+      "description": "Permission, scope and a body the server actually validates. These run BEFORE the successful reset so a failure here cannot be masked by an already-cleared key.",
+      "item": [
+        {
+          "name": "1.1 · no bearer → 401, not a reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/reset-public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "reset-public-key"
+              ]
+            },
+            "description": "The controller is [Authorize]'d at class level.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPublicKey\": \"{{originalPublicKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 · empty confirmation → 400, not a reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/reset-public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "reset-public-key"
+              ]
+            },
+            "description": "[Required] on the DTO. A blank body must never be read as 'no key expected'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPublicKey\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 · WRONG key → 409 TERMINAL_PUBLIC_KEY_MISMATCH",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/reset-public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "reset-public-key"
+              ]
+            },
+            "description": "409 and not 403 is the point: a back office must be able to tell 'you may not do this' from 'that is not the key on file'. POSAuth had no status map at all before this change, so every business code answered ABP's default 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPublicKey\": \"-----BEGIN PUBLIC KEY-----\\nNOT-THE-KEY-ON-FILE\\n-----END PUBLIC KEY-----\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', function () { pm.response.to.have.status(409); });",
+                  "pm.test('names the code', function () {",
+                  "    pm.expect(pm.response.text()).to.include('TERMINAL_PUBLIC_KEY_MISMATCH');",
+                  "});",
+                  "pm.test('NOT 403 - that would read as a permission failure', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 · and the key is still on file after the refusal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}"
+              ]
+            },
+            "description": "The refusal must change nothing at all."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('key untouched', function () {",
+                  "    pm.expect(pm.response.json().publicKey)",
+                  "      .to.equal(pm.collectionVariables.get('originalPublicKey'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · The reset itself",
+      "description": "The right key clears the column. Idempotent, because a retry after a dropped response must not come back as a mismatch.",
+      "item": [
+        {
+          "name": "2.1 · the SAME key, re-armoured → 200 (material is compared, not formatting)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/reset-public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "reset-public-key"
+              ]
+            },
+            "description": "The estate holds the same key stored both bare and PEM-armoured. Comparing raw text would refuse a legitimate reset on spelling alone, so the confirmation goes through IsTheSamePublicKey.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPublicKey\": \"{{sameKeyReArmoured}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('the response already shows it cleared', function () {",
+                  "    pm.expect((pm.response.json().publicKey || '').trim()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 · GET — the column really is empty",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('cleared', function () {",
+                  "    pm.expect((pm.response.json().publicKey || '').trim()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 · reset again → 200, still fine (idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/reset-public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "reset-public-key"
+              ]
+            },
+            "description": "Already unbound: the terminal is waiting to enrol. A second call is a no-op, NOT a mismatch - otherwise a dropped response leaves the operator stuck.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPublicKey\": \"{{originalPublicKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 not 409', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9 · Restore — put the original key back",
+      "description": "Leaves the dev terminal exactly as the run found it. Uses the authenticated re-key endpoint, the sibling door this reset was built next to.",
+      "item": [
+        {
+          "name": "9.1 · re-key back to the ORIGINAL key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}/public-key",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}",
+                "public-key"
+              ]
+            },
+            "description": "Restores the device's own key so the box keeps authenticating.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicKey\": \"{{originalPublicKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9.2 · GET — back to where we started",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{resetTerminalGuid}}",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{resetTerminalGuid}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('original key restored', function () {",
+                  "    pm.expect(pm.response.json().publicKey)",
+                  "      .to.equal(pm.collectionVariables.get('originalPublicKey'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "resetTerminalGuid",
+      "value": "",
+      "description": "REQUIRED - a terminal GUID that currently has a public key."
+    },
+    {
+      "key": "originalPublicKey",
+      "value": ""
+    },
+    {
+      "key": "sameKeyReArmoured",
+      "value": ""
+    },
+    {
+      "key": "resetTerminalCode",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ]
+}

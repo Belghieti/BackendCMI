@@ -1,0 +1,54 @@
+volumes:
+  cmibills_webgateway:
+  cmibills_authserver:
+  cmibills_web:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  cmibills_webgateway:
+    container_name: cmibills_webgateway
+    image: 172.16.2.186:5001/cmibills.webgateway:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_webgateway:/var/lib/cmibills_webgateway
+    networks:
+      - cmibills
+    ports:
+      - "44396:44396"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/front-env/CMIBills.WebGateway.env
+
+  cmibills_authserver:
+    container_name: cmibills_authserver
+    image: 172.16.2.186:5001/cmibills.authserver:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_authserver:/var/lib/cmibills_authserver
+    networks:
+      - cmibills
+    ports:
+      - "44306:44306"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/front-env/CMIBills.AuthServer.env
+
+  cmibills_web:
+    container_name: cmibills_web
+    image: 172.16.2.186:5001/cmibills_web:v1.0.0
+    restart: always
+    volumes:
+      - cmibills_web:/var/lib/cmibills_web
+    networks:
+      - cmibills
+    ports:
+      - "44324:44324"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/front-env/CMIBills.Web.env

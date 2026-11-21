@@ -1,0 +1,23 @@
+{
+  "Culture": "fr",
+  "Texts": {
+    "ActorMenuLines": "Lignes de menu par acteur",
+    "ActorType": "Type d'acteur",
+    "ActorTypeId": "Identifiant du type d'acteur",
+    "Exception:FatouratiConnection:HttpError": "Erreur HTTP lors de l'appel à Fatourati. Statut : {0}",
+    "Exception:FatouratiConnection:Unexpected": "Erreur inattendue lors de l'appel à Fatourati.",
+    "IsEnabled": "Activé",
+    "Log:Http:SoapRequest": "Requête SOAP pour {operation}:\n{body}",
+    "Log:Http:SoapResponse": "Réponse SOAP pour {operation}:\n{body}",
+    "Menu:ActorMenuLines": "Lignes de menu par acteur",
+    "MenuLineId": "Ligne de menu",
+    "MerchantConfiguration:ActorMenuLine:Duplicate": "Une surcharge pour cet acteur et cette ligne de menu existe déjà.",
+    "MerchantConfiguration:Auth:TerminalSessionExpired": "La session de ce terminal a expiré. Reconnectez le terminal puis réessayez.",
+    "MerchantConfiguration:Auth:UserAuthRequired": "Un opérateur doit se connecter pour continuer.",
+    "MerchantConfiguration:MenuLine:InvalidPaymentModeCode": "PaymentModeCode invalide. Les valeurs autorisées sont TPE_PUSH, EXTRACTIVE, DECLARATIVE ou vide.",
+    "NewActorMenuLine": "Nouvelle ligne de menu par acteur",
+    "PaymentModeCode": "Code du mode de paiement",
+    "PaymentModeCode:Help": "Optionnel. Restreint cette ligne de menu à un mode de paiement : TPE_PUSH, EXTRACTIVE ou DECLARATIVE. Laisser vide pour aucun filtrage par mode.",
+    "Permission:ActorMenuLines": "Lignes de menu par acteur"
+  }
+}

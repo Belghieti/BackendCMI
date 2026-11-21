@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/auditlogging"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

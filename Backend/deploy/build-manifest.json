@@ -1,0 +1,72 @@
+{
+  "_note": "Deploy ledger — auto-updated by etc/docker/build-and-tag.ps1 on each -Push build. Per service: version, exact commit, git-derived build number, pushed digest, when. Source of truth for 'which -b image has which code'.",
+  "release": "v1.0.5",
+  "base": "v1.0.4",
+  "baseCommit": "98c2bb7",
+  "baseNote": "v1.0.4 = the '[Release] PCI wave + payment fixes' build (98c2bb7). Everything since is v1.0.5: the full security wave, reconciliation, conditional (PDV x mode) auth, SoftPOS, refund. -bN counts from here.",
+  "services": {
+    "payment": {
+      "version": "v1.0.5-b41",
+      "commit": "226a547",
+      "buildNumber": 41,
+      "digest": "192.168.88.132:5001/cmibills.payment@sha256:dd515dad9869701e6b49d85f87815dbedbcb77093ef6dceb4d6c6738b63432e2",
+      "built": "2026-09-17T12:07:04"
+    },
+    "merchantconfiguration": {
+      "version": "v1.0.5-b44",
+      "commit": "226a547",
+      "buildNumber": 44,
+      "digest": "192.168.88.132:5001/cmibills.merchantconfiguration@sha256:27e8a718e6587e640f2cf7dbb150d4b9ef8a8b0a9c1ba3ae60586a87c580d9ad",
+      "built": "2026-09-17T12:07:04"
+    },
+    "posauthentication": {
+      "version": "v1.0.5-b27",
+      "commit": "c0ee062",
+      "buildNumber": 27,
+      "digest": "192.168.88.132:5001/cmibills.posauthentication@sha256:b022cf1784e13aa59d5471037655544a92e3031ec21a61b6aae03f7f102df918",
+      "built": "2026-09-18T11:55:24"
+    },
+    "authserver": {
+      "version": "v1.0.5-b5",
+      "commit": "226a547",
+      "buildNumber": 5,
+      "digest": "192.168.88.132:5001/cmibills.authserver@sha256:770f17b1afba0a21b7f6c6e4a289e87c033d2b1d85b0e915b1d92ff93a6f9257",
+      "built": "2026-09-17T12:07:04"
+    },
+    "webgateway": {
+      "version": "v1.0.5-b2",
+      "commit": "226a547",
+      "buildNumber": 2,
+      "digest": "192.168.88.132:5001/cmibills.webgateway@sha256:9e11af13456f9ddf5c8b4a21271d9e3f33220e9315e82725e7b9a69236ae388d",
+      "built": "2026-09-17T12:07:04"
+    },
+    "notification": {
+      "version": "v1.0.5-b3",
+      "commit": "226a547",
+      "buildNumber": 3,
+      "digest": "192.168.88.132:5001/cmibills.notification@sha256:666935691a58f9476c1b7f437332fb6ffd656b289d61c41e78e9a41f293e3446",
+      "built": "2026-09-17T12:07:04"
+    },
+    "identity": {
+      "version": "v1.0.5-b2",
+      "commit": "29b9994",
+      "buildNumber": 2,
+      "digest": "192.168.88.132:5001/cmibills.identityservice@sha256:31da56093a2a575859eb374a0cbd5b3eec7789d7141cb4548160990a06c05d19",
+      "built": "2026-09-18T10:29:51"
+    },
+    "thememanagement": {
+      "version": "v1.0.5-b2",
+      "commit": "226a547",
+      "buildNumber": 2,
+      "digest": "192.168.88.132:5001/cmibills.thememanagement@sha256:8c15dcbf78c0076fe307fb7235c222d4206f0a28b3d2ec2df2088ca487aeff3c",
+      "built": "2026-09-17T12:07:04"
+    },
+    "filemanagement": {
+      "version": "v1.0.5-b1",
+      "commit": "226a547",
+      "buildNumber": 1,
+      "digest": "192.168.88.132:5001/cmibills.filemanagement@sha256:4420c38923fa2465e28f6770ce357cb16be694740a65d152468a491a912577af",
+      "built": "2026-09-17T12:07:04"
+    }
+  }
+}

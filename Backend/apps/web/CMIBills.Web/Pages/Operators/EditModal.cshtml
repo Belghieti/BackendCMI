@@ -1,0 +1,102 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.Operators
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Operators;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form method="post" data-ajaxForm="true" asp-page="/Operators/EditModal" autocomplete="off">
+    <abp-modal id="OperatorEditModal" size="ExtraLarge">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+            <abp-input asp-for="Operator.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-select asp-for="Operator.OperatorTypeId" asp-items="Model.OperatorTypes" label="Operator Type" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.ContactPhone" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-select asp-for="Operator.ParentCompanyId" asp-items="Model.ParentName" label="Parent" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.ContactEmail" type="email" data-val="true" data-val-required="L'email est obligatoire." data-val-email="Veuillez entrer une adresse e-mail valide." />
+                    <span asp-validation-for="Operator.ContactEmail" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.Name" label="Name" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.GovernmentLicense" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.Description" label="Description" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.RegulatoryBody" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.Code" label="Code" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.OperatingLicense" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.MerchantCode" label="Merchant Code" maxlength="6"/>
+                </div>
+                <div class="col-md-6">
+                    <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Operator.LicenseExpiryDate" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.EmployeeCount" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.CompanySize" />
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.IsActive" label="Is Active" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.Industry" />
+                    <abp-input asp-for="Operator.Website" />
+                </div>
+            </div>
+
+
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

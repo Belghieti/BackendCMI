@@ -1,0 +1,1579 @@
+{
+ "info": {
+  "_postman_id": "cmibills-epic7-notification",
+  "name": "CMIBills · Epic 7 · Notification (one socket, several merchants)",
+  "description": "Gate for Epic 7 (S7.1 - S7.4).\n\nTHE CONSTRAINT. A TPE holds exactly ONE ntfy WebSocket. So a multi-merchant box gets ONE topic - the host's (ADR-002) - and the topic stops implying which merchant a message is for. The discriminator moves into the payload as (terminalCode, pdvCode) and nothing else (ADR-003): the merchant is derivable from that pair and already in the device's config, and on the two RETURN paths an explicit merchant code would look authoritative while being worth nothing.\n\nS7.1 the four envelopes carry the tuple and no merchant/operator code\nS7.2 every push is addressed to the BOX's topic; the caller resolves it, not the client\nS7.3 both merchants arrive on the one topic, correctly attributed, interleaved\nS7.4 a returned terminalCode is compared with the payment's row and the parent link re-checked BEFORE anything happens\n\nTHE SUBSCRIBER IS REAL. Folder 2 reads ntfy's own poll endpoint - the same stream the TPE's socket reads - rather than trusting a server-side log. Folder 2.5 is the negative half: the merchant's own actor id must stay silent, because a push addressed there lands on a topic no device holds and the merchant is simply never served.\n\nSET BEFORE RUNNING: adminUser/adminPass; ntfyUrl and notificationUrl; terminalGuid/terminalCode/terminalSerial and controlSessionToken for the standalone control terminal; pdvCode + secondPdvCode/secondPdvId for two PDVs under DIFFERENT operators; the payment payload fixtures; and e7HostASessionToken / e7HostBSessionToken - Postman cannot sign an RSA challenge, so both box sessions have to be minted out of band (see epic-6 folder 0).\n\nNO-REGRESSION CONTRACT: folder 4 is the set of cases that must be identical to phase-0-baseline. 4.2 is the one that would fail quietly - if the address resolution regressed for a standalone terminal, the payment would still succeed and only the device would go silent.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "0 · Bootstrap — tokens, one box, two merchants (run first)",
+   "item": [
+    {
+     "name": "0.1 · POST /connect/token (backoffice) → {{adminToken}}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('token issued', function () { pm.response.to.have.status(200); });",
+         "pm.collectionVariables.set('adminToken', pm.response.json().access_token);",
+         "var run = pm.variables.replaceIn('{{$randomInt}}');",
+         "pm.collectionVariables.set('e7Run', run);",
+         "pm.collectionVariables.set('e7HostASerial', 'E7-BOXA-' + run);",
+         "pm.collectionVariables.set('e7MerchantA1Code', 'E7-A1-' + run);",
+         "pm.collectionVariables.set('e7MerchantA2Code', 'E7-A2-' + run);",
+         "// The subscriber only wants messages produced by THIS run.",
+         "pm.collectionVariables.set('e7Since', String(Math.floor(Date.now() / 1000) - 1));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+       }
+      ],
+      "url": {
+       "raw": "{{authserver}}/connect/token",
+       "host": [
+        "{{authserver}}"
+       ],
+       "path": [
+        "connect",
+        "token"
+       ]
+      },
+      "description": "Back-office bearer, used to provision the box and the two merchants standing on it.",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password"
+        },
+        {
+         "key": "username",
+         "value": "{{adminUser}}"
+        },
+        {
+         "key": "password",
+         "value": "{{adminPass}}"
+        },
+        {
+         "key": "client_id",
+         "value": "{{client_id}}"
+        },
+        {
+         "key": "client_secret",
+         "value": "{{client_secret}}"
+        },
+        {
+         "key": "scope",
+         "value": "{{scope}}"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "0.2 · POST /connect/token (client_credentials, CmiPayment) → {{cmiToken}}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('machine token issued', function () { pm.response.to.have.status(200); });",
+         "pm.collectionVariables.set('cmiToken', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+       }
+      ],
+      "url": {
+       "raw": "{{authserver}}/connect/token",
+       "host": [
+        "{{authserver}}"
+       ],
+       "path": [
+        "connect",
+        "token"
+       ]
+      },
+      "description": "PUSH (/api/payment/initiate) is the biller platform's server-to-server call and is what produces PaymentPush and MethodSelection.",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials"
+        },
+        {
+         "key": "client_id",
+         "value": "{{client_id}}"
+        },
+        {
+         "key": "client_secret",
+         "value": "{{client_secret}}"
+        },
+        {
+         "key": "scope",
+         "value": "{{cmiScope}}"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "0.3 · GET terminals/{{terminalGuid}} — the standalone control terminal",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the control terminal reads', function () { pm.response.to.have.status(200); });",
+         "var t = pm.response.json();",
+         "pm.test('it is STANDALONE — a merchant and no host', function () {",
+         "    pm.expect(t.pdvId, 'pdvId missing').to.not.be.undefined;",
+         "    pm.expect(t.parentTerminalId == null).to.be.true;",
+         "});",
+         "pm.collectionVariables.set('observedTerminalPdvId', t.pdvId);",
+         "pm.collectionVariables.set('controlActorId', t.actorId || t.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "{{terminalGuid}}"
+       ]
+      },
+      "description": "The control for folder 4: a standalone terminal is its own box, so every push for it is addressed exactly where it always was."
+     },
+     "response": []
+    },
+    {
+     "name": "0.4 · create BOX A (role=1) → {{e7HostAId}} — and its topic",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('box A created', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.test('a Host has no merchant of its own (ADR-004)', function () { pm.expect(t.pdvId == null).to.be.true; });",
+         "pm.collectionVariables.set('e7HostAId', t.id);",
+         "pm.collectionVariables.set('e7HostACode', t.externalTerminalId);",
+         "// ADR-002: the ntfy topic IS the box's Actor id. Everything folder 2 polls hangs off this.",
+         "pm.collectionVariables.set('e7HostAActorId', t.actorId || t.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "role is TerminalRole: 0 Standalone, 1 Host, 2 Hosted.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E7 box A {{e7Run}}\",\n  \"actorCode\": \"E7-BOXA-{{e7Run}}\",\n  \"actorDescription\": \"created by tests/postman/epic-7-notification, safe to delete\",\n  \"actorIsActive\": true,\n  \"role\": 1,\n  \"serialNumber\": \"{{e7HostASerial}}\",\n  \"macAddress\": \"AA:BB:CC:DD:E7:01\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "0.5 · merchant A1 on box A → {{e7MerchantA1Id}}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('A1 is on box A', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.expect(String(t.parentTerminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('e7HostAId')).toLowerCase());",
+         "pm.collectionVariables.set('e7MerchantA1Id', t.id);",
+         "pm.collectionVariables.set('e7MerchantA1ActorId', t.actorId || t.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "A1 reuses the control terminal's PDV, so it resolves a real operator end to end.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E7 merchant A1 {{e7Run}}\",\n  \"actorCode\": \"{{e7MerchantA1Code}}\",\n  \"actorIsActive\": true,\n  \"role\": 2,\n  \"externalTerminalId\": \"{{e7MerchantA1Code}}\",\n  \"parentTerminalId\": \"{{e7HostAId}}\",\n  \"pdvId\": \"{{observedTerminalPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "0.6 · merchant A2 on the SAME box, under a DIFFERENT operator → {{e7MerchantA2Id}}",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('A2 is on box A', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "var t = pm.response.json();",
+         "pm.expect(String(t.parentTerminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('e7HostAId')).toLowerCase());",
+         "pm.collectionVariables.set('e7MerchantA2Id', t.id);",
+         "pm.collectionVariables.set('e7MerchantA2ActorId', t.actorId || t.id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{posAuthUrl}}/api/posauthentication/terminals/with-actor",
+       "host": [
+        "{{posAuthUrl}}"
+       ],
+       "path": [
+        "api",
+        "posauthentication",
+        "terminals",
+        "with-actor"
+       ]
+      },
+      "description": "SET {{secondPdvCode}} / {{secondPdvId}} to a PDV under a DIFFERENT operator than the control terminal's. Two merchants under the same operator would let a cross-attribution bug pass folder 2 unnoticed.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"actorName\": \"E7 merchant A2 {{e7Run}}\",\n  \"actorCode\": \"{{e7MerchantA2Code}}\",\n  \"actorIsActive\": true,\n  \"role\": 2,\n  \"externalTerminalId\": \"{{e7MerchantA2Code}}\",\n  \"parentTerminalId\": \"{{e7HostAId}}\",\n  \"pdvId\": \"{{secondPdvId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "1 · S7.3 — one ntfy topic per box, and it is the box's",
+   "item": [
+    {
+     "name": "1.1 · GET notifications/settings?Filter={{e7HostAActorId}} — the BOX owns a topic",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('settings read', function () { pm.response.to.have.status(200); });",
+         "var page = pm.response.json();",
+         "var rows = page.items || page.Items || [];",
+         "pm.test('the box has exactly one topic', function () { pm.expect(rows.length).to.eql(1); });",
+         "pm.test('and it is registered under the BOX actor', function () {",
+         "    pm.expect(String(rows[0].userId).toLowerCase())",
+         "      .to.eql(String(pm.collectionVariables.get('e7HostAActorId')).toLowerCase());",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{notificationUrl}}/api/notifications/settings?Filter={{e7HostAActorId}}",
+       "host": [
+        "{{notificationUrl}}"
+       ],
+       "path": [
+        "api",
+        "notifications",
+        "settings"
+       ],
+       "query": [
+        {
+         "key": "Filter",
+         "value": "{{e7HostAActorId}}"
+        }
+       ]
+      },
+      "description": "ADR-002. A TPE holds exactly one WebSocket, so the box registers the one topic and every merchant on it is served through that topic."
+     },
+     "response": []
+    },
+    {
+     "name": "1.2 · GET notifications/settings?Filter={{e7MerchantA1ActorId}} — merchant A1 owns NONE",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('settings read', function () { pm.response.to.have.status(200); });",
+         "var rows = pm.response.json().items || [];",
+         "pm.test('a hosted row has no topic of its own', function () { pm.expect(rows.length).to.eql(0); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{notificationUrl}}/api/notifications/settings?Filter={{e7MerchantA1ActorId}}",
+       "host": [
+        "{{notificationUrl}}"
+       ],
+       "path": [
+        "api",
+        "notifications",
+        "settings"
+       ],
+       "query": [
+        {
+         "key": "Filter",
+         "value": "{{e7MerchantA1ActorId}}"
+        }
+       ]
+      },
+      "description": "A topic for a hosted row would be a topic nothing subscribes to: the device is already holding the box's socket. Registering one fails silently in both directions, which is why it is asserted rather than assumed."
+     },
+     "response": []
+    },
+    {
+     "name": "1.3 · GET notifications/settings?Filter={{e7MerchantA2ActorId}} — merchant A2 owns NONE",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var rows = pm.response.json().items || [];",
+         "pm.test('the second merchant has no topic either', function () { pm.expect(rows.length).to.eql(0); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{notificationUrl}}/api/notifications/settings?Filter={{e7MerchantA2ActorId}}",
+       "host": [
+        "{{notificationUrl}}"
+       ],
+       "path": [
+        "api",
+        "notifications",
+        "settings"
+       ],
+       "query": [
+        {
+         "key": "Filter",
+         "value": "{{e7MerchantA2ActorId}}"
+        }
+       ]
+      },
+      "description": "Stated for both merchants, because 'the box carries N merchants and holds one topic' is the invariant Epic 7 actually depends on."
+     },
+     "response": []
+    },
+    {
+     "name": "1.4 · GET notifications/settings?Filter={{controlActorId}} — the standalone control still owns one",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var rows = pm.response.json().items || [];",
+         "pm.test('a standalone terminal IS its box, so it keeps its topic', function () { pm.expect(rows.length).to.be.at.least(1); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{adminToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{notificationUrl}}/api/notifications/settings?Filter={{controlActorId}}",
+       "host": [
+        "{{notificationUrl}}"
+       ],
+       "path": [
+        "api",
+        "notifications",
+        "settings"
+       ],
+       "query": [
+        {
+         "key": "Filter",
+         "value": "{{controlActorId}}"
+        }
+       ]
+      },
+      "description": "The no-regression half of ADR-002: nothing about the existing fleet changes."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "2 · S7.2 / S7.3 / S7.1 — one socket, both merchants, interleaved",
+   "item": [
+    {
+     "name": "2.1 · POST payment/initiate for MERCHANT A1 (round 1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('accepted', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "pm.collectionVariables.set('e7A1Reference', pm.response.json().paymentReference);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{cmiToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/initiate",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "initiate"
+       ]
+      },
+      "description": "Merchant A1 takes a payment on box A. The PaymentPush this produces must reach the BOX's topic, not A1's actor id.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"terminalId\": \"{{e7MerchantA1Code}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}-a1r1\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": 10.0,\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{e7HostASerial}}\",\n  \"paymentMethod\": \"2\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}-a1r1\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.2 · POST payment/initiate for MERCHANT A2 (round 1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('accepted', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "pm.collectionVariables.set('e7A2Reference', pm.response.json().paymentReference);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{cmiToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/initiate",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "initiate"
+       ]
+      },
+      "description": "The other merchant on the SAME box, under a different operator. Interleaved on purpose: anything that caches the last-resolved merchant shows up here.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{secondPdvCode}}\",\n  \"terminalId\": \"{{e7MerchantA2Code}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}-a2r1\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": 10.0,\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{e7HostASerial}}\",\n  \"paymentMethod\": \"2\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}-a2r1\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.3 · POST payment/initiate for MERCHANT A1 (round 2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('accepted', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{cmiToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/initiate",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "initiate"
+       ]
+      },
+      "description": "Back to A1. A1, A2, A1 is the smallest sequence that catches a stale cache in either direction.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"terminalId\": \"{{e7MerchantA1Code}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}-a1r2\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": 10.0,\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{e7HostASerial}}\",\n  \"paymentMethod\": \"2\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}-a1r2\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "2.4 · GET {{ntfyUrl}}/{{e7HostAActorId}}/json?poll=1 — subscribe as the device does",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "function envelopes() {",
+         "    var out = [];",
+         "    var lines = String(pm.response.text() || '').split('\\n');",
+         "    for (var i = 0; i < lines.length; i++) {",
+         "        if (!lines[i].trim()) { continue; }",
+         "        var event = {};",
+         "        try { event = JSON.parse(lines[i]); } catch (e) { continue; }",
+         "        if (event.event && event.event !== 'message') { continue; }",
+         "        try { out.push(JSON.parse(event.message)); } catch (e) { /* not one of ours */ }",
+         "    }",
+         "    return out;",
+         "}",
+         "function forTerminal(list, code) {",
+         "    return list.filter(function (e) { return e.terminalCode === code; });",
+         "}",
+         "function carriesNoMerchantCode(envelope) {",
+         "    var banned = ['merchant', 'operatorcode', 'acquirer', 'aquereur', 'actorcode'];",
+         "    Object.keys(envelope).forEach(function (key) {",
+         "        var lowered = key.toLowerCase();",
+         "        banned.forEach(function (b) {",
+         "            pm.expect(lowered.indexOf(b), 'ADR-003: ' + key + ' names the merchant outright').to.eql(-1);",
+         "        });",
+         "    });",
+         "}",
+         "pm.test('the topic answered', function () { pm.response.to.have.status(200); });",
+         "var all = envelopes();",
+         "",
+         "pm.test('all three pushes arrived on the ONE box topic', function () {",
+         "    pm.expect(all.length, 'the box heard nothing — check RemoteServices:NotificationService and ntfyUrl').to.be.at.least(3);",
+         "});",
+         "",
+         "var a1 = forTerminal(all, pm.collectionVariables.get('e7MerchantA1Code'));",
+         "var a2 = forTerminal(all, pm.collectionVariables.get('e7MerchantA2Code'));",
+         "",
+         "pm.test('both merchants were served on the same socket', function () {",
+         "    pm.expect(a1.length, 'nothing for A1').to.be.at.least(2);",
+         "    pm.expect(a2.length, 'nothing for A2').to.be.at.least(1);",
+         "});",
+         "",
+         "pm.test('ZERO cross-attribution: each message carries the PDV of the merchant it names', function () {",
+         "    a1.forEach(function (e) { pm.expect(e.pdvCode).to.eql(pm.collectionVariables.get('pdvCode')); });",
+         "    a2.forEach(function (e) { pm.expect(e.pdvCode).to.eql(pm.collectionVariables.get('secondPdvCode')); });",
+         "});",
+         "",
+         "pm.test('S7.1 — nothing on the wire names the merchant outright', function () {",
+         "    all.forEach(carriesNoMerchantCode);",
+         "});",
+         "",
+         "pm.test('every envelope carries the full tuple', function () {",
+         "    all.forEach(function (e) {",
+         "        pm.expect(e.terminalCode, 'terminalCode missing: the topic no longer says who this is for').to.be.a('string');",
+         "        pm.expect(e.pdvCode, 'pdvCode missing').to.be.a('string');",
+         "    });",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       }
+      ],
+      "url": {
+       "raw": "{{ntfyUrl}}/{{e7HostAActorId}}/json?poll=1&since={{e7Since}}",
+       "host": [
+        "{{ntfyUrl}}"
+       ],
+       "path": [
+        "{{e7HostAActorId}}",
+        "json"
+       ],
+       "query": [
+        {
+         "key": "poll",
+         "value": "1"
+        },
+        {
+         "key": "since",
+         "value": "{{e7Since}}"
+        }
+       ]
+      },
+      "description": "THE SUBSCRIBER. ntfy's poll endpoint is the same stream the TPE's WebSocket reads, so this folder observes exactly what the device would. A message for a hosted merchant that never arrives here is the failure mode Epic 7 exists to prevent."
+     },
+     "response": []
+    },
+    {
+     "name": "2.5 · GET {{ntfyUrl}}/{{e7MerchantA1ActorId}}/json?poll=1 — the merchant's own id is silent",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "function envelopes() {",
+         "    var out = [];",
+         "    var lines = String(pm.response.text() || '').split('\\n');",
+         "    for (var i = 0; i < lines.length; i++) {",
+         "        if (!lines[i].trim()) { continue; }",
+         "        var event = {};",
+         "        try { event = JSON.parse(lines[i]); } catch (e) { continue; }",
+         "        if (event.event && event.event !== 'message') { continue; }",
+         "        try { out.push(JSON.parse(event.message)); } catch (e) { /* not one of ours */ }",
+         "    }",
+         "    return out;",
+         "}",
+         "function forTerminal(list, code) {",
+         "    return list.filter(function (e) { return e.terminalCode === code; });",
+         "}",
+         "pm.test('the merchant topic answered (it exists, it is just unused)', function () { pm.response.to.have.status(200); });",
+         "pm.test('nothing was ever addressed to a hosted row', function () {",
+         "    pm.expect(envelopes().length, 'a push went to a topic no device is listening on').to.eql(0);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       }
+      ],
+      "url": {
+       "raw": "{{ntfyUrl}}/{{e7MerchantA1ActorId}}/json?poll=1&since={{e7Since}}",
+       "host": [
+        "{{ntfyUrl}}"
+       ],
+       "path": [
+        "{{e7MerchantA1ActorId}}",
+        "json"
+       ],
+       "query": [
+        {
+         "key": "poll",
+         "value": "1"
+        },
+        {
+         "key": "since",
+         "value": "{{e7Since}}"
+        }
+       ]
+      },
+      "description": "The negative half of S7.2. If pushes were still addressed to payment.TerminalId they would land HERE — on a topic no device holds — and the merchant would simply never be served."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "3 · S7.4 — the return paths are re-verified, never trusted",
+   "item": [
+    {
+     "name": "3.1 · GET {{e7A1Reference}}/details/1?terminalCode=<A2> — answering for the sibling is refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 4xx', function () { pm.expect(pm.response.code).to.be.within(400, 499); });",
+         "var body = {}; try { body = pm.response.json(); } catch (e) {}",
+         "var code = (body.error && body.error.code) || body.code || '';",
+         "pm.test('the code is PAYMENT_RETURNED_TERMINAL_MISMATCH', function () { pm.expect(code).to.eql('PAYMENT_RETURNED_TERMINAL_MISMATCH'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostASessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7A1Reference}}/details/1?terminalCode={{e7MerchantA2Code}}",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7A1Reference}}",
+        "details",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "terminalCode",
+         "value": "{{e7MerchantA2Code}}"
+        }
+       ]
+      },
+      "description": "A2 stands on the same box, so the parent link alone would let this through. The payment's own row is what refuses it: the echoed code is compared, never used to look anything up."
+     },
+     "response": []
+    },
+    {
+     "name": "3.2 · GET {{e7A1Reference}}/details/1?terminalCode=<A1> from BOX B — refused on the parent link",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 4xx', function () { pm.expect(pm.response.code).to.be.within(400, 499); });",
+         "var body = {}; try { body = pm.response.json(); } catch (e) {}",
+         "var code = (body.error && body.error.code) || body.code || '';",
+         "pm.test('the code is PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER', function () { pm.expect(code).to.eql('PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostBSessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7A1Reference}}/details/1?terminalCode={{e7MerchantA1Code}}",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7A1Reference}}",
+        "details",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "terminalCode",
+         "value": "{{e7MerchantA1Code}}"
+        }
+       ]
+      },
+      "description": "The echo is CORRECT here — it is the payment's own terminal. The caller is the problem. No token ever named the hosted terminal, so the link is re-checked at the moment the device acts, not once at mint time."
+     },
+     "response": []
+    },
+    {
+     "name": "3.3 · GET {{e7A1Reference}}/details/1?terminalCode=<A1> from BOX A — accepted",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the right answer from the right box proceeds', function () { pm.response.to.have.status(200); });",
+         "var r = pm.response.json();",
+         "pm.test('and returns the payment’s own impayés', function () { pm.expect(r.codeRetour).to.eql('000'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostASessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7A1Reference}}/details/1?terminalCode={{e7MerchantA1Code}}",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7A1Reference}}",
+        "details",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "terminalCode",
+         "value": "{{e7MerchantA1Code}}"
+        }
+       ]
+      },
+      "description": "The positive case. The merchant that gets signed for comes from the PAYMENT row, not from the echoed code — S7.4's whole point is that the echo can only be refused, never used."
+     },
+     "response": []
+    },
+    {
+     "name": "3.4 · GET {{e7A1Reference}}/details/1 with NO terminalCode — pre-Epic-7 clients unchanged",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the two-segment route still works exactly as before', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostASessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7A1Reference}}/details/1",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7A1Reference}}",
+        "details",
+        "1"
+       ]
+      },
+      "description": "Additive. Every device in the field today sends two route segments and nothing else; a standalone terminal has no reason to start."
+     },
+     "response": []
+    },
+    {
+     "name": "3.5 · POST payment/cancel-from-tpe with the SIBLING's terminalCode — cancels nothing",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('refused with 4xx', function () { pm.expect(pm.response.code).to.be.within(400, 499); });",
+         "var body = {}; try { body = pm.response.json(); } catch (e) {}",
+         "var code = (body.error && body.error.code) || body.code || '';",
+         "pm.test('the code is PAYMENT_RETURNED_TERMINAL_MISMATCH', function () { pm.expect(code).to.eql('PAYMENT_RETURNED_TERMINAL_MISMATCH'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostASessionToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/cancel-from-tpe",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "cancel-from-tpe"
+       ]
+      },
+      "description": "Checked BEFORE the state transition. 3.6 then reads the payment back to prove nothing moved — 'refused' has to mean 'nothing happened', not 'an error was reported afterwards'.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"paymentRef\": \"{{e7A2Reference}}\",\n  \"terminalCode\": \"{{e7MerchantA1Code}}\",\n  \"cancellationReason\": \"epic-7 negative case\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "3.6 · GET {{e7A2Reference}}/status — the refused cancellation moved nothing",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('the payment reads', function () { pm.response.to.have.status(200); });",
+         "var s = pm.response.json();",
+         "pm.test('it was NOT cancelled by the refused request', function () {",
+         "    pm.expect(String(s.status)).to.not.be.oneOf(['Canceled', 'Cancelled', 'Void', 'Reversal']);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{e7HostASessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7A2Reference}}/status",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7A2Reference}}",
+        "status"
+       ]
+      },
+      "description": "The assertion that makes 3.5 worth having."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "4 · Must keep working — the standalone fleet",
+   "item": [
+    {
+     "name": "4.1 · POST payment/initiate for the STANDALONE control terminal",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('accepted, exactly as before Epic 7', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+         "pm.collectionVariables.set('e7ControlReference', pm.response.json().paymentReference);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{cmiToken}}"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/initiate",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "initiate"
+       ]
+      },
+      "description": "The whole fleet today. For a standalone terminal the box and the merchant are the same row, so the push is addressed where it always was and the payload simply describes that terminal.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"terminalId\": \"{{terminalCode}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}-ctl\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": 10.0,\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{terminalSerial}}\",\n  \"paymentMethod\": \"2\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}-ctl\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "4.2 · GET {{ntfyUrl}}/{{controlActorId}}/json?poll=1 — its own topic, its own codes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "function envelopes() {",
+         "    var out = [];",
+         "    var lines = String(pm.response.text() || '').split('\\n');",
+         "    for (var i = 0; i < lines.length; i++) {",
+         "        if (!lines[i].trim()) { continue; }",
+         "        var event = {};",
+         "        try { event = JSON.parse(lines[i]); } catch (e) { continue; }",
+         "        if (event.event && event.event !== 'message') { continue; }",
+         "        try { out.push(JSON.parse(event.message)); } catch (e) { /* not one of ours */ }",
+         "    }",
+         "    return out;",
+         "}",
+         "function forTerminal(list, code) {",
+         "    return list.filter(function (e) { return e.terminalCode === code; });",
+         "}",
+         "function carriesNoMerchantCode(envelope) {",
+         "    var banned = ['merchant', 'operatorcode', 'acquirer', 'aquereur', 'actorcode'];",
+         "    Object.keys(envelope).forEach(function (key) {",
+         "        var lowered = key.toLowerCase();",
+         "        banned.forEach(function (b) {",
+         "            pm.expect(lowered.indexOf(b), 'ADR-003: ' + key + ' names the merchant outright').to.eql(-1);",
+         "        });",
+         "    });",
+         "}",
+         "var all = envelopes();",
+         "pm.test('the standalone terminal was served on its own topic', function () { pm.expect(all.length).to.be.at.least(1); });",
+         "pm.test('the tuple describes the terminal itself', function () {",
+         "    all.forEach(function (e) {",
+         "        pm.expect(e.terminalCode).to.eql(pm.collectionVariables.get('terminalCode'));",
+         "        pm.expect(e.pdvCode).to.eql(pm.collectionVariables.get('pdvCode'));",
+         "    });",
+         "});",
+         "pm.test('and still names no merchant', function () { all.forEach(carriesNoMerchantCode); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       }
+      ],
+      "url": {
+       "raw": "{{ntfyUrl}}/{{controlActorId}}/json?poll=1&since={{e7Since}}",
+       "host": [
+        "{{ntfyUrl}}"
+       ],
+       "path": [
+        "{{controlActorId}}",
+        "json"
+       ],
+       "query": [
+        {
+         "key": "poll",
+         "value": "1"
+        },
+        {
+         "key": "since",
+         "value": "{{e7Since}}"
+        }
+       ]
+      },
+      "description": "One payload shape for both worlds: the device parses the same envelope whether it carries one merchant or five."
+     },
+     "response": []
+    },
+    {
+     "name": "4.3 · GET {{e7ControlReference}}/details/1 — the legacy MethodSelection return path",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('unchanged for the existing fleet', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Accept-Language",
+        "value": "en"
+       },
+       {
+        "key": "Authorization",
+        "value": "Bearer {{controlSessionToken}}"
+       }
+      ],
+      "url": {
+       "raw": "{{paymentUrl}}/api/payment/{{e7ControlReference}}/details/1",
+       "host": [
+        "{{paymentUrl}}"
+       ],
+       "path": [
+        "api",
+        "payment",
+        "{{e7ControlReference}}",
+        "details",
+        "1"
+       ]
+      },
+      "description": "No terminalCode, no new behaviour. This is the case that must be byte-identical to phase-0-baseline."
+     },
+     "response": []
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "authserver",
+   "value": "https://localhost:44306"
+  },
+  {
+   "key": "posAuthUrl",
+   "value": "https://localhost:44396"
+  },
+  {
+   "key": "paymentUrl",
+   "value": "https://localhost:44396"
+  },
+  {
+   "key": "mcUrl",
+   "value": "https://localhost:44396"
+  },
+  {
+   "key": "notificationUrl",
+   "value": "https://localhost:44396"
+  },
+  {
+   "key": "ntfyUrl",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "client_id",
+   "value": "CMIBills_App"
+  },
+  {
+   "key": "client_secret",
+   "value": "1q2w3E*"
+  },
+  {
+   "key": "scope",
+   "value": "openid profile roles Payment POSAuthentication MerchantConfiguration Notification"
+  },
+  {
+   "key": "cmiScope",
+   "value": "CmiPayment"
+  },
+  {
+   "key": "adminUser",
+   "value": "admin"
+  },
+  {
+   "key": "adminPass",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "adminToken",
+   "value": ""
+  },
+  {
+   "key": "cmiToken",
+   "value": ""
+  },
+  {
+   "key": "terminalGuid",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "terminalCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "terminalSerial",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "controlSessionToken",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "controlActorId",
+   "value": ""
+  },
+  {
+   "key": "observedTerminalPdvId",
+   "value": ""
+  },
+  {
+   "key": "pdvCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "secondPdvCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "secondPdvId",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "merchantCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "storeCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "cashierId",
+   "value": "1"
+  },
+  {
+   "key": "creancierId",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "creanceId",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "currency",
+   "value": "504"
+  },
+  {
+   "key": "pushTokenRef",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "pushQrCode",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "pushOrderId",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "e7Run",
+   "value": ""
+  },
+  {
+   "key": "e7Since",
+   "value": ""
+  },
+  {
+   "key": "e7HostASerial",
+   "value": ""
+  },
+  {
+   "key": "e7HostAId",
+   "value": ""
+  },
+  {
+   "key": "e7HostACode",
+   "value": ""
+  },
+  {
+   "key": "e7HostAActorId",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA1Code",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA2Code",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA1Id",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA2Id",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA1ActorId",
+   "value": ""
+  },
+  {
+   "key": "e7MerchantA2ActorId",
+   "value": ""
+  },
+  {
+   "key": "e7HostASessionToken",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "e7HostBSessionToken",
+   "value": "<SET-ME>"
+  },
+  {
+   "key": "e7A1Reference",
+   "value": ""
+  },
+  {
+   "key": "e7A2Reference",
+   "value": ""
+  },
+  {
+   "key": "e7ControlReference",
+   "value": ""
+  }
+ ]
+}

@@ -1,0 +1,711 @@
+{
+  "modules": {
+    "thememanagement": {
+      "rootPath": "thememanagement",
+      "remoteServiceName": "ThemeManagement",
+      "controllers": {
+        "CMIBills.ThemeManagement.Controllers.DemoController": {
+          "controllerName": "Demo",
+          "controllerGroupName": "Demo",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.ThemeManagement.Controllers.DemoController",
+          "interfaces": [],
+          "actions": {
+            "HelloWorld": {
+              "uniqueName": "HelloWorld",
+              "name": "HelloWorld",
+              "httpMethod": "GET",
+              "url": "api/theme-management2/demo/hello",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.Controllers.DemoController"
+            },
+            "HelloWorldAuthorized": {
+              "uniqueName": "HelloWorldAuthorized",
+              "name": "HelloWorldAuthorized",
+              "httpMethod": "GET",
+              "url": "api/theme-management2/demo/hello-authorized",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.ThemeManagement.Controllers.DemoController"
+            }
+          }
+        },
+        "CMIBills.ThemeManagement.Services.CreditorThemes.CreditorThemeAppService": {
+          "controllerName": "CreditorTheme",
+          "controllerGroupName": "CreditorTheme",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.ThemeManagement.Services.CreditorThemes.CreditorThemeAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService",
+              "name": "ICreditorThemeAppService",
+              "methods": [
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                },
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput, CMIBills.ThemeManagement.Contracts",
+                      "type": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput",
+                      "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto, CMIBills.ThemeManagement.Contracts",
+                      "type": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                      "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto, CMIBills.ThemeManagement.Contracts",
+                      "type": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                      "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "ActivateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                },
+                {
+                  "name": "DeactivateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                },
+                {
+                  "name": "GetActiveThemesAsync",
+                  "parametersOnMethod": [],
+                  "returnValue": {
+                    "type": "System.Collections.Generic.List<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>",
+                    "typeSimple": "[CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto]"
+                  }
+                },
+                {
+                  "name": "ExistsAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Boolean",
+                    "typeSimple": "boolean"
+                  }
+                },
+                {
+                  "name": "GenerateDefaultThemeAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "creditorId",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "creditorName",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "creditorShortName",
+                      "typeAsString": "System.String, System.Private.CoreLib",
+                      "type": "System.String",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                    "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/thememanagement/creditor-theme",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto, CMIBills.ThemeManagement.Contracts",
+                  "type": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                  "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                  "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreateCreditorThemeDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "GetAsyncByCreditorId": {
+              "uniqueName": "GetAsyncByCreditorId",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "{creditorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/thememanagement/creditor-theme",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput, CMIBills.ThemeManagement.Contracts",
+                  "type": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput",
+                  "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.GetCreditorThemesInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "Filter",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IsActive",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "UpdateAsyncByCreditorIdAndInput": {
+              "uniqueName": "UpdateAsyncByCreditorIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/thememanagement/creditor-theme",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto, CMIBills.ThemeManagement.Contracts",
+                  "type": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                  "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                  "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.UpdateCreditorThemeDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "DeleteAsyncByCreditorId": {
+              "uniqueName": "DeleteAsyncByCreditorId",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/thememanagement/creditor-theme",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "ActivateAsyncByCreditorId": {
+              "uniqueName": "ActivateAsyncByCreditorId",
+              "name": "ActivateAsync",
+              "httpMethod": "POST",
+              "url": "api/thememanagement/creditor-theme/activate/{creditorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "DeactivateAsyncByCreditorId": {
+              "uniqueName": "DeactivateAsyncByCreditorId",
+              "name": "DeactivateAsync",
+              "httpMethod": "POST",
+              "url": "api/thememanagement/creditor-theme/deactivate/{creditorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "GetActiveThemesAsync": {
+              "uniqueName": "GetActiveThemesAsync",
+              "name": "GetActiveThemesAsync",
+              "httpMethod": "GET",
+              "url": "active",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.Collections.Generic.List<CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto>",
+                "typeSimple": "[CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto]"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "ExistsAsyncByCreditorId": {
+              "uniqueName": "ExistsAsyncByCreditorId",
+              "name": "ExistsAsync",
+              "httpMethod": "POST",
+              "url": "api/thememanagement/creditor-theme/exists/{creditorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Boolean",
+                "typeSimple": "boolean"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            },
+            "GenerateDefaultThemeAsyncByCreditorIdAndCreditorNameAndCreditorShortName": {
+              "uniqueName": "GenerateDefaultThemeAsyncByCreditorIdAndCreditorNameAndCreditorShortName",
+              "name": "GenerateDefaultThemeAsync",
+              "httpMethod": "POST",
+              "url": "api/thememanagement/creditor-theme/generate-default-theme/{creditorId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "creditorId",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "creditorName",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "creditorShortName",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "creditorId",
+                  "name": "creditorId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "creditorName",
+                  "name": "creditorName",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "creditorShortName",
+                  "name": "creditorShortName",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto",
+                "typeSimple": "CMIBills.ThemeManagement.CreditorThemes.CreditorThemeDto"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.ThemeManagement.CreditorThemes.ICreditorThemeAppService"
+            }
+          }
+        }
+      }
+    }
+  },
+  "types": {}
+}

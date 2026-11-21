@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/publicgateway"
+  tag: "latest"
+  pullPolicy: "IfNotPresent"
+swagger:
+  isEnabled: "true"

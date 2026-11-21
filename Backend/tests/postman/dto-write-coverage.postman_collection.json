@@ -1,0 +1,239 @@
+{
+  "info": {
+    "name": "CMIBills - DTO write coverage (Biller flags, PDV extended fields)",
+    "description": "\nBuilds: dto-write-coverage.postman_collection.json   (REQ-06)\n\nCOVERS PART 1 of the 2026-09-17 DTO-coverage intent: fields that were on the entity and reached the\nclient but had no write path (settable only by SQL) now round-trip through the API.\n\n  - Biller lifecycle flags: IsCancelable/IsConfirmable/IsRefundable/IsReversible/IsDeletable/\n    IsAutoConfirmed - create a biller with them set, read it back, assert they persisted.\n  - PointsOfService extended fields via WithActor: PrintMode, AccessTokenTtlMinutes,\n    RefreshTokenTtlMinutes, SoftPosMerchantCode - create a PDV with them, read back, assert.\n\nBoth are gated back-office writes, so everything needs {{bearer}}. With no bearer the requests assert\nonly that the write is REFUSED (not 200) - the security contract; the persistence assertions run only\nwhen a token is present.\n\nHOW TO RUN\n    newman run dto-write-coverage.postman_collection.json -e cmibills.postman_environment.json         --env-var bearer=<backoffice-jwt>\n\nDEFAULTS: .132 dev gateway.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Biller lifecycle flags round-trip",
+      "description": "The six flags govern whether a biller's payments can be canceled/confirmed/refunded/reversed/deleted/auto-confirmed. They were read-only (SQL-only to set). Create with them set, read back.",
+      "item": [
+        {
+          "name": "create biller with flags set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/billers",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "billers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"FlagTest Biller\",\n  \"code\": \"BFLAG01\",\n  \"actorName\": \"FlagTest\",\n  \"actorCode\": \"BFLAGACT01\",\n  \"businessType\": \"TEST\",\n  \"isRefundable\": true,\n  \"isAutoConfirmed\": true,\n  \"isCancelable\": false,\n  \"isConfirmable\": true,\n  \"isReversible\": false,\n  \"isDeletable\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const has = !!pm.collectionVariables.get('bearer');",
+                  "if (!has) { pm.test('no bearer: gated write refused (not 200)', () => pm.expect(pm.response.code).to.not.eql(200)); return; }",
+                  "pm.test('created', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('IsRefundable persisted true', () => pm.expect(j.isRefundable).to.eql(true));",
+                  "pm.test('IsAutoConfirmed persisted true', () => pm.expect(j.isAutoConfirmed).to.eql(true));",
+                  "pm.test('IsCancelable persisted false', () => pm.expect(j.isCancelable).to.eql(false));",
+                  "if (j.id) pm.collectionVariables.set('billerId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "read biller back - flags survived",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/billers/{{billerId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "billers",
+                "{{billerId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const has = !!pm.collectionVariables.get('bearer'); const id = pm.collectionVariables.get('billerId');",
+                  "if (!has || !id) { pm.test('skipped - needs bearer + created biller', () => pm.expect(true).to.be.true); return; }",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('IsRefundable still true', () => pm.expect(j.isRefundable).to.eql(true));",
+                  "pm.test('IsAutoConfirmed still true', () => pm.expect(j.isAutoConfirmed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - PDV extended fields round-trip (WithActor)",
+      "description": "PrintMode, the two token-TTL overrides and SoftPosMerchantCode were SQL-only. Create a PDV with them and read back.",
+      "item": [
+        {
+          "name": "create PDV WithActor with extended fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/points-of-services/with-actor",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "points-of-services",
+                "with-actor"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"DtoCov PDV\",\n  \"code\": \"DTOCOVPDV1\",\n  \"description\": \"dto-coverage test\",\n  \"isActive\": true,\n  \"pdvTypeId\": \"{{pdvTypeId}}\",\n  \"operatingHours\": \"24/7\",\n  \"timezone\": \"Africa/Casablanca\",\n  \"maxDailyLimit\": 100000,\n  \"maxMonthlyLimit\": 1000000,\n  \"currentDailyVolume\": 0,\n  \"currentMonthlyVolume\": 0,\n  \"latitude\": 33.5,\n  \"longitude\": -7.6,\n  \"geofenceRadius\": 100,\n  \"maintenanceSchedule\": \"none\",\n  \"lastMaintenanceDate\": \"2026-01-01T00:00:00Z\",\n  \"nextMaintenanceDate\": \"2026-12-01T00:00:00Z\",\n  \"parentActorId\": \"{{parentActorId}}\",\n  \"billGroupId\": null,\n  \"printMode\": 1,\n  \"printReceiptTypes\": \"CLIENT\",\n  \"accessTokenTtlMinutes\": 30,\n  \"refreshTokenTtlMinutes\": 120,\n  \"softPosMerchantCode\": \"SPM-TEST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const has = !!pm.collectionVariables.get('bearer');",
+                  "if (!has) { pm.test('no bearer: gated write refused (not 200)', () => pm.expect(pm.response.code).to.not.eql(200)); return; }",
+                  "pm.test('created', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('PrintMode persisted (1)', () => pm.expect(j.printMode).to.eql(1));",
+                  "pm.test('AccessTokenTtlMinutes persisted', () => pm.expect(j.accessTokenTtlMinutes).to.eql(30));",
+                  "pm.test('SoftPosMerchantCode persisted', () => pm.expect(j.softPosMerchantCode).to.eql('SPM-TEST'));",
+                  "if (j.id) pm.collectionVariables.set('pdvId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "read PDV back - extended fields survived",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/points-of-services/with-actor/{{pdvId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "points-of-services",
+                "with-actor",
+                "{{pdvId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const has = !!pm.collectionVariables.get('bearer'); const id = pm.collectionVariables.get('pdvId');",
+                  "if (!has || !id) { pm.test('skipped - needs bearer + created PDV', () => pm.expect(true).to.be.true); return; }",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('AccessTokenTtlMinutes still 30', () => pm.expect(j.accessTokenTtlMinutes).to.eql(30));",
+                  "pm.test('SoftPosMerchantCode still set', () => pm.expect(j.softPosMerchantCode).to.eql('SPM-TEST'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "bearer",
+      "value": ""
+    },
+    {
+      "key": "pdvTypeId",
+      "value": ""
+    },
+    {
+      "key": "parentActorId",
+      "value": ""
+    },
+    {
+      "key": "billerId",
+      "value": ""
+    },
+    {
+      "key": "pdvId",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@using CMIBills.POSAuthentication.Web.Pages.Terminals
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.POSAuthentication.Terminals;
+@using System.Globalization
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/Terminals/EditModal" autocomplete="off">
+    <abp-modal id="TerminalEditModal" size="ExtraLarge">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+            <div id="terminalEditWizard">
+                <div class="wizard-step" data-step="1">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <abp-input asp-for="Terminal.ActorName" label="Name" />
+                            <abp-select asp-for="Terminal.PdvId" asp-items="Model.Pdv" label="Pdv" />
+                            <abp-select asp-for="Terminal.TerminalBrandId" asp-items="Model.TerminalBrand" label="Terminal Brand" id="TerminalBrandSelect" />
+                            <abp-select asp-for="Terminal.TerminalModelId" asp-items="Model.TerminalModel" label="Terminal Model" id="TerminalModelSelect" />
+                            <abp-select asp-for="Terminal.TerminalOsId" asp-items="Model.TerminalOpSys" label="Terminal Opération System" />
+                        </div>
+                        <div class="col-md-6">
+                            <abp-select asp-for="Terminal.TerminalTypeId" asp-items="Model.TerminalType" label="Terminal Type" />
+                            <abp-select asp-for="Terminal.TerminalCapacityId" asp-items="Model.TerminalCapacity" label="Terminal Capacitie" />
+                            <abp-select asp-for="Terminal.TerminalStatusId" asp-items="Model.TerminalStatus" label="Terminal Status" />
+                            <abp-select asp-for="Terminal.ParentActorId" asp-items="Model.Parent" label="Parent" />
+                        </div>
+                    </div>                    
+                </div>
+
+                <div class="wizard-step d-none" data-step="2">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <abp-input asp-for="Terminal.IpAddress" />
+                            <abp-input asp-for="Terminal.SerialNumber" />
+                            <abp-input asp-for="Terminal.MacAddress" />
+                            <abp-input asp-for="Terminal.ExternalTerminalId" />
+                        </div>
+                        <div class="col-md-6">
+                            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Terminal.InstallationDate" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Terminal.LastActivity" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Terminal.LastRebootTime" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            <abp-input asp-for="Terminal.ActorIsActive" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wizard-step d-none" data-step="3">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <abp-input asp-for="Terminal.SignalStrength" />
+                            <abp-input asp-for="Terminal.Temperature" />
+                            <abp-input asp-for="Terminal.Uptime" />
+                        </div>
+                        <div class="col-md-6">
+                            <abp-input asp-for="Terminal.BatteryLevel" />
+                            <abp-input asp-for="Terminal.ConfigurationHash" />
+                            <abp-input asp-for="Terminal.Imprint" />
+                            <abp-input asp-for="Terminal.PublicKey" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-3">
+                    <button type="button" class="btn btn-secondary d-none" id="wizardPrev">@L["Prev"]</button>
+                    <div>
+                        <button type="button" class="btn btn-primary" id="wizardNext">@L["Next"]</button>
+                        <button type="submit" class="btn btn-primary d-none" id="wizardSubmit">@L["Save"]</button>
+                    </div>
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>
+
+@section scripts {
+    <script src="~/libs/abp/core/abp.js"></script>
+    <script src="~/js/abp/abp.jquery.js"></script>
+    <script src="~/libs/bs-stepper/js/bs-stepper.min.js"></script>
+    <script src="~/Pages/Terminals/editModal.js?v=3"></script>
+}

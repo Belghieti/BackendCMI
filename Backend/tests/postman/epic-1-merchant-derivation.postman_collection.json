@@ -1,0 +1,1698 @@
+{
+  "info": {
+    "_postman_id": "cmibills-epic1-merchant-derivation",
+    "name": "CMIBills · Epic 1 — Merchant derivation (ADR-006)",
+    "description": "Gate for Epic 1: the operator a payment transacts as is DERIVED from the named terminal's PDV (terminalCode -> PdvId -> PDV.ParentActorId -> Actor.Code), never accepted from the request body. Before this change EXTRACTIVE create, EXTRACTIVE impayés and DECLARATIVE all took the client's operatorCode, put it on the entity / straight on the wire as the Fatourati AquereurID, and let it select the MAC signing secret — so a caller could transact signed with another merchant's key. PUSH always derived it and is unchanged.\n\nSelf-contained: folder 0 is the Epic 0 bootstrap (tokens, enrolment, terminal session) copied verbatim. Run top to bottom — folder 2 consumes references captured in folder 1.\n\nBEFORE RUNNING set {{foreignOperatorCode}} to a real operator code that is not {{pdvCode}}'s parent, and {{foreignPdvCode}} to a real PDV that {{terminalCode}} does not belong to. Those two variables are the whole experiment; with them left empty the collection proves nothing.\n\nRe-run tests/postman/phase-0-baseline alongside this one. Two of its requests were deliberately re-recorded by Epic 1 (5.2 and the operatorCode assertion in 5.4) and say so in their descriptions; everything else in it must still be green.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Bootstrap — tokens & terminal session (run first)",
+      "description": "Mints the two bearer tokens and drives the RSA enrolment/challenge flow end to end. Requests 0.3 → 0.6 are the POSAuthentication happy paths from the task list; the failure branches for the same endpoints live in folders 1 and 2. Everything after this folder depends on {{sessionToken}} being set here (or pre-filled by the operator — see the collection description).",
+      "item": [
+        {
+          "name": "0.1 · POST /connect/token (backoffice) → {{adminToken}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('token endpoint answers 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('access_token is a non-empty string', function () { pm.expect(j.access_token).to.be.a('string').and.not.empty; });",
+                  "pm.test('token_type is Bearer', function () { pm.expect(j.token_type).to.eql('Bearer'); });",
+                  "pm.test('expires_in is a positive number', function () { pm.expect(j.expires_in).to.be.a('number'); pm.expect(j.expires_in).to.be.above(0); });",
+                  "pm.collectionVariables.set('adminToken', j.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{adminUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPass}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{scope}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{authserver}}/connect/token",
+              "host": [
+                "{{authserver}}"
+              ],
+              "path": [
+                "connect",
+                "token"
+              ]
+            },
+            "description": "Backoffice bearer used by /invalidate-config-cache and as the user leg of [RequireDualAuth] on /api/payment/history. Needs the MerchantConfiguration and Payment scopes (see {{scope}})."
+          }
+        },
+        {
+          "name": "0.2 · POST /connect/token (client_credentials, CmiPayment) → {{cmiToken}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('token endpoint answers 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('access_token is a non-empty string', function () { pm.expect(j.access_token).to.be.a('string').and.not.empty; });",
+                  "pm.test('token_type is Bearer', function () { pm.expect(j.token_type).to.eql('Bearer'); });",
+                  "if (j.scope !== undefined) { pm.test('granted scope includes CmiPayment', function () { pm.expect(String(j.scope)).to.include('CmiPayment'); }); }",
+                  "pm.collectionVariables.set('cmiToken', j.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{cmiScope}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{authserver}}/connect/token",
+              "host": [
+                "{{authserver}}"
+              ],
+              "path": [
+                "connect",
+                "token"
+              ]
+            },
+            "description": "Server-to-server bearer for POST /api/payment/initiate, whose policy requires an authenticated principal holding the scope claim CmiPayment. The scope must be granted to {{client_id}} in the IdentityService OpenIddict seeder; if the AuthServer does not echo `scope`, the real proof is 4.1 not answering 401."
+          }
+        },
+        {
+          "name": "0.3 · POST terminals/verify-reference (happy) — enrolment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('verify-reference accepted (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var t = pm.response.json();",
+                  "var guidRe = new RegExp(pm.collectionVariables.get('guidRegex'), 'i');",
+                  "pm.test('resolved terminal id is a GUID', function () { pm.expect(String(t.id)).to.match(guidRe); });",
+                  "pm.test('lookup by CODE resolved the terminal under test', function () { pm.expect(String(t.id).toLowerCase()).to.eql(String(pm.collectionVariables.get('terminalGuid')).toLowerCase()); });",
+                  "pm.test('externalTerminalId echoes the requested terminal code', function () { pm.expect(t.externalTerminalId).to.eql(pm.collectionVariables.get('terminalCode')); });",
+                  "pm.test('serialNumber is present and non-empty', function () { pm.expect(t.serialNumber).to.be.a('string').and.not.empty; });",
+                  "pm.test('pdvId is a non-empty GUID (standalone terminal has a merchant)', function () { pm.expect(String(t.pdvId)).to.match(guidRe); pm.expect(String(t.pdvId)).to.not.eql('00000000-0000-0000-0000-000000000000'); });",
+                  "pm.test('actorId is a non-empty GUID', function () { pm.expect(String(t.actorId)).to.match(guidRe); });",
+                  "pm.collectionVariables.set('observedTerminalActorId', String(t.actorId));",
+                  "pm.test('terminal is not soft-deleted', function () { pm.expect(t.isDeleted).to.eql(false); });",
+                  "pm.test('BASELINE: the submitted public key was persisted unconditionally', function () { pm.expect(t.publicKey).to.eql(pm.collectionVariables.get('terminalPublicKey')); });",
+                  "pm.collectionVariables.set('observedTerminalPdvId', String(t.pdvId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"imprint\": \"{{terminalImprint}}\",\n  \"publicKey\": \"{{terminalPublicKey}}\"\n}"
+            },
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/verify-reference",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "verify-reference"
+              ]
+            },
+            "description": "Anonymous enrolment. Resolves the terminal by ExternalTerminalId, resolves the PDV over gRPC, checks terminal.PdvId == pdv.ActorId, verifies the hardware imprint, then writes input.PublicKey onto the row and returns the TerminalDto.\n\nThe public-key assertion pins the defect the architecture calls out as an external dependency: this unauthenticated endpoint overwrites Terminals.PublicKey unconditionally once the imprint matches. It is asserted here as CURRENT behaviour so the fix (separate branch) shows up as a deliberate change, not silent drift."
+          }
+        },
+        {
+          "name": "0.4 · POST terminals/{terminalId}/initiate-auth (happy) → {{challengeId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('challenge issued (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var c = pm.response.json();",
+                  "var guidRe = new RegExp(pm.collectionVariables.get('guidRegex'), 'i');",
+                  "pm.test('challengeId is a non-zero GUID', function () { pm.expect(String(c.challengeId)).to.match(guidRe); pm.expect(String(c.challengeId)).to.not.eql('00000000-0000-0000-0000-000000000000'); });",
+                  "pm.test('challengeData is a non-empty Base64 string', function () { pm.expect(c.challengeData).to.be.a('string').and.not.empty; pm.expect(c.challengeData).to.match(/^[A-Za-z0-9+/=]+$/); });",
+                  "pm.test('challengeType echoes RSA_SIGNATURE', function () { pm.expect(c.challengeType).to.eql('RSA_SIGNATURE'); });",
+                  "pm.test('securityLevel is HIGH', function () { pm.expect(c.securityLevel).to.eql('HIGH'); });",
+                  "pm.test('instructions name the requested challenge type', function () { pm.expect(c.instructions).to.eql('Sign the challenge data with your RSA private key using RSA_SIGNATURE'); });",
+                  "pm.test('challenge lives for 5 minutes (expiresAt - createdAt)', function () { var ttl = Date.parse(c.expiresAt) - Date.parse(c.createdAt); pm.expect(ttl).to.be.within(4 * 60 * 1000, 6 * 60 * 1000); });",
+                  "pm.collectionVariables.set('challengeId', c.challengeId);",
+                  "pm.collectionVariables.set('challengeData', c.challengeData);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hardwareImprint\": \"{{terminalImprint}}\",\n  \"challengeType\": \"RSA_SIGNATURE\",\n  \"publicKey\": \"{{terminalPublicKey}}\",\n  \"requestTimestamp\": \"{{$isoTimestamp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}/initiate-auth",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{terminalGuid}}",
+                "initiate-auth"
+              ]
+            },
+            "description": "Validates the terminal (not deleted, companion Actor not explicitly disabled), recomputes the hardware imprint from SerialNumber+MacAddress and compares ordinally, compares the public key byte-for-byte with the stored one, then persists an AuthChallenge with a 5-minute TTL. The 5-minute TTL and the HIGH security level are server constants (AuthenticationConsts) — asserting them pins the contract the device relies on."
+          }
+        },
+        {
+          "name": "0.5 · POST terminals/{terminalId}/complete-auth → {{sessionToken}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('complete-auth always answers 200 (result is in the body)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var r = pm.response.json();",
+                  "var guidRe = new RegExp(pm.collectionVariables.get('guidRegex'), 'i');",
+                  "if (r.success === true) {",
+                  "  pm.test('sessionToken is a non-empty string', function () { pm.expect(r.sessionToken).to.be.a('string').and.not.empty; });",
+                  "  pm.test('sessionId is a GUID', function () { pm.expect(String(r.sessionId)).to.match(guidRe); });",
+                  "  pm.test('trustLevel is HIGH', function () { pm.expect(r.trustLevel).to.eql('HIGH'); });",
+                  "  pm.test('nextAction is READY_FOR_OPERATIONS', function () { pm.expect(r.nextAction).to.eql('READY_FOR_OPERATIONS'); });",
+                  "  pm.test('permissions is an array', function () { pm.expect(r.permissions).to.be.an('array'); });",
+                  "  pm.test('session expires in the future', function () { pm.expect(Date.parse(r.expiresAt)).to.be.above(Date.now()); });",
+                  "  pm.test('result id is the authenticated challenge id', function () { pm.expect(String(r.id).toLowerCase()).to.eql(String(pm.collectionVariables.get('challengeId')).toLowerCase()); });",
+                  "  pm.test('no error fields on success', function () { pm.expect(r.errorCode == null).to.be.true; pm.expect(r.errorMessage == null).to.be.true; });",
+                  "  pm.collectionVariables.set('sessionToken', r.sessionToken);",
+                  "} else {",
+                  "  pm.test('failure is the single opaque AUTHENTICATION_FAILED shape', function () { pm.expect(r.errorCode).to.eql('AUTHENTICATION_FAILED'); });",
+                  "  pm.test('failure message is the fixed non-leaky text', function () { pm.expect(r.errorMessage).to.eql('Authentication process failed'); });",
+                  "  pm.test('trustLevel drops to LOW', function () { pm.expect(r.trustLevel).to.eql('LOW'); });",
+                  "  pm.test('no session token is handed out', function () { pm.expect(r.sessionToken == null).to.be.true; });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"signature\": \"{{challengeSignature}}\",\n  \"responseTimestamp\": \"{{$isoTimestamp}}\",\n  \"protocolVersion\": \"1.0\"\n}"
+            },
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}/complete-auth",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{terminalGuid}}",
+                "complete-auth"
+              ]
+            },
+            "description": "Both outcomes are HTTP 200 — the verdict is `success` in the body — so both branches are asserted on values. With {{challengeSignature}} blank (Postman cannot sign RSA) this exercises the failure branch, which is itself part of the baseline: every completion failure collapses to the same AUTHENTICATION_FAILED / 'Authentication process failed' / LOW triple, with no session token, so the endpoint is not an oracle. Fill {{challengeSignature}} with a Base64 RSA signature over {{challengeData}} to record the success branch."
+          }
+        },
+        {
+          "name": "0.6 · POST terminals/softpos-login (alternative session mint, SoftPOS only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200 (SoftPOS accepted) or 401 (opaque denial)', function () { pm.expect([200, 401]).to.include(pm.response.code); });",
+                  "var b = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('success is true', function () { pm.expect(b.success).to.eql(true); });",
+                  "  pm.test('sessionToken is a non-empty string', function () { pm.expect(b.sessionToken).to.be.a('string').and.not.empty; });",
+                  "  pm.test('terminalCode returned to the device is the one under test', function () { pm.expect(b.terminalCode).to.eql(pm.collectionVariables.get('terminalCode')); });",
+                  "  pm.test('pdvCode is returned so the device knows its merchant', function () { pm.expect(b.pdvCode).to.be.a('string').and.not.empty; });",
+                  "  pm.test('trustLevel is HIGH', function () { pm.expect(b.trustLevel).to.eql('HIGH'); });",
+                  "  pm.collectionVariables.set('sessionToken', b.sessionToken);",
+                  "} else {",
+                  "  pm.test('denial body is the single opaque shape', function () { pm.expect(b.error).to.eql('authentication_failed'); pm.expect(b.message).to.eql('Authentication failed.'); });",
+                  "  pm.test('denial leaks no reason, code or terminal data', function () { pm.expect(Object.keys(b).sort()).to.eql(['error', 'message']); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"serialNumber\": \"{{terminalSerial}}\",\n  \"macAddress\": \"{{terminalMac}}\"\n}"
+            },
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/softpos-login",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "softpos-login"
+              ]
+            },
+            "description": "Not on the requested endpoint list, but it is the only no-RSA way to mint the SAME session token complete-auth issues, so it makes the rest of the collection runnable without an external signer. Rate-limited (SoftPosLoginPolicy). For a physical TPE this correctly denies with the opaque 401 — that denial shape (exactly two keys, fixed strings, identical for unknown terminal / not-SoftPOS / not-activated / device mismatch / lockout) is asserted as the baseline."
+          }
+        },
+        {
+          "name": "0.7 · GET terminals/{terminalId}/validate-session (happy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('validate-session answers 200', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var r = pm.response.json();",
+                  "var guidRe = new RegExp(pm.collectionVariables.get('guidRegex'), 'i');",
+                  "pm.test('success is true for a live session', function () { pm.expect(r.success).to.eql(true); });",
+                  "pm.test('sessionId is a GUID resolved from the token', function () { pm.expect(String(r.sessionId)).to.match(guidRe); });",
+                  "pm.test('trustLevel is HIGH', function () { pm.expect(r.trustLevel).to.eql('HIGH'); });",
+                  "pm.test('expiresAt is in the future', function () { pm.expect(Date.parse(r.expiresAt)).to.be.above(Date.now()); });",
+                  "pm.test('authenticatedAt is the session creation time, not now', function () { pm.expect(Date.parse(r.authenticatedAt)).to.be.at.most(Date.now() + 5000); });",
+                  "pm.test('permissions is an array', function () { pm.expect(r.permissions).to.be.an('array'); });",
+                  "pm.test('no error fields on a valid session', function () { pm.expect(r.errorCode == null).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/posauthentication/terminals/{{terminalGuid}}/validate-session",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "{{terminalGuid}}",
+                "validate-session"
+              ]
+            },
+            "description": "Reads the session token from the Authorization header (the 'Bearer ' prefix is stripped server-side), decrypts the JWE, checks the Redis blacklist and the token cache, and returns the session. Never throws: every failure path returns 200 with success:false — see folder 2 for those."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 · EXTRACTIVE impayés — the merchant is derived, not accepted (S1.2)",
+      "description": "GetFatouratiImpaysAsync used to resolve the operator BY CODE from the request body and hand it straight to the Fatourati mapper, where it became the AquereurID and selected the MAC signing secret. It now derives it: terminalCode -> PdvId -> PDV.ParentActorId -> Actor.Code.\n\nNothing in the response echoes the AquereurID, so the evidence here is INDIRECT but decisive: a body value that used to change the outcome no longer changes it. Sending a merchant code the server would previously have signed with (or rejected on) now makes no difference at all.",
+      "item": [
+        {
+          "name": "1.1 · impayés naming a FOREIGN merchant → still signed as the PDV's own operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepted (200) — the foreign merchant code did not change the outcome', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('Fatourati answered 000, so the MAC was built with the DERIVED merchant secret', function () { pm.expect(b.codeRetour).to.eql('000'); });",
+                  "pm.test('a real consultation came back, not an empty shell', function () { pm.expect(b.impayesParams).to.be.an('array').that.is.not.empty; pm.expect(b.montantTotalTTC).to.be.above(0); });",
+                  "pm.test('article prices sum to montantTotalTTC', function () { var s = b.impayesParams.reduce(function (a, x) { return a + Number(x.prixTTC); }, 0); pm.expect(Math.round(s * 100)).to.eql(Math.round(Number(b.montantTotalTTC) * 100)); });",
+                  "var b = pm.response.json();",
+                  "pm.collectionVariables.set('refTxFatourati', b.refTxFatourati);",
+                  "pm.collectionVariables.set('confirmedAmount', String(b.montantTotalTTC));",
+                  "// Feed the articles straight into the create call: ValidateTotalAmountConsistency compares",
+                  "// totalAmountTTC against their sum, so a hand-written [] can never pass.",
+                  "pm.collectionVariables.set('articlesJson', JSON.stringify(b.impayesParams || []));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{foreignOperatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{impayeFieldName}}\",\n      \"valeurChamp\": \"{{impayeFieldValue}}\"\n    }\n  ],\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/impayes",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "{{foreignOperatorCode}} must be a REAL operator code in the directory that is NOT the parent of {{pdvCode}} — set it in the collection variables before running.\n\nBefore Epic 1 this consultation went out as the foreign merchant, MAC'd with the foreign merchant's secret. Fatourati therefore answered for the wrong acquirer, or refused. After Epic 1 the body value is ignored and the call is identical to 5.2 — same codeRetour, same articles."
+          }
+        },
+        {
+          "name": "1.2 · impayés naming an UNKNOWN merchant → no longer rejected (was 400 \"Invalid operator.\")",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepted (200) — the body operator code is no longer resolved', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('codeRetour is the Fatourati success code 000', function () { pm.expect(b.codeRetour).to.eql('000'); });",
+                  "pm.test('this is NOT the pre-Epic-1 rejection shape', function () { pm.expect(b.error).to.be.undefined; });",
+                  "pm.test('a real consultation came back', function () { pm.expect(b.impayesParams).to.be.an('array').that.is.not.empty; });",
+                  "var b = pm.response.json();",
+                  "pm.collectionVariables.set('refTxFatourati', b.refTxFatourati);",
+                  "pm.collectionVariables.set('confirmedAmount', String(b.montantTotalTTC));",
+                  "// Feed the articles straight into the create call: ValidateTotalAmountConsistency compares",
+                  "// totalAmountTTC against their sum, so a hand-written [] can never pass.",
+                  "pm.collectionVariables.set('articlesJson', JSON.stringify(b.impayesParams || []));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{unknownCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{impayeFieldName}}\",\n      \"valeurChamp\": \"{{impayeFieldValue}}\"\n    }\n  ],\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/impayes",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "The sharpest observable proof that the field stopped being read. Epic 0 recorded this exact request as 400 {error: 'Invalid operator.'} — the server looked the body code up and failed on it. It is not looked up any more, so the consultation runs on the derived merchant.\n\nPAYMENT_INVALID_OPERATOR is still raised on this path, but only when the PDV's OWN parent fails to resolve — a directory fault, not a client one."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · EXTRACTIVE create — the PERSISTED merchant is derived (S1.1)",
+      "description": "The only place in the whole change surface where the merchant identity is directly visible to a client: PaymentCreateDto.operatorCode is the value the server banked, and it is what MapPaymentToFatouratiRequest reads as the AquereurID on every later call for this reference. Assert it and the fix is proven end to end, with no inference.\n\nEach request here needs a FRESH {{refTxFatourati}} (the duplicate-external-ref guard) and the matching {{articlesJson}}, both captured by the folder-1 call immediately above it — run in order.",
+      "item": [
+        {
+          "name": "2.1 · create naming a FOREIGN merchant → persists the PDV's own operator instead",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('payment created (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('reference follows the server REF_<guid> format', function () { pm.expect(b.reference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); });",
+                  "pm.test('operatorCode is the PDV\\'s parent, NOT the foreign code in the body', function () { pm.expect(b.operatorCode).to.eql(pm.collectionVariables.get('operatorCode')); });",
+                  "pm.test('the foreign merchant identity was not banked', function () { pm.expect(b.operatorCode).to.not.eql(pm.collectionVariables.get('foreignOperatorCode')); });",
+                  "pm.test('the rest of the payment is unaffected by the fix', function () { pm.expect(String(b.terminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('terminalGuid')).toLowerCase()); pm.expect(b.terminalRef).to.eql(pm.collectionVariables.get('terminalCode')); pm.expect(b.externalRef).to.eql(pm.collectionVariables.get('refTxFatourati')); });",
+                  "pm.collectionVariables.set('derivedCreateReference', b.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{foreignOperatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"refTxFatourati\": \"{{refTxFatourati}}\",\n  \"totalAmountTTC\": {{confirmedAmount}},\n  \"codeDevise\": \"{{currency}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"paymentType\": \"Extractive\",\n  \"isTotal\": true,\n  \"params\": [],\n  \"articles\": {{articlesJson}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/create",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "create"
+              ]
+            },
+            "description": "Before Epic 1 the response carried back {{foreignOperatorCode}}, and every subsequent confirm / cancel / status call on this reference was signed as that merchant. The assertion below is on a value the server chose, not one this request supplied."
+          }
+        },
+        {
+          "name": "2.2 · create naming an UNKNOWN merchant → accepted, and still persists the derived operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('payment created (200) — the body operator code is no longer resolved', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('operatorCode is the PDV\\'s parent', function () { pm.expect(b.operatorCode).to.eql(pm.collectionVariables.get('operatorCode')); });",
+                  "pm.test('the unknown code was not persisted', function () { pm.expect(b.operatorCode).to.not.eql(pm.collectionVariables.get('unknownCode')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{unknownCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"refTxFatourati\": \"{{refTxFatourati}}\",\n  \"totalAmountTTC\": {{confirmedAmount}},\n  \"codeDevise\": \"{{currency}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"paymentType\": \"Extractive\",\n  \"isTotal\": true,\n  \"params\": [],\n  \"articles\": {{articlesJson}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/create",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "create"
+              ]
+            },
+            "description": "Was 400 {error: 'Invalid operator.'} before Epic 1. Run 1.2 immediately before this so {{refTxFatourati}} is fresh, or the duplicate-external-ref guard fires first."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · DECLARATIVE — the merchant is derived (S1.3)",
+      "description": "PaymentHistoryDto does not expose operatorCode, so the merchant cannot be read back on this path. The observable statement is the one that matters anyway: a body value that used to decide the outcome no longer decides anything.\n\nHasActorAccess is RETAINED on this flow and still runs. It answers whether the CALLER's own claim list covers the ids — for an Operator-scoped caller the pdvId argument is never consulted and admin short-circuits to true — so it never was the hierarchy check and is not a substitute for one.",
+      "item": [
+        {
+          "name": "3.1 · declare naming a FOREIGN merchant → accepted and signed as the PDV's own operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('declaration accepted (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('reference follows the server REF_<guid> format', function () { pm.expect(b.reference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); });",
+                  "pm.test('reference embeds the entity id — a server-side consistency no client can fake', function () { pm.expect(String(b.reference).toLowerCase()).to.eql('ref_' + String(b.id).toLowerCase()); });",
+                  "pm.test('pdvCode and terminal are the ones under test', function () { pm.expect(b.pdvCode).to.eql(pm.collectionVariables.get('pdvCode')); pm.expect(String(b.terminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('terminalGuid')).toLowerCase()); });",
+                  "pm.test('totalAmount was resolved server-side from the form', function () { pm.expect(b.totalAmount).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{foreignOperatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"formValues\": {{declarativeFormValues}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/declarative/declare-payment",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "declarative",
+                "declare-payment"
+              ]
+            },
+            "description": "Before Epic 1 the aggregator token and the Fatourati call went out as the foreign merchant and the Payment row banked that identity."
+          }
+        },
+        {
+          "name": "3.2 · declare naming an UNKNOWN merchant → no longer 403 PAYMENT_INVALID_OPERATOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('accepted (200) — the body operator code is no longer resolved', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('a real payment came back, not an error envelope', function () { pm.expect(b.error).to.be.undefined; pm.expect(b.reference).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{unknownCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"formValues\": {{declarativeFormValues}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/declarative/declare-payment",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "declarative",
+                "declare-payment"
+              ]
+            },
+            "description": "Unlike the extractive controller this one does not catch, so before Epic 1 this returned the ABP envelope with error.code = PAYMENT_INVALID_OPERATOR. The field is not resolved any more."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · S1.5 — an inconsistent (terminal, PDV, operator) triple is refused",
+      "description": "The derivation walks up from the PDV named in the body, so the terminal named alongside it has to actually hang off that PDV or the walk starts from the wrong place. All three flows now verify it and answer with the distinct code PAYMENT_ACTOR_HIERARCHY_INCONSISTENT.\n\n{{foreignPdvCode}} must be a real PDV that {{terminalCode}} does NOT belong to.\n\nThe extractive controller wraps everything in try/catch and returns 400 {error: <message>}, which drops the code — so 4.1 and 4.2 assert the localized message (Accept-Language: en) and only the declarative flow in 4.3 can assert the code itself. That asymmetry is pre-existing, recorded in the Epic 0 baseline, and not something Epic 1 changed.",
+      "item": [
+        {
+          "name": "4.1 · impayés naming a PDV the terminal does not belong to → refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused with 400 (controller catch shape)', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "var b = pm.response.json();",
+                  "pm.test('body is the flat {error: message} shape', function () { pm.expect(b.error).to.be.a('string'); });",
+                  "pm.test('message is the hierarchy-inconsistent text', function () { pm.expect(b.error).to.eql('The terminal, the PDV and the operator do not form a single hierarchy.'); });",
+                  "pm.test('no Fatourati payload was returned', function () { pm.expect(b.codeRetour).to.be.undefined; pm.expect(b.impayesParams).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{foreignPdvCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{impayeFieldName}}\",\n      \"valeurChamp\": \"{{impayeFieldValue}}\"\n    }\n  ],\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/impayes",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "Nothing is signed and no Fatourati call is made."
+          }
+        },
+        {
+          "name": "4.2 · create naming a PDV the terminal does not belong to → refused, nothing persisted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused with 400 (controller catch shape)', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "var b = pm.response.json();",
+                  "pm.test('message is the hierarchy-inconsistent text', function () { pm.expect(b.error).to.eql('The terminal, the PDV and the operator do not form a single hierarchy.'); });",
+                  "pm.test('no payment reference was handed back', function () { pm.expect(b.reference).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{foreignPdvCode}}\",\n  \"refTxFatourati\": \"{{refTxFatourati}}\",\n  \"totalAmountTTC\": {{confirmedAmount}},\n  \"codeDevise\": \"{{currency}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"paymentType\": \"Extractive\",\n  \"isTotal\": true,\n  \"params\": [],\n  \"articles\": {{articlesJson}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/create",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "create"
+              ]
+            },
+            "description": "The check runs before InsertAsync, so an inconsistent triple leaves no Payment row to be signed later. 5.7 re-reads the history afterwards to show it did not grow."
+          }
+        },
+        {
+          "name": "4.3 · declare naming a PDV the terminal does not belong to → 403 PAYMENT_ACTOR_HIERARCHY_INCONSISTENT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused with 403 (ABP business-exception mapping)', function () { pm.expect(pm.response.code).to.eql(403); });",
+                  "var b = pm.response.json();",
+                  "pm.test('ABP envelope carries the distinct new code', function () { pm.expect(b.error.code).to.eql('PAYMENT_ACTOR_HIERARCHY_INCONSISTENT'); });",
+                  "pm.test('it is NOT the PUSH flow\\'s terminal/PDV code', function () { pm.expect(b.error.code).to.not.eql('PAYMENT_TERMINAL_NOT_LINKED_TO_PDV'); });",
+                  "pm.test('the offending pair is reported back for triage', function () { pm.expect(b.error.data.TerminalCode).to.eql(pm.collectionVariables.get('terminalCode')); pm.expect(b.error.data.PdvCode).to.eql(pm.collectionVariables.get('foreignPdvCode')); });",
+                  "pm.test('no payment reference was handed back', function () { pm.expect(b.reference).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{foreignPdvCode}}\",\n  \"formValues\": {{declarativeFormValues}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/declarative/declare-payment",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "declarative",
+                "declare-payment"
+              ]
+            },
+            "description": "The declarative controller does not catch, so here the machine-readable code survives — this is the request that pins the new code itself, and its distinctness from PAYMENT_TERMINAL_NOT_LINKED_TO_PDV (which the PUSH flow keeps for its own inline check)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Must keep working — the internal cases Epic 1 must not disturb",
+      "description": "Copied from tests/postman/phase-0-baseline so the assertions are the recorded ones, not retyped approximations. Two things are being defended here.\n\nPUSH already derived the merchant correctly and is not touched by Epic 1 — 5.1 and 5.2 must behave exactly as the baseline recorded, including PUSH keeping its own PAYMENT_TERMINAL_NOT_LINKED_TO_PDV code for the terminal/PDV leg.\n\nOn the changed flows, the HAPPY path is where the body value already agreed with the derived one, so nothing about it may move: same status, same reference format, same amounts, same history. 5.4 also pins that operatorCode is still [Required] — it is deprecated, not removed, and clients that stop sending it before release v1.1.0 will still be rejected by validation.",
+      "item": [
+        {
+          "name": "5.1 · POST /api/payment/initiate (happy) → REF_<guid>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('push accepted (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('paymentReference follows the server REF_<guid> format', function () { pm.expect(b.paymentReference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); });",
+                  "pm.test('requiresMethodSelection is a boolean', function () { pm.expect(b.requiresMethodSelection).to.be.a('boolean'); });",
+                  "pm.test('result carries only the reference and the method-selection flag', function () { pm.expect(Object.keys(b).sort()).to.eql(['paymentReference', 'requiresMethodSelection']); });",
+                  "pm.collectionVariables.set('pushReference', b.paymentReference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cmiToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"terminalId\": \"{{terminalCode}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": {{pushAmount}},\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{terminalSerial}}\",\n  \"paymentMethod\": \"1\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/initiate",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "initiate"
+              ]
+            },
+            "description": "Validation order inside InitiatePaymentAsync: PDV → terminal → operator (derived from pdv.ParentActorId, NOT from merchantCode) → TPE_PUSH mode enabled for the Terminal/PDV/Operator hierarchy → biller → bill → serial-number match → terminal-linked-to-PDV → bill-linked-to-biller → at least one Push-flow method enabled. Whichever fails first decides error.code, so the request body must be coherent for the happy path to be reachable.\n\nNote for the change: `merchantCode` is accepted but never used to resolve the operator — the operator already comes from the PDV. ADR-006 makes the other two modes behave the same way."
+          }
+        },
+        {
+          "name": "5.2 · initiate with an unknown PDV code → 403 PAYMENT_INVALID_PDV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('business rejection is 403', function () { pm.expect(pm.response.code).to.eql(403); });",
+                  "var b = pm.response.json();",
+                  "pm.test('error.code is PAYMENT_INVALID_PDV', function () { pm.expect(b.error.code).to.eql('PAYMENT_INVALID_PDV'); });",
+                  "pm.test('no payment reference is minted', function () { pm.expect(pm.response.text()).to.not.match(/REF_[0-9a-f]{8}-/i); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cmiToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantCode\": \"{{merchantCode}}\",\n  \"store\": \"{{storeCode}}\",\n  \"pdvCode\": \"{{unknownCode}}\",\n  \"terminalId\": \"{{terminalCode}}\",\n  \"cashierId\": \"{{cashierId}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"qrCode\": \"{{pushQrCode}}\",\n  \"totalAmount\": {{pushAmount}},\n  \"currency\": \"{{currency}}\",\n  \"serialNumber\": \"{{terminalSerial}}\",\n  \"paymentMethod\": \"1\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"creancierId\": \"{{creancierId}}\",\n  \"creanceId\": \"{{creanceId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/initiate",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "initiate"
+              ]
+            },
+            "description": "First gate. Unlike POSAuth's verify-reference (1.2), Payment's MerchantConfigService returns null for an unresolvable PDV, so the intended PAYMENT_INVALID_PDV branch IS reachable here."
+          }
+        },
+        {
+          "name": "5.3 · POST /api/payment/extractive/impayes (happy) → Fatourati codeRetour 000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('impayes returned (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('codeRetour is the Fatourati success code 000', function () { pm.expect(b.codeRetour).to.eql('000'); });",
+                  "pm.test('refTxFatourati is a non-empty reference', function () { pm.expect(b.refTxFatourati).to.be.a('string').and.not.empty; });",
+                  "pm.test('montantTotalTTC is a positive number', function () { pm.expect(b.montantTotalTTC).to.be.a('number'); pm.expect(b.montantTotalTTC).to.be.above(0); });",
+                  "pm.test('impayesParams is a non-empty array', function () { pm.expect(b.impayesParams).to.be.an('array').that.is.not.empty; });",
+                  "pm.test('nbreCreances agrees with the number of returned articles', function () { pm.expect(b.nbreCreances).to.eql(b.impayesParams.length); });",
+                  "pm.test('every article has an idArticle and a positive prixTTC', function () { b.impayesParams.forEach(function (a) { pm.expect(a.idArticle, 'idArticle').to.be.a('string').and.not.empty; pm.expect(a.prixTTC, 'prixTTC').to.be.above(0); }); });",
+                  "pm.test('article prices sum to montantTotalTTC', function () { var sum = b.impayesParams.reduce(function (s, a) { return s + Number(a.prixTTC); }, 0); pm.expect(Math.round(sum * 100)).to.eql(Math.round(Number(b.montantTotalTTC) * 100)); });",
+                  "pm.test('dateServeur is the 14-char YYYYMMDDhhmmss form', function () { pm.expect(String(b.dateServeur)).to.match(/^\\d{14}$/); });",
+                  "pm.collectionVariables.set('refTxFatourati', b.refTxFatourati);",
+                  "pm.collectionVariables.set('confirmedAmount', String(b.montantTotalTTC));",
+                  "pm.collectionVariables.set('articlesJson', JSON.stringify(b.impayesParams || []));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"creancierVals\": [\n    { \"nomChamp\": \"{{impayeFieldName}}\", \"valeurChamp\": \"{{impayeFieldValue}}\" }\n  ],\n  \"params\": []\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/impayes",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "Resolves operator → PDV → terminal from the REQUEST BODY, runs AuthRequirementEnforcer for (actor hierarchy x EXTRACTIVE), then proxies to Fatourati and rejects any codeRetour other than 000.\n\nThe body-supplied operatorCode is exactly what ADR-006 stops honouring — today it decides which acquirer identity and MAC secret sign the call. The sum-of-articles assertion is a genuine server-side invariant, not an echo of anything sent."
+          }
+        },
+        {
+          "name": "5.4 · impayes with an empty body → ABP validation envelope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejected with 400', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "var b = pm.response.json();",
+                  "pm.test('validation bypasses the controller catch and uses the ABP envelope', function () { pm.expect(b.error).to.be.an('object'); });",
+                  "pm.test('validationErrors is a non-empty array', function () { pm.expect(b.error.validationErrors).to.be.an('array').that.is.not.empty; });",
+                  "var members = [].concat.apply([], b.error.validationErrors.map(function (v) { return v.members || []; })).map(function (m) { return String(m).toLowerCase(); });",
+                  "pm.test('every [Required] field is named', function () { ['operatorcode','paymentmode','terminalcode','billercode','billcode','creanciervals','pdvcode'].forEach(function (f) { pm.expect(members).to.include(f); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/impayes",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "Third error shape on the same controller: ABP envelope for validation, flat {error:string} for business failures, ABP envelope again (401) for the conditional-auth denial."
+          }
+        },
+        {
+          "name": "5.5 · POST /api/payment/extractive/create → persisted payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('payment created (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('reference follows the server REF_<guid> format', function () { pm.expect(b.reference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); });",
+                  "pm.test('paymentStatus is PushedWaitingApp2App (derived from paymentMode 1 = CARD)', function () { pm.expect(b.paymentStatus).to.eql('PushedWaitingApp2App'); });",
+                  "pm.test('terminalId is the terminal under test, resolved from terminalCode', function () { pm.expect(String(b.terminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('terminalGuid')).toLowerCase()); });",
+                  "pm.test('terminalRef echoes the terminal code', function () { pm.expect(b.terminalRef).to.eql(pm.collectionVariables.get('terminalCode')); });",
+                  "pm.test('operatorCode is the operator DERIVED from the PDV (ADR-006) — here it coincides with the body value, which is the point: the happy path is unchanged', function () { pm.expect(b.operatorCode).to.eql(pm.collectionVariables.get('operatorCode')); });",
+                  "pm.test('totalAmount is the Fatourati total from 5.1, not a client figure', function () { pm.expect(Math.round(Number(b.totalAmount) * 100)).to.eql(Math.round(Number(pm.collectionVariables.get('confirmedAmount')) * 100)); });",
+                  "pm.test('externalRef carries the Fatourati transaction reference', function () { pm.expect(b.externalRef).to.eql(pm.collectionVariables.get('refTxFatourati')); });",
+                  "pm.test('paymentMode is EXTRACTIVE', function () { pm.expect(b.paymentMode).to.eql('Extractive'); });",
+                  "pm.collectionVariables.set('extractiveReference', b.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"refTxFatourati\": \"{{refTxFatourati}}\",\n  \"totalAmountTTC\": {{confirmedAmount}},\n  \"codeDevise\": \"{{currency}}\",\n  \"tokenRef\": \"{{pushTokenRef}}\",\n  \"orderId\": \"{{pushOrderId}}\",\n  \"paymentType\": \"Extractive\",\n  \"isTotal\": true,\n  \"params\": [],\n  \"articles\": {{articlesJson}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/extractive/create",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "create"
+              ]
+            },
+            "description": "IMPORTANT before running: `articles` must be the impayesParams array returned by 5.1 (idArticle / prixTTC / typeArticle), because ValidateTotalAmountConsistency compares totalAmountTTC against their sum. Copy them in, or add a pre-request script that reads them from a variable captured in 5.1. Left as [] it will fail on VALIDATION_AT_LEAST_ONE_ARTICLE_REQUIRED or VALIDATION_TOTAL_AMOUNT_MISMATCH — which is itself a documented branch, just not the happy path.\n\nThe paymentStatus assertion pins a non-obvious derivation: DeterminePaymentStatus switches on paymentMode, where \"1\"=CARD→PushedWaitingApp2App, \"2\"=FATOURATI→PushedWaitingFatourati, anything else→Pending. Only the first two can then be confirmed (CanTransitionToConfirmation), so this value decides whether folder 7 works."
+          }
+        },
+        {
+          "name": "5.6 · POST /api/payment/declarative/declare-payment → PaymentHistoryDto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('declaration accepted (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('reference follows the server REF_<guid> format', function () { pm.expect(b.reference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); });",
+                  "pm.test('id is a GUID', function () { pm.expect(String(b.id)).to.match(new RegExp(pm.collectionVariables.get('guidRegex'), 'i')); });",
+                  "pm.test('reference embeds the entity id', function () { pm.expect(String(b.reference).toLowerCase()).to.eql('ref_' + String(b.id).toLowerCase()); });",
+                  "pm.test('terminalId is the terminal under test', function () { pm.expect(String(b.terminalId).toLowerCase()).to.eql(String(pm.collectionVariables.get('terminalGuid')).toLowerCase()); });",
+                  "pm.test('pdvCode is the PDV under test', function () { pm.expect(b.pdvCode).to.eql(pm.collectionVariables.get('pdvCode')); });",
+                  "pm.test('creancierId / creanceId are the declared biller and bill', function () { pm.expect(b.creancierId).to.eql(pm.collectionVariables.get('billerCode')); pm.expect(b.creanceId).to.eql(pm.collectionVariables.get('billCode')); });",
+                  "pm.test('totalAmount is a positive number resolved server-side from the form', function () { pm.expect(b.totalAmount).to.be.a('number'); pm.expect(b.totalAmount).to.be.above(0); });",
+                  "pm.test('paymentStatus is a known PaymentStatus value', function () { pm.expect(['Initiated','WaitingMethodSelection','MethodSelected','PushedWaitingApp2App','PushedWaitingFatourati','Completed','Failed','Canceled','Processing','Refunded','Autorized','Pending','Void','Reversal','Rejected']).to.include(b.paymentStatus); });",
+                  "pm.test('creationTime is a parseable timestamp', function () { pm.expect(Date.parse(b.creationTime)).to.be.a('number').and.not.NaN; });",
+                  "pm.test('articles is an array', function () { pm.expect(b.articles).to.be.an('array'); });",
+                  "pm.collectionVariables.set('declarativeReference', b.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"1\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"formValues\": {{declarativeFormValues}}\n}"
+            },
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/declarative/declare-payment",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "declarative",
+                "declare-payment"
+              ]
+            },
+            "description": "{{declarativeFormValues}} is interpolated as raw JSON, so it must be a JSON array literal of {\"name\":..,\"value\":..,\"systemKey\":..} objects matching the bill's declarative form — not a quoted string. The reference/id assertion (reference == 'REF_' + id) is a server-internal consistency check that no client input can fake."
+          }
+        },
+        {
+          "name": "5.7 · GET /api/payment/history — MUST be non-empty and terminal-scoped",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('history served (200)', function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "var b = pm.response.json();",
+                  "pm.test('totalCount is a number', function () { pm.expect(b.totalCount).to.be.a('number'); });",
+                  "pm.test('history is NON-EMPTY for the seeded terminal', function () { pm.expect(b.totalCount).to.be.at.least(1); });",
+                  "pm.test('items is a non-empty array', function () { pm.expect(b.items).to.be.an('array').that.is.not.empty; });",
+                  "pm.test('every row belongs to the calling terminal (no cross-terminal leakage)', function () { var me = String(pm.collectionVariables.get('terminalGuid')).toLowerCase(); b.items.forEach(function (p) { pm.expect(String(p.terminalId).toLowerCase(), 'row ' + p.reference).to.eql(me); }); });",
+                  "pm.test('every row has a REF_<guid> reference', function () { b.items.forEach(function (p) { pm.expect(p.reference).to.match(/^REF_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i); }); });",
+                  "pm.test('every row has a known paymentStatus', function () { var known = ['Initiated','WaitingMethodSelection','MethodSelected','PushedWaitingApp2App','PushedWaitingFatourati','Completed','Failed','Canceled','Processing','Refunded','Autorized','Pending','Void','Reversal','Rejected']; b.items.forEach(function (p) { pm.expect(known, 'row ' + p.reference).to.include(p.paymentStatus); }); });",
+                  "pm.test('rows are sorted newest-first (default Sorting = CreationTime desc)', function () { for (var i = 1; i < b.items.length; i++) { pm.expect(Date.parse(b.items[i - 1].creationTime)).to.be.at.least(Date.parse(b.items[i].creationTime)); } });",
+                  "pm.test('items never exceed the requested page size', function () { pm.expect(b.items.length).to.be.at.most(50); pm.expect(b.items.length).to.be.at.most(b.totalCount); });",
+                  "var refs = b.items.map(function (p) { return p.reference; });",
+                  "var created = pm.collectionVariables.get('extractiveReference');",
+                  "if (created) { pm.test('the payment created in 5.4 appears in this terminal history', function () { pm.expect(refs).to.include(created); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalGuid}}"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/history?MaxResultCount=50&SkipCount=0",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "MaxResultCount",
+                  "value": "50"
+                },
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "[RequireDualAuth(Payment.Default)] — needs BOTH the backoffice bearer and the terminal session, because the app service reads the `terminal_id` claim (missing/unparseable → AbpAuthorizationException) and the manager filters by it.\n\nThis is the collection's strongest scoping assertion: EVERY returned row must carry terminalId == {{terminalGuid}}. Under the multi-merchant model the caller's token still names only the host, so 'whose history is this' becomes a real question — this is the answer today."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "posAuthUrl",
+      "value": "http://192.168.88.132:44347"
+    },
+    {
+      "key": "mcUrl",
+      "value": "http://192.168.88.132:44301"
+    },
+    {
+      "key": "paymentUrl",
+      "value": "http://192.168.88.132:44380"
+    },
+    {
+      "key": "authserver",
+      "value": "http://192.168.88.132:44306"
+    },
+    {
+      "key": "gateway",
+      "value": "http://192.168.88.132:44396"
+    },
+    {
+      "key": "client_id",
+      "value": "CMIBills_App"
+    },
+    {
+      "key": "client_secret",
+      "value": "1q2w3E*"
+    },
+    {
+      "key": "scope",
+      "value": "openid profile roles Payment MerchantConfiguration"
+    },
+    {
+      "key": "cmiScope",
+      "value": "CmiPayment"
+    },
+    {
+      "key": "adminUser",
+      "value": "admin"
+    },
+    {
+      "key": "adminPass",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "cmiToken",
+      "value": ""
+    },
+    {
+      "key": "terminalGuid",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "terminalCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "terminalSerial",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "terminalImprint",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "terminalPublicKey",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "terminalMac",
+      "value": ""
+    },
+    {
+      "key": "pdvCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "operatorCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "merchantCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "storeCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "cashierId",
+      "value": "1"
+    },
+    {
+      "key": "billerCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "billCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "creancierId",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "creanceId",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "impayeFieldName",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "impayeFieldValue",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "declarativeFormValues",
+      "value": "[]"
+    },
+    {
+      "key": "currency",
+      "value": "504"
+    },
+    {
+      "key": "pushAmount",
+      "value": "10.00"
+    },
+    {
+      "key": "pushTokenRef",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "pushQrCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "pushOrderId",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "foreignTerminalGuid",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "foreignPdvCode",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "foreignPaymentReference",
+      "value": "<SET-ME>"
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    },
+    {
+      "key": "challengeId",
+      "value": ""
+    },
+    {
+      "key": "challengeData",
+      "value": ""
+    },
+    {
+      "key": "challengeSignature",
+      "value": ""
+    },
+    {
+      "key": "expectedMerchantId",
+      "value": ""
+    },
+    {
+      "key": "expectedPdvCode",
+      "value": ""
+    },
+    {
+      "key": "expectedNtfyTopic",
+      "value": ""
+    },
+    {
+      "key": "observedMerchantId",
+      "value": ""
+    },
+    {
+      "key": "observedPdvCode",
+      "value": ""
+    },
+    {
+      "key": "observedNtfyTopic",
+      "value": ""
+    },
+    {
+      "key": "observedModeCount",
+      "value": ""
+    },
+    {
+      "key": "observedMethodCount",
+      "value": ""
+    },
+    {
+      "key": "observedTerminalPdvId",
+      "value": ""
+    },
+    {
+      "key": "observedTerminalActorId",
+      "value": ""
+    },
+    {
+      "key": "pushReference",
+      "value": ""
+    },
+    {
+      "key": "extractiveReference",
+      "value": ""
+    },
+    {
+      "key": "declarativeReference",
+      "value": ""
+    },
+    {
+      "key": "refTxFatourati",
+      "value": ""
+    },
+    {
+      "key": "confirmedAmount",
+      "value": ""
+    },
+    {
+      "key": "unknownGuid",
+      "value": "00000000-0000-0000-0000-0000000000ff"
+    },
+    {
+      "key": "unknownCode",
+      "value": "NO-SUCH-CODE-0000"
+    },
+    {
+      "key": "unknownReference",
+      "value": "REF_00000000-0000-0000-0000-0000000000ff"
+    },
+    {
+      "key": "guidRegex",
+      "value": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    {
+      "key": "foreignOperatorCode",
+      "value": "",
+      "type": "string",
+      "description": "A REAL operator code in the directory that is NOT the parent of {{pdvCode}}. Required by folders 1-3."
+    },
+    {
+      "key": "articlesJson",
+      "value": "[]",
+      "type": "string",
+      "description": "Captured from the impayes response; feeds extractive/create."
+    },
+    {
+      "key": "derivedCreateReference",
+      "value": "",
+      "type": "string",
+      "description": "Captured in 2.1."
+    }
+  ]
+}

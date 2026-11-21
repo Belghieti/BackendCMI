@@ -1,0 +1,122 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.MerchantConfiguration.Permissions
+@using CMIBills.MerchantConfiguration.Web.Pages.ActorRelations
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["ActorRelations"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.ActorRelations;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <script src="/Abp/ServiceProxyScript?remoteService=MerchantConfiguration"></script>
+    <abp-script src="/Pages/ActorRelations/index.js" />
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.ActorRelations.Create))
+    {
+        <abp-button id="NewActorRelationButton" text="@L["NewActorRelation"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="FromActorIdFilter" label="@L["FromActorId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ToActorIdFilter" label="@L["ToActorId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="RelationTypeIdFilter" label="@L["RelationTypeId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="IsActiveFilter" label="@L["IsActive"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ValidFromFilterMin" label="@L["MinValidFrom"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ValidFromFilterMax" label="@L["MaxValidFrom"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ValidUntilFilterMin" label="@L["MinValidUntil"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ValidUntilFilterMax" label="@L["MaxValidUntil"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="ActorRelationsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["FromActorId"]</th>
+					<th>@L["ToActorId"]</th>
+					<th>@L["RelationTypeId"]</th>
+					<th>@L["IsActive"]</th>
+					<th>@L["ValidFrom"]</th>
+					<th>@L["ValidUntil"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

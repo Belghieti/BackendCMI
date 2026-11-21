@@ -1,0 +1,44 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.PdvTypes
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.PdvTypes
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+
+<form autocomplete="off">
+    <abp-modal id="pdvtypeDetailsModal">
+        <abp-modal-header title="@L["pdvtypeDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+
+
+
+            <abp-input asp-for="PdvType.ConcurrencyStamp" hidden="true" suppress-label="true" />
+
+
+            <abp-input asp-for="PdvType.Code" readonly="true" />
+
+
+            <abp-input asp-for="PdvType.Label" readonly="true" />
+
+
+            <abp-input asp-for="PdvType.Description" readonly="true" />
+
+
+            @* <abp-input asp-for="Actortype.IsActive" readonly="true" /> *@
+            <div class="form-group">
+                <label>@L["IsActive"]</label>
+                <input class="form-control" value="@(Model.PdvType.IsActive ? "Actif" : "Inactif")" readonly />
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

@@ -1,0 +1,104 @@
+version: "3.7"
+volumes:
+  cmibills_rabbitmq:
+  cmibills_nexus_data:
+  cmibills_jenkins_home:
+  cmibills_gitlab_config:
+  cmibills_gitlab_logs:
+  cmibills_gitlab_data:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  # Message Queue
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3.12.7-management-alpine
+    restart: always
+    volumes:
+      - cmibills_rabbitmq:/var/lib/rabbitmq
+    networks:
+      - cmibills
+    ports:
+      - "15672:15672"
+      - "5672:5672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=***REMOVED***
+
+  # Cache
+  redis:
+    container_name: redis
+    image: redis:7.2.2-alpine
+    restart: always
+    networks:
+      - cmibills
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass redis123
+
+  # Artifact Repository
+  nexus:
+    container_name: nexus
+    image: sonatype/nexus3:3.68.1
+    restart: unless-stopped
+    volumes:
+      - cmibills_nexus_data:/nexus-data
+    networks:
+      - cmibills
+    environment:
+      - INSTALL4J_ADD_VM_PARAMS=-Xms512m -Xmx1g -XX:MaxDirectMemorySize=512m
+    ports:
+      - "8081:8081"
+      - "5002:5000" # Docker registry port
+
+  # CI/CD - Jenkins
+  jenkins:
+    container_name: jenkins
+    image: jenkins/jenkins:lts
+    restart: unless-stopped
+    privileged: true
+    user: root
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - cmibills_jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/bin/docker:/usr/bin/docker
+      - /usr/local/bin/docker-compose:/usr/local/bin/docker-compose
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP=
+      - JENKINS_OPTS=--prefix=/jenkins
+    networks:
+      - cmibills
+
+  # Source Control - GitLab
+  gitlab:
+    container_name: gitlab
+    image: gitlab/gitlab-ce:16.5.1-ce.0
+    restart: unless-stopped
+    hostname: gitlab.cmibills.local
+    ports:
+      - "8082:80"
+      - "8443:443"
+      - "2222:22"
+    volumes:
+      - cmibills_gitlab_config:/etc/gitlab
+      - cmibills_gitlab_logs:/var/log/gitlab
+      - cmibills_gitlab_data:/var/opt/gitlab
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab.cmibills.local:8082'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2222
+        gitlab_rails['initial_root_password'] = '***REMOVED***456'
+        gitlab_rails['smtp_enable'] = false
+        nginx['listen_port'] = 80
+        # Disable built-in PostgreSQL and Redis if you want to use external ones
+        # postgresql['enable'] = false
+        # redis['enable'] = false
+    networks:
+      - cmibills
+    shm_size: "256m"

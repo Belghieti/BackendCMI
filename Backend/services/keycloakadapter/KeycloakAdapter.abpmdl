@@ -1,0 +1,10 @@
+﻿{
+  "packages": {
+    "KeycloakAdapter": {
+      "path": "KeycloakAdapter/KeycloakAdapter.abppkg"
+    },
+    "KeycloakAdapter.Contracts": {
+      "path": "KeycloakAdapter.Contracts/KeycloakAdapter.Contracts.abppkg"
+    }
+  }
+}

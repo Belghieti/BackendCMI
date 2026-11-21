@@ -1,0 +1,260 @@
+{
+  "folders": {
+    "items": {
+      "services": {
+        "execution": {
+          "order": 2
+        }
+      },
+      "apps": {
+        "execution": {
+          "order": 0
+        }
+      },
+      "gateways": {
+        "execution": {
+          "order": 1
+        }
+      }
+    }
+  },
+  "applications": {
+    "CMIBills.AuthServer": {
+      "type": "dotnet-project",
+      "path": "../../../apps/auth-server/CMIBills.AuthServer/CMIBills.AuthServer.csproj",
+      "launchUrl": "http://localhost:44306",
+      "kubernetesService": ".*-authserver$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "apps",
+      "execution": {
+        "order": 3
+      }
+    },
+    "CMIBills.Web.Public": {
+      "type": "dotnet-project",
+      "path": "../../../apps/public/CMIBills.Web.Public/CMIBills.Web.Public.csproj",
+      "launchUrl": "http://localhost:44329",
+      "kubernetesService": ".*-webpublic$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "apps",
+      "execution": {
+        "order": 1
+      }
+    },
+    "CMIBills.PublicGateway": {
+      "type": "dotnet-project",
+      "path": "../../../gateways/public/CMIBills.PublicGateway/CMIBills.PublicGateway.csproj",
+      "launchUrl": "http://localhost:44317",
+      "kubernetesService": ".*-webpublic$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "gateways",
+      "execution": {
+        "order": 1
+      }
+    },
+    "CMIBills.SaasService": {
+      "type": "dotnet-project",
+      "path": "../../../services/saas/CMIBills.SaasService/CMIBills.SaasService.csproj",
+      "launchUrl": "http://localhost:44345",
+      "folder": "services",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "kubernetesService": ".*-saas$",
+      "execution": {
+        "order": 4
+      }
+    },
+    "CMIBills.AuditLoggingService": {
+      "type": "dotnet-project",
+      "path": "../../../services/audit-logging/CMIBills.AuditLoggingService/CMIBills.AuditLoggingService.csproj",
+      "launchUrl": "http://localhost:44303",
+      "folder": "services",
+      "kubernetesService": ".*-auditlogging$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "execution": {
+        "order": 0
+      }
+    },
+    "CMIBills.GdprService": {
+      "type": "dotnet-project",
+      "path": "../../../services/gdpr/CMIBills.GdprService/CMIBills.GdprService.csproj",
+      "launchUrl": "http://localhost:44369",
+      "folder": "services",
+      "kubernetesService": ".*-gdpr$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "execution": {
+        "order": 1
+      }
+    },
+    "CMIBills.FileManagementService": {
+      "type": "dotnet-project",
+      "path": "../../../services/file-management/CMIBills.FileManagementService/CMIBills.FileManagementService.csproj",
+      "launchUrl": "http://localhost:44381",
+      "folder": "services",
+      "kubernetesService": ".*-filemanagement",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "execution": {
+        "order": 2
+      }
+    },
+    "CMIBills.LanguageService": {
+      "type": "dotnet-project",
+      "path": "../../../services/language/CMIBills.LanguageService/CMIBills.LanguageService.csproj",
+      "launchUrl": "http://localhost:44393",
+      "folder": "services",
+      "kubernetesService": ".*-language",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "execution": {
+        "order": 3
+      }
+    },
+    "CMIBills.WebGateway": {
+      "type": "dotnet-project",
+      "path": "../../../gateways/web/CMIBills.WebGateway/CMIBills.WebGateway.csproj",
+      "launchUrl": "http://localhost:44396",
+      "kubernetesService": ".*-webgateway$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "gateways",
+      "execution": {
+        "order": 2
+      }
+    },
+    "CMIBills.Web": {
+      "type": "dotnet-project",
+      "path": "../../../apps/web/CMIBills.Web/CMIBills.Web.csproj",
+      "launchUrl": "http://localhost:44324",
+      "kubernetesService": ".*-web$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "apps",
+      "execution": {
+        "order": 2
+      }
+    },
+    "CMIBills.AdministrationService": {
+      "type": "dotnet-project",
+      "path": "../../../services/administration/CMIBills.AdministrationService/CMIBills.AdministrationService.csproj",
+      "launchUrl": "http://localhost:44354",
+      "kubernetesService": ".*-administration$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services",
+      "execution": {
+        "order": 6
+      }
+    },
+    "CMIBills.IdentityService": {
+      "type": "dotnet-project",
+      "path": "../../../services/identity/CMIBills.IdentityService/CMIBills.IdentityService.csproj",
+      "launchUrl": "http://localhost:44368",
+      "kubernetesService": ".*-identity$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services",
+      "execution": {
+        "order": 5
+      }
+    },
+    "CMIBills.Payment": {
+      "type": "dotnet-project",
+      "path": "../../../services/payment/CMIBills.Payment/CMIBills.Payment.csproj",
+      "launchUrl": "http://localhost:44380",
+      "kubernetesService": ".*-payment$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Reconciliation": {
+      "type": "dotnet-project",
+      "path": "../../../services/reconciliation/CMIBills.Reconciliation/CMIBills.Reconciliation.csproj",
+      "launchUrl": "http://localhost:44360",
+      "kubernetesService": ".*-reconciliation$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.MerchantConfiguration": {
+      "type": "dotnet-project",
+      "path": "../../../services/merchantconfiguration/CMIBills.MerchantConfiguration/CMIBills.MerchantConfiguration.csproj",
+      "launchUrl": "http://localhost:44301",
+      "kubernetesService": ".*-merchantconfiguration$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Creances": {
+      "type": "dotnet-project",
+      "path": "../../../services/creances/CMIBills.Creances/CMIBills.Creances.csproj",
+      "launchUrl": "http://localhost:44314",
+      "kubernetesService": ".*-creances$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Integration": {
+      "type": "dotnet-project",
+      "path": "../../../services/integration/CMIBills.Integration/CMIBills.Integration.csproj",
+      "launchUrl": "http://localhost:44300",
+      "kubernetesService": ".*-integration$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Notification": {
+      "type": "dotnet-project",
+      "path": "../../../services/notification/CMIBills.Notification/CMIBills.Notification.csproj",
+      "launchUrl": "http://localhost:44336",
+      "kubernetesService": ".*-notification$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Backoffice": {
+      "type": "dotnet-project",
+      "path": "../../../apps/backoffice/CMIBills.Backoffice/CMIBills.Backoffice.csproj",
+      "launchUrl": "http://localhost:44332",
+      "kubernetesService": ".*-backoffice$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "apps"
+    },
+    "CMIBills.POSAuthentication": {
+      "type": "dotnet-project",
+      "path": "../../../services/posauthentication/CMIBills.POSAuthentication/CMIBills.POSAuthentication.csproj",
+      "launchUrl": "http://localhost:44347",
+      "kubernetesService": ".*-posauthentication$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    },
+    "CMIBills.Authentication": {
+      "type": "dotnet-project",
+      "path": "../../../services/authentication/CMIBills.Authentication/CMIBills.Authentication.csproj",
+      "launchUrl": "http://localhost:44389",
+      "kubernetesService": ".*-authentication$",
+      "healthCheckEndpoint": "/health-status",
+      "healthUiEndpoint": "/health-ui",
+      "folder": "services"
+    }
+  },
+  "containers": {
+    "serviceName": "CMIBills-Containers",
+    "files": {
+      "../../docker/containers/elasticsearch.yml": {},
+      "../../docker/containers/grafana.yml": {},
+      "../../docker/containers/kibana.yml": {},
+      "../../docker/containers/sqldata.yml": {},
+      "../../docker/containers/prometheus.yml": {},
+      "../../docker/containers/rabbitmq.yml": {},
+      "../../docker/containers/redis.yml": {}
+    }
+  }
+}

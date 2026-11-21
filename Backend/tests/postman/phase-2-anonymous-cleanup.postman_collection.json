@@ -1,0 +1,66 @@
+{
+  "info": {
+    "_postman_id": "cmibills-phase2-anonymous-cleanup",
+    "name": "CMIBills · Phase 2 — Anonymous Endpoint Cleanup",
+    "description": "Regression + verification for Phase 2 (F-38 + F-57 + demo/hello de-exposure). Use env 'CMIBills Hardening (.132)'. BEFORE: these were anonymous 200. AFTER: de-exposed → 404. The terminal-auth (RSA/enrollment) controller must stay routed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "mcUrl", "value": "http://192.168.88.132:44301" },
+    { "key": "posAuthUrl", "value": "http://192.168.88.132:44347" }
+  ],
+  "item": [
+    {
+      "name": "1 · De-exposed — MUST be 404",
+      "description": "[RemoteService(false)] on the app services + removed anonymous demo/hello. Routes must be gone entirely.",
+      "item": [
+        {
+          "name": "F-57 · GET system-key/all → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('SystemKey.GetAll de-exposed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{mcUrl}}/api/merchantconfiguration/system-key/all", "host": [ "{{mcUrl}}" ], "path": [ "api", "merchantconfiguration", "system-key", "all" ] } }
+        },
+        {
+          "name": "F-38 · GET auth-challenges → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('AuthChallenges auto-API de-exposed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{posAuthUrl}}/api/p-oSAuthentication/auth-challenges", "host": [ "{{posAuthUrl}}" ], "path": [ "api", "p-oSAuthentication", "auth-challenges" ] } }
+        },
+        {
+          "name": "F-38 · POST auth-challenges → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('AuthChallenges create de-exposed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{posAuthUrl}}/api/p-oSAuthentication/auth-challenges", "host": [ "{{posAuthUrl}}" ], "path": [ "api", "p-oSAuthentication", "auth-challenges" ] } }
+        },
+        {
+          "name": "POSAuth · GET demo/hello → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('POSAuth demo/hello removed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{posAuthUrl}}/api/p-oSAuthentication/demo/hello", "host": [ "{{posAuthUrl}}" ], "path": [ "api", "p-oSAuthentication", "demo", "hello" ] } }
+        },
+        {
+          "name": "MC · GET demo/hello → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('MC demo/hello removed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{mcUrl}}/api/merchant-configuration/demo/hello", "host": [ "{{mcUrl}}" ], "path": [ "api", "merchant-configuration", "demo", "hello" ] } }
+        }
+      ]
+    },
+    {
+      "name": "2 · No-regression — terminal auth must stay routed",
+      "description": "The RSA/enrollment controller is separate from the de-exposed AuthChallenges auto-API. It must still reach app code (NOT a routing 404). A dummy body yields a business error (400/500), proving the route exists.",
+      "item": [
+        {
+          "name": "RSA initiate-auth still routed (not 404)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('initiate-auth routed (not 404)', function () { pm.expect(pm.response.code).to.not.eql(404); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{posAuthUrl}}/api/posauthentication/terminals/00000000-0000-0000-0000-000000000000/initiate-auth", "host": [ "{{posAuthUrl}}" ], "path": [ "api", "posauthentication", "terminals", "00000000-0000-0000-0000-000000000000", "initiate-auth" ] } }
+        },
+        {
+          "name": "verify-reference (enrollment) still routed (not 404)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('verify-reference routed (not 404)', function () { pm.expect(pm.response.code).to.not.eql(404); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{posAuthUrl}}/api/posauthentication/terminals/verify-reference", "host": [ "{{posAuthUrl}}" ], "path": [ "api", "posauthentication", "terminals", "verify-reference" ] } }
+        },
+        {
+          "name": "MC bootstrap still 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('ABP bootstrap intact (200)', function () { pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{mcUrl}}/api/abp/application-configuration", "host": [ "{{mcUrl}}" ], "path": [ "api", "abp", "application-configuration" ] } }
+        }
+      ]
+    }
+  ]
+}

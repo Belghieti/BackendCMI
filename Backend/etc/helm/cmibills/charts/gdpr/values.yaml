@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/gdpr"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

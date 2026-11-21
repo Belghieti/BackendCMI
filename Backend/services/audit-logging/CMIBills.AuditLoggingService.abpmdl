@@ -1,0 +1,39 @@
+{
+  "packages": {
+    "CMIBills.AuditLoggingService": {
+      "path": "CMIBills.AuditLoggingService/CMIBills.AuditLoggingService.abppkg"
+    },
+    "CMIBills.AuditLoggingService.Contracts": {
+      "path": "CMIBills.AuditLoggingService.Contracts/CMIBills.AuditLoggingService.Contracts.abppkg"
+    },
+    "CMIBills.AuditLoggingService.Tests": {
+      "path": "CMIBills.AuditLoggingService.Tests/CMIBills.AuditLoggingService.Tests.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Saas": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

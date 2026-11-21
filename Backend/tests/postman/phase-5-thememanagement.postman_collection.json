@@ -1,0 +1,100 @@
+{
+  "info": {
+    "_postman_id": "cmibills-phase5-thememanagement",
+    "name": "CMIBills · Phase 5 — ThemeManagement Hardening",
+    "description": "Self-contained. Folder 1 (anonymous) + folder 2 (public reads) run GREEN on .132 today. Folder 0/3 (authenticated admin writes) need the ThemeManagement OpenIddict scope — currently STAGED/not deployed, so folder 0 token request 401s (invalid_scope) and folder 3 is pending. Once IdentityService re-seeds the scope, folder 0 fetches a ThemeManagement-audience admin token and folder 3 goes green.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "themeUrl", "value": "http://192.168.88.132:44339" },
+    { "key": "tokenUrl", "value": "http://192.168.88.132:44306/connect/token" },
+    { "key": "clientId", "value": "CMIBills_App" },
+    { "key": "clientSecret", "value": "1q2w3E*" },
+    { "key": "adminUser", "value": "admin" },
+    { "key": "adminPass", "value": "1q2w3E*" },
+    { "key": "themeScope", "value": "roles profile ThemeManagement" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0 · Auth (needs ThemeManagement scope deployed)",
+      "item": [
+        {
+          "name": "Get admin token (aud=ThemeManagement) → {{adminToken}}",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "if (pm.response.code === 200) { var j = pm.response.json(); pm.collectionVariables.set('adminToken', j.access_token); pm.test('admin token issued (200)', function(){ pm.expect(j.access_token).to.be.a('string'); }); } else { pm.test('SKIP: ThemeManagement scope not deployed yet (invalid_scope) — deploy IdentityService then re-run', function(){ pm.expect(pm.response.code, 'expected 200 once scope is seeded').to.eql(200); }); }" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ], "body": { "mode": "urlencoded", "urlencoded": [ { "key": "grant_type", "value": "password", "type": "text" }, { "key": "username", "value": "{{adminUser}}", "type": "text" }, { "key": "password", "value": "{{adminPass}}", "type": "text" }, { "key": "client_id", "value": "{{clientId}}", "type": "text" }, { "key": "client_secret", "value": "{{clientSecret}}", "type": "text" }, { "key": "scope", "value": "{{themeScope}}", "type": "text" } ] }, "url": { "raw": "{{tokenUrl}}", "host": [ "{{tokenUrl}}" ] } }
+        }
+      ]
+    },
+    {
+      "name": "1 · Anonymous — must be blocked (GREEN today)",
+      "item": [
+        {
+          "name": "F-59 anon POST /api/theme → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon create blocked (401)', function(){ pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{themeUrl}}/api/theme", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme" ] } }
+        },
+        {
+          "name": "F-59 anon PUT /api/theme/x → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon update blocked (401)', function(){ pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "PUT", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{themeUrl}}/api/theme/xtest", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "xtest" ] } }
+        },
+        {
+          "name": "F-59 anon DELETE /api/theme/x → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon delete blocked (401)', function(){ pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "DELETE", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/xtest", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "xtest" ] } }
+        },
+        {
+          "name": "F-61 anon GET /diagnostic → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon diagnostic blocked (401)', function(){ pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/diagnostic", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "diagnostic" ] } }
+        },
+        {
+          "name": "F-61 anon GET /export → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon export blocked (401)', function(){ pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/export", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "export" ] } }
+        },
+        {
+          "name": "demo/hello removed → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('demo removed (404)', function(){ pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/demo/hello", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "demo", "hello" ] } }
+        }
+      ]
+    },
+    {
+      "name": "2 · Public reads — must stay anonymous (GREEN today)",
+      "item": [
+        {
+          "name": "anon GET /api/theme/active → 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('public active read (200)', function(){ pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/active", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "active" ] } }
+        },
+        {
+          "name": "anon GET /api/theme (list) → 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('public list (200)', function(){ pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme" ] } }
+        },
+        {
+          "name": "anon GET /api/theme/health → 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('public health (200)', function(){ pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{themeUrl}}/api/theme/health", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "health" ] } }
+        }
+      ]
+    },
+    {
+      "name": "3 · Authenticated admin (pending ThemeManagement scope)",
+      "item": [
+        {
+          "name": "admin GET /diagnostic → 200 (not 401)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin passes gate (200)', function(){ pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{adminToken}}" } ], "url": { "raw": "{{themeUrl}}/api/theme/diagnostic", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "diagnostic" ] } }
+        },
+        {
+          "name": "admin PUT /{nonexistent}/activate → not 401/403 (auth ok, biz 404/500)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin write authorized (not 401/403)', function(){ pm.expect(pm.response.code).to.not.eql(401); pm.expect(pm.response.code).to.not.eql(403); });" ] } } ],
+          "request": { "method": "PUT", "header": [ { "key": "Authorization", "value": "Bearer {{adminToken}}" } ], "url": { "raw": "{{themeUrl}}/api/theme/zzz-nonexistent/activate", "host": [ "{{themeUrl}}" ], "path": [ "api", "theme", "zzz-nonexistent", "activate" ] } }
+        }
+      ]
+    }
+  ]
+}

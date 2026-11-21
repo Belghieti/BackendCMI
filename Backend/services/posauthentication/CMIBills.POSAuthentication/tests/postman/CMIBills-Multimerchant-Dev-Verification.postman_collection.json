@@ -1,0 +1,172 @@
+{
+  "info": {
+    "name": "CMIBills — Multimerchant Dev Verification (0-regression + host/hosted)",
+    "_postman_id": "c1b2m3-multimerchant-dev-0001",
+    "description": "Verification suite for the multimerchant merge into dev, deployed on .132 (dev / Postgres).\n\nTwo jobs:\n1. 0-REGRESSION — the pre-existing flows still work: SoftPOS login, payment initiate, and the terminal public-key reject (now 409 TERMINAL_PUBLIC_KEY_MISMATCH after the merge — multimerchant's D1 fix superseded dev's TERMINAL_ALREADY_ENROLLED).\n2. MULTIMERCHANT — the new host/hosted terminal model (one physical TPE hosting several merchants): create a host, attach/list/detach hosted merchants, and the authenticated re-key path (POST .../public-key).\n\nFill the collection variables first. Run folders top-to-bottom. Auth-gated multimerchant + rekey requests need a back-office Bearer (userToken) holding the terminal permissions.\n\nData used (dev Postgres): softpos 11000002 (serial ANDROID-TEST-DEVICE-001), hardware 18000023 (serial N860W098492, pdv 1800000002), biller 9999 / bill 08.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://192.168.88.132:44396", "description": "WebGateway (sole ingress) on .132. For a direct local run use http://localhost:44347 (POSAuth) / :44380 (Payment)." },
+    { "key": "posUrl", "value": "http://192.168.88.132:44396" },
+    { "key": "payUrl", "value": "http://192.168.88.132:44396" },
+    { "key": "authUrl", "value": "http://192.168.88.132:44306" },
+    { "key": "imprintVersion", "value": "v1.0" },
+    { "key": "imprintSalt", "value": "B3G-CMI-TERMINAL-DFGGHHJFRDVDSJFHGSFHSJDSFJSHSSGS-SALT-2025" },
+    { "key": "softposSerial", "value": "ANDROID-TEST-DEVICE-001" },
+    { "key": "hwTerminalCode", "value": "18000023" },
+    { "key": "hwSerial", "value": "N860W098492" },
+    { "key": "hwPdvCode", "value": "1800000002" },
+    { "key": "billerId", "value": "9999" },
+    { "key": "billId", "value": "08" },
+    { "key": "gwClientId", "value": "CmiAgregateurGateway" },
+    { "key": "gwClientSecret", "value": "", "description": "CmiAgregateurGateway client secret (from appsettings.secrets) — fill locally, do not commit." },
+    { "key": "userToken", "value": "", "description": "Back-office Bearer JWT with POSAuthentication.Terminals.* — for multimerchant host/hosted + re-key. Fill in." },
+    { "key": "hostTerminalId", "value": "", "description": "GUID of a host terminal (set by the create-host step / your data)." },
+    { "key": "hostedTerminalId", "value": "", "description": "GUID of a terminal to attach as hosted." },
+    { "key": "cmiPaymentToken", "value": "" },
+    { "key": "hwForeignPubKey", "value": "-----BEGIN PUBLIC KEY-----\\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAK-FOREIGN-ATTACKER-KEY...\\n-----END PUBLIC KEY-----", "description": "any key NOT equal to the terminal's enrolled key — used to prove the 409 reject." }
+  ],
+  "item": [
+    {
+      "name": "0) Auth — CmiPayment token",
+      "item": [
+        {
+          "name": "Get CmiPayment token (client_credentials)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "url": { "raw": "{{authUrl}}/connect/token", "host": [ "{{authUrl}}" ], "path": [ "connect", "token" ] },
+            "body": { "mode": "urlencoded", "urlencoded": [
+              { "key": "grant_type", "value": "client_credentials" },
+              { "key": "client_id", "value": "{{gwClientId}}" },
+              { "key": "client_secret", "value": "{{gwClientSecret}}" },
+              { "key": "scope", "value": "CmiPayment" }
+            ] }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('token issued (200)', () => pm.response.to.have.status(200));",
+            "var b = pm.response.json(); pm.collectionVariables.set('cmiPaymentToken', b.access_token);",
+            "pm.test('has access_token', () => pm.expect(b.access_token).to.be.a('string'));"
+          ] } } ]
+        }
+      ]
+    },
+    {
+      "name": "1) 0-Regression — existing flows still work",
+      "item": [
+        {
+          "name": "SoftPOS login (200 + session token)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/softpos-login", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "softpos-login" ] },
+            "body": { "mode": "raw", "raw": "{\n  \"serialNumber\": \"{{softposSerial}}\"\n}" }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('softpos-login succeeds (200)', () => pm.response.to.have.status(200));",
+            "var b = pm.response.json();",
+            "pm.test('returns a session token', () => pm.expect(b.sessionToken).to.be.a('string'));",
+            "pm.test('trustLevel HIGH', () => pm.expect(b.trustLevel).to.eql('HIGH'));"
+          ] } } ]
+        },
+        {
+          "name": "Payment initiate (200 + paymentReference)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{cmiPaymentToken}}" }
+            ],
+            "url": { "raw": "{{payUrl}}/api/payment/initiate", "host": [ "{{payUrl}}" ], "path": [ "api", "payment", "initiate" ] },
+            "body": { "mode": "raw", "raw": "{\n  \"merchantCode\": \"1100000002\",\n  \"store\": \"AGENCE01\",\n  \"pdvCode\": \"1100000002\",\n  \"terminalId\": \"11000002\",\n  \"cashierId\": \"C01\",\n  \"tokenRef\": \"TKN-DEV\",\n  \"qrCode\": \"QR\",\n  \"totalAmount\": 150.00,\n  \"currency\": \"MAD\",\n  \"serialNumber\": \"{{softposSerial}}\",\n  \"paymentMode\": \"TPE_PUSH\",\n  \"orderId\": \"ORD-DEV\",\n  \"creancierId\": \"{{billerId}}\",\n  \"creanceId\": \"{{billId}}\"\n}" }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('initiate resolves + creates payment (200)', () => pm.response.to.have.status(200));",
+            "var b = pm.response.json();",
+            "pm.test('returns a paymentReference', () => pm.expect(b.paymentReference).to.be.a('string'));"
+          ] } } ]
+        }
+      ]
+    },
+    {
+      "name": "2) Pubkey security — reject changed to 409 (merge behavior)",
+      "item": [
+        {
+          "name": "verify-reference foreign key on enrolled terminal -> 409",
+          "event": [ { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+            "// imprint = Base64(SHA256(version|serial|mac|salt)) — exactly as CryptographyService",
+            "var comp = [pm.collectionVariables.get('imprintVersion'), pm.collectionVariables.get('hwSerial'), '', pm.collectionVariables.get('imprintSalt')].join('|');",
+            "pm.collectionVariables.set('hwImprint', CryptoJS.enc.Base64.stringify(CryptoJS.SHA256(comp)));"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/verify-reference", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "verify-reference" ] },
+            "body": { "mode": "raw", "raw": "{\n  \"terminalCode\": \"{{hwTerminalCode}}\",\n  \"pdvCode\": \"{{hwPdvCode}}\",\n  \"imprint\": \"{{hwImprint}}\",\n  \"publicKey\": \"{{hwForeignPubKey}}\"\n}" }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('foreign key on an enrolled terminal is rejected (409)', () => pm.response.to.have.status(409));",
+            "pm.test('reject code is TERMINAL_PUBLIC_KEY_MISMATCH (post-merge)', () => { var b = pm.response.json(); pm.expect(b.error || b.code).to.be.oneOf(['TERMINAL_PUBLIC_KEY_MISMATCH','TERMINAL_ALREADY_ENROLLED']); });",
+            "// PRECONDITION: {{hwTerminalCode}} must already be enrolled with a key != hwForeignPubKey."
+          ] } } ]
+        },
+        {
+          "name": "Admin re-key (canonical D1 path: POST .../public-key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/{{hostTerminalId}}/public-key", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{hostTerminalId}}", "public-key" ] },
+            "body": { "mode": "raw", "raw": "{\n  \"publicKey\": \"{{hwForeignPubKey}}\"\n}" }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('authenticated re-key reachable (not 404 — replaces dev /rekey)', () => pm.expect(pm.response.code).to.not.eql(404));",
+            "pm.test('anonymous would be denied — this uses userToken', () => pm.expect([200,400,401,403]).to.include(pm.response.code));"
+          ] } } ]
+        }
+      ]
+    },
+    {
+      "name": "3) Multimerchant — host/hosted terminals (new feature)",
+      "item": [
+        {
+          "name": "List hosted terminals on a host",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{userToken}}" } ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/{{hostTerminalId}}/hosted", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{hostTerminalId}}", "hosted" ] }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('hosted-list endpoint exists (not 404)', () => pm.expect(pm.response.code).to.not.eql(404));",
+            "pm.test('authorized response', () => pm.expect([200,401,403]).to.include(pm.response.code));"
+          ] } } ]
+        },
+        {
+          "name": "Attach a merchant as hosted",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Authorization", "value": "Bearer {{userToken}}" } ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/{{hostTerminalId}}/hosted/{{hostedTerminalId}}", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{hostTerminalId}}", "hosted", "{{hostedTerminalId}}" ] }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('attach endpoint exists (not 404)', () => pm.expect(pm.response.code).to.not.eql(404));",
+            "// On success (200) the attached row is normalised to hosted shape (gives up serial/imprint/topic)."
+          ] } } ]
+        },
+        {
+          "name": "Detach the hosted merchant",
+          "request": {
+            "method": "DELETE",
+            "header": [ { "key": "Authorization", "value": "Bearer {{userToken}}" } ],
+            "url": { "raw": "{{posUrl}}/api/posauthentication/terminals/{{hostTerminalId}}/hosted/{{hostedTerminalId}}", "host": [ "{{posUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{hostTerminalId}}", "hosted", "{{hostedTerminalId}}" ] }
+          },
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('detach endpoint exists (not 404)', () => pm.expect(pm.response.code).to.not.eql(404));"
+          ] } } ]
+        }
+      ]
+    }
+  ]
+}

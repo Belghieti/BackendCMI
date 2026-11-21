@@ -1,0 +1,11 @@
+{
+  "Culture": "fr",
+  "Texts": {
+    "POSAuth:SoftPos:NotSoftPosTerminal": "Ce terminal n'est pas un terminal SoftPOS.",
+    "POSAuth:SoftPos:DeviceMismatch": "L'appareil présenté ne correspond pas à l'appareil enregistré.",
+    "POSAuth:SoftPos:TerminalNotActive": "Ce terminal est désactivé et ne peut pas se connecter.",
+    "POSAuth:SoftPos:LockedOut": "La connexion SoftPOS est temporairement bloquée suite à des échecs répétés. Veuillez réessayer plus tard.",
+    "POSAuth:SoftPos:LoginFailed": "Échec de l'authentification.",
+    "POSAuth:Terminal:NotSoftPos": "Cette opération n'est valable que pour les terminaux SoftPOS."
+  }
+}

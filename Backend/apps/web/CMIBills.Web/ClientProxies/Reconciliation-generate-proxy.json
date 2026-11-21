@@ -1,0 +1,52 @@
+{
+  "modules": {
+    "reconciliation": {
+      "rootPath": "reconciliation",
+      "remoteServiceName": "Reconciliation",
+      "controllers": {
+        "CMIBills.Reconciliation.Controllers.DemoController": {
+          "controllerName": "Demo",
+          "controllerGroupName": "Demo",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.Reconciliation.Controllers.DemoController",
+          "interfaces": [],
+          "actions": {
+            "HelloWorld": {
+              "uniqueName": "HelloWorld",
+              "name": "HelloWorld",
+              "httpMethod": "GET",
+              "url": "api/reconciliation/demo/hello",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.Reconciliation.Controllers.DemoController"
+            },
+            "HelloWorldAuthorized": {
+              "uniqueName": "HelloWorldAuthorized",
+              "name": "HelloWorldAuthorized",
+              "httpMethod": "GET",
+              "url": "api/reconciliation/demo/hello-authorized",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.Reconciliation.Controllers.DemoController"
+            }
+          }
+        }
+      }
+    }
+  },
+  "types": {}
+}

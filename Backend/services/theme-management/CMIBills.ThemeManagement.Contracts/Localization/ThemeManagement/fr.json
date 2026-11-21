@@ -1,0 +1,26 @@
+{
+  "Culture": "fr",
+  "Texts": {
+    "Menu:ThemeManagement": "Gestion des Thèmes",
+    "Menu:CreditorThemes": "Thèmes des Créanciers",
+    "NewCreditorTheme": "Nouveau Thème",
+    "CreditorThemes": "Thèmes des Créanciers",
+    "CreditorId": "ID Créancier",
+    "CreditorName": "Nom du Créancier",
+    "CreditorShortName": "Nom Court",
+    "LogoUrl": "URL du Logo",
+    "Version": "Version",
+    "CreationTime": "Date de Création",
+    "IsActive": "Actif",
+    "Actions": "Actions",
+    "Search": "Rechercher",
+    "Filters": "Filtres",
+    "MinCreationTime": "Date Min",
+    "MaxCreationTime": "Date Max",
+    "Permission:ThemeManagement": "Gestion des Thèmes",
+    "Permission:CreditorThemes": "Thèmes des Créanciers",
+    "Permission:CreditorThemes.Create": "Créer des Thèmes",
+    "Permission:CreditorThemes.Edit": "Modifier des Thèmes",
+    "Permission:CreditorThemes.Delete": "Supprimer des Thèmes"
+  }
+}

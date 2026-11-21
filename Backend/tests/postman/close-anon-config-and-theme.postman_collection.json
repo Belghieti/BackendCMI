@@ -1,0 +1,329 @@
+{
+  "info": {
+    "name": "CMIBills - Close the anonymous terminal-config and theme routes",
+    "description": "\nBuilds: close-anon-config-and-theme.postman_collection.json   (REQ-06)\n\nCOVERS PART C of the 2026-09-16 terminal-branding intent: the anonymous routes are closed, and the\nmust-keep-working gated route still answers.\n\nTWO ROUTES WERE OPEN, verified 200 with no token on live .132 before the fix:\n  GET  /api/merchantconfiguration/cached-terminal-configuration/by-terminal-id/{id}\n       leaked the terminal SerialNumber (the SoftPOS device code used to log in), the ntfy channel\n       and the merchant identity.\n  POST /api/merchantconfiguration/cached-terminal-configuration/invalidate-cache/{id}\n       an anonymous cache-eviction write.\nRoot cause: CachedTerminalConfigurationService was an ApplicationService with no [RemoteService(false)],\nso ABP published its methods anonymously. The fix marks it not-remote, removing both routes.\n\nThe theme READS were likewise anonymous:\n  GET /api/theme                and   GET /api/theme/{id}\nnow gated by ThemeManagement.CreditorThemes.Default (the same read-gate Billers uses).\n\nWHAT THIS ASSERTS\n  1. The two cached-config routes now answer 401/404 with NO token (they must NOT be 200).\n  2. The theme reads now answer 401 with no token.\n  3. The SUPPORTED paths still work: the gated tpe-configuration for a POS session, and the gated\n     invalidate-config-cache for a backoffice bearer - so the fix removed the leak, not the feature.\n\nBecause 2 and 3 need a real token, their positive legs are conditional on {{bearer}} / a POS session\nbeing present; with none, the test asserts only the anonymous refusal, which is the security contract.\n\nHOW TO RUN\n    newman run close-anon-config-and-theme.postman_collection.json -e cmibills.postman_environment.json\n\nDEFAULTS: .132 dev gateway, terminal 18000003 (internal id resolved at setup via softpos-login).\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 - Setup",
+      "description": "Resolve the terminal internal id via an anonymous softpos-login (that route is meant to be anonymous - it is the device login).",
+      "item": [
+        {
+          "name": "softpos-login -> terminalId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/posauthentication/terminals/softpos-login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "softpos-login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"{{softposSerial}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "if (j.sessionToken) pm.collectionVariables.set('sessionToken', j.sessionToken);",
+                  "if (j.id) pm.collectionVariables.set('terminalId', j.id);",
+                  "console.log('[RESULT] terminalId=' + j.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 - The anonymous routes are closed",
+      "description": "The whole point. With no Authorization header these MUST NOT return 200. A 401 (or 404 now that the route is gone) is the pass; a 200 is the leak reopening.",
+      "item": [
+        {
+          "name": "cached by-terminal-id is NOT anonymous",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/cached-terminal-configuration/by-terminal-id/{{terminalId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "cached-terminal-configuration",
+                "by-terminal-id",
+                "{{terminalId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not 200 without a token (was leaking the SoftPOS device code)', () =>",
+                  "  pm.expect(pm.response.code, 'HTTP ' + pm.response.code).to.not.eql(200));",
+                  "pm.test('refused (401) or gone (404)', () =>",
+                  "  pm.expect([401, 404]).to.include(pm.response.code));",
+                  "console.log('[RESULT] cached-by-terminal-id anon -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalidate-cache is NOT an anonymous write",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/cached-terminal-configuration/invalidate-cache/{{terminalId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "cached-terminal-configuration",
+                "invalidate-cache",
+                "{{terminalId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('anonymous cache-eviction write is refused', () =>",
+                  "  pm.expect(pm.response.code, 'HTTP ' + pm.response.code).to.not.eql(200));",
+                  "pm.test('401 or 404', () => pm.expect([401, 404]).to.include(pm.response.code));",
+                  "console.log('[RESULT] invalidate-cache anon -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "theme list is NOT anonymous",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/theme",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "theme"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /api/theme refused without a token', () =>",
+                  "  pm.expect([401, 404]).to.include(pm.response.code));",
+                  "console.log('[RESULT] GET /api/theme anon -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "theme by-id is NOT anonymous",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/theme/{{someActorId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "theme",
+                "{{someActorId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /api/theme/{id} refused without a token', () =>",
+                  "  pm.expect([401, 404]).to.include(pm.response.code));",
+                  "console.log('[RESULT] GET /api/theme/{id} anon -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - The supported paths still work (must-keep-working)",
+      "description": "The fix removes the leak, not the feature. The gated tpe-configuration for a POS session still serves the config; the gated backoffice invalidate-config-cache still evicts. Positive legs run only when a token is present.",
+      "item": [
+        {
+          "name": "gated tpe-configuration for the POS session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/{{terminalId}}/tpe-configuration",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "{{terminalId}}",
+                "tpe-configuration"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hasSession = !!pm.collectionVariables.get('sessionToken');",
+                  "if (hasSession) {",
+                  "  pm.test('POS session still reads its own configuration (200)', () =>",
+                  "    pm.response.to.have.status(200));",
+                  "} else {",
+                  "  pm.test('no session token captured - positive leg skipped', () => pm.expect(true).to.be.true);",
+                  "}",
+                  "console.log('[RESULT] gated tpe-configuration -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "gated backoffice invalidate-config-cache",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/{{terminalId}}/invalidate-config-cache",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "{{terminalId}}",
+                "invalidate-config-cache"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hasBearer = !!pm.collectionVariables.get('bearer');",
+                  "if (hasBearer) {",
+                  "  pm.test('backoffice bearer may evict (not 401)', () =>",
+                  "    pm.expect(pm.response.code).to.not.eql(401));",
+                  "} else {",
+                  "  pm.test('no bearer set - positive leg skipped; anonymous still refused below', () =>",
+                  "    pm.expect(pm.response.code).to.not.eql(200));",
+                  "}",
+                  "console.log('[RESULT] gated invalidate-config-cache -> HTTP ' + pm.response.code);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "softposSerial",
+      "value": "06e2ab6a934d214f"
+    },
+    {
+      "key": "terminalId",
+      "value": ""
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    },
+    {
+      "key": "someActorId",
+      "value": "3a1ca762-6e41-0ab8-adce-fde697cfcc7f",
+      "description": "any actor id - the read must refuse before it even resolves this"
+    },
+    {
+      "key": "bearer",
+      "value": "",
+      "description": "optional backoffice JWT for the positive legs"
+    }
+  ]
+}

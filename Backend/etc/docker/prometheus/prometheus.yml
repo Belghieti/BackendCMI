@@ -1,0 +1,197 @@
+# Prometheus Configuration for CMIBills Microservices
+# ===================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'cmibills-monitor'
+    environment: 'production'
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            # - 'alertmanager:9093'
+
+# Load rules once and periodically evaluate them
+rule_files:
+  # - "alert.yml"
+
+# Scrape configurations
+scrape_configs:
+
+  # ==========================================
+  # PROMETHEUS itself
+  # ==========================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ==========================================
+  # BUSINESS SERVICES
+  # ==========================================
+
+  - job_name: 'cmibills-payment'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44380']
+        labels:
+          service: 'payment'
+          category: 'business'
+
+  - job_name: 'cmibills-notification'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44336']
+        labels:
+          service: 'notification'
+          category: 'business'
+
+  - job_name: 'cmibills-posauthentication'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44347']
+        labels:
+          service: 'posauthentication'
+          category: 'business'
+
+  - job_name: 'cmibills-merchantconfiguration'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44301']
+        labels:
+          service: 'merchantconfiguration'
+          category: 'business'
+
+  - job_name: 'cmibills-thememanagement'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44339']
+        labels:
+          service: 'thememanagement'
+          category: 'business'
+
+  # ==========================================
+  # CORE SERVICES
+  # ==========================================
+
+  - job_name: 'cmibills-administrationservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44354']
+        labels:
+          service: 'administrationservice'
+          category: 'core'
+
+  - job_name: 'cmibills-auditloggingservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44303']
+        labels:
+          service: 'auditloggingservice'
+          category: 'core'
+
+  - job_name: 'cmibills-filemanagementservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44381']
+        labels:
+          service: 'filemanagementservice'
+          category: 'core'
+
+  - job_name: 'cmibills-gdprservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44369']
+        labels:
+          service: 'gdprservice'
+          category: 'core'
+
+  - job_name: 'cmibills-identityservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44368']
+        labels:
+          service: 'identityservice'
+          category: 'core'
+
+  - job_name: 'cmibills-languageservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44393']
+        labels:
+          service: 'languageservice'
+          category: 'core'
+
+  - job_name: 'cmibills-saasservice'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44345']
+        labels:
+          service: 'saasservice'
+          category: 'core'
+
+  # ==========================================
+  # FRONT SERVICES
+  # ==========================================
+
+  - job_name: 'cmibills-authserver'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['172.16.13.125:44306']
+        labels:
+          service: 'authserver'
+          category: 'front'
+
+  # - job_name: 'cmibills-webgateway'
+  #   metrics_path: '/metrics'
+  #   scrape_interval: 15s
+  #   scrape_timeout: 10s
+  #   static_configs:
+  #     - targets: ['172.16.13.125:44396']
+  #       labels:
+  #         service: 'webgateway'
+  #         category: 'front'
+
+  # ==========================================
+  # DOCKER METRICS (if using cadvisor)
+  # ==========================================
+  # - job_name: 'docker'
+  #   static_configs:
+  #     - targets: ['cadvisor:8080']
+  #   metrics_path: '/metrics'
+
+  # ==========================================
+  # NODE EXPORTER (Host metrics)
+  # ==========================================
+  # - job_name: 'node'
+  #   static_configs:
+  #     - targets: ['node-exporter:9100']

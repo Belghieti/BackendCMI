@@ -1,0 +1,10 @@
+﻿{
+  "packages": {
+    "CMIBills.Shared": {
+      "path": "CMIBills.Shared/CMIBills.Shared.abppkg"
+    },
+    "CMIBills.Shared.Contracts": {
+      "path": "CMIBills.Shared.Contracts/CMIBills.Shared.Contracts.abppkg"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+using CMIBills.MerchantConfiguration.Enums;
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
+using Volo.Abp.Domain.Entities;
+
+namespace CMIBills.MerchantConfiguration.Forms
+{
+    public abstract class FormUpdateDtoBase : IHasConcurrencyStamp
+    {
+        [Required]
+        public string Name { get; set; } = null!;
+        [Required]
+        public string Code { get; set; } = null!;
+        public string? Title { get; set; }
+        public string? Description { get; set; }
+        public Guid? BillId { get; set; }
+        public FormType? FormType { get; set; }
+        public int Version { get; set; }
+        public bool IsActive { get; set; }
+        public Layout? Layout { get; set; }
+        public string? SubmitButtonText { get; set; }
+        public string? CancelButtonText { get; set; }
+        public bool ShowProgressBar { get; set; }
+        public string? SubmissionLimit { get; set; }
+
+        public string ConcurrencyStamp { get; set; } = null!;
+    }
+}

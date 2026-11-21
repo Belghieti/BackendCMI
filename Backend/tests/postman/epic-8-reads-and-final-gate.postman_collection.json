@@ -1,0 +1,1520 @@
+{
+  "info": {
+    "name": "CMIBills - Epic 8 reads + multi-merchant final gate",
+    "description": "Runs against a deployed stack. Folders 0-2 and 4 are Epic 8 (history, last bill, catalogue); folder 3 and requests 4.5, 5.2 and 5.4 are the findings closed by the final review gate.\n\nORDER MATTERS. Folder 0 provisions the fixture and captures its ids; 1.2 expects the payment folder 2 creates. Set e8Operator*/e8Pdv*/e8Biller*/e8*Token/e8*Imprint in the environment first - the imprints are hardware values the server recomputes, so they have to come from the real devices or from the provisioning response.\n\nEvery request states WHAT it proves and, where it is a regression test, what the behaviour was before.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 - fixture: one box, one merchant on it, two standalone terminals",
+      "item": [
+        {
+          "name": "0.1 - POST /connect/token (backoffice admin) -> {{adminToken}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('token issued', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().access_token);",
+                  "var run = pm.variables.replaceIn('{{$randomInt}}');",
+                  "pm.collectionVariables.set('e8Run', run);",
+                  "pm.collectionVariables.set('e8HostSerial', 'E8-BOX-' + run);",
+                  "pm.collectionVariables.set('e8HostCode', 'DEV-E8-BOX-' + run);",
+                  "pm.collectionVariables.set('e8MerchantCode', 'E8-M1-' + run);",
+                  "pm.collectionVariables.set('e8SoloCode', 'E8-SOLO-' + run);",
+                  "pm.collectionVariables.set('e8Solo2Code', 'E8-SOLO2-' + run);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "{{adminUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{scope}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{authserver}}/connect/token",
+              "host": [
+                "{{authserver}}"
+              ],
+              "path": [
+                "connect",
+                "token"
+              ]
+            },
+            "description": "Super-admin. Every provisioning call in folder 0 uses this token; the scope tests in folder 4 deliberately use a narrower one."
+          },
+          "response": []
+        },
+        {
+          "name": "0.2 - create the BOX (Host: no PDV, no parent, explicit role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('box created', function () { pm.response.to.have.status(200); });",
+                  "var t = pm.response.json();",
+                  "pm.collectionVariables.set('e8HostId', t.id);",
+                  "pm.test('derived role is Host', function () { pm.expect(t.role).to.eql('Host'); });",
+                  "pm.test('a box has no merchant', function () { pm.expect(t.pdvId == null || t.pdvId === '00000000-0000-0000-0000-000000000000').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "S3.1. Role must be stated explicitly for a Host: 'no PDV' on its own has always meant 'the form was not filled in', and must not silently provision a box.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 Box\",\n  \"actorCode\": \"{{e8HostCode}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e8HostCode}}\",\n  \"serialNumber\": \"{{e8HostSerial}}\",\n  \"macAddress\": \"AA:BB:CC:00:00:01\",\n  \"parentActorId\": \"{{e8OperatorAActorId}}\",\n  \"role\": \"Host\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.3 - create the MERCHANT standing on it (Hosted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('merchant created', function () { pm.response.to.have.status(200); });",
+                  "var t = pm.response.json();",
+                  "pm.collectionVariables.set('e8MerchantId', t.id);",
+                  "pm.test('derived role is Hosted', function () { pm.expect(t.role).to.eql('Hosted'); });",
+                  "pm.test('a hosted row holds no hardware identity', function () {",
+                  "    pm.expect(t.serialNumber || '').to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "S3.1. ParentTerminalId is what makes the row Hosted; the serial is blanked because the hardware belongs to the box.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 Merchant 1\",\n  \"actorCode\": \"{{e8MerchantCode}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e8MerchantCode}}\",\n  \"pdvId\": \"{{e8PdvAActorId}}\",\n  \"parentTerminalId\": \"{{e8HostId}}\",\n  \"parentActorId\": \"{{e8OperatorAActorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.4 - create TWO standalone terminals under the SAME PDV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('solo created', function () { pm.response.to.have.status(200); });",
+                  "var t = pm.response.json();",
+                  "pm.collectionVariables.set('e8SoloId', t.id);",
+                  "pm.test('derived role is Standalone', function () { pm.expect(t.role).to.eql('Standalone'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "The first of the pair folder 3 uses. Both are their own box and both sit under the same merchant, so a refusal between them cannot be explained as 'a different merchant'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 Solo 1\",\n  \"actorCode\": \"{{e8SoloCode}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e8SoloCode}}\",\n  \"pdvId\": \"{{e8PdvAActorId}}\",\n  \"serialNumber\": \"E8-SOLO-SN-{{e8Run}}\",\n  \"macAddress\": \"AA:BB:CC:00:00:02\",\n  \"parentActorId\": \"{{e8OperatorAActorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.5 - ...and the second (the VICTIM in folder 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('solo2 created', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('e8Solo2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "Provisioned exactly like 0.4. Nothing about it is special - which is the point: before the final gate any TPE with a session could read this one's last bill.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 Solo 2\",\n  \"actorCode\": \"{{e8Solo2Code}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"{{e8Solo2Code}}\",\n  \"pdvId\": \"{{e8PdvAActorId}}\",\n  \"serialNumber\": \"E8-SOLO2-SN-{{e8Run}}\",\n  \"macAddress\": \"AA:BB:CC:00:00:03\",\n  \"parentActorId\": \"{{e8OperatorAActorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1 - S8.1 payment history",
+      "item": [
+        {
+          "name": "1.1 - a STANDALONE terminal's history is exactly its own rows",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "var rows = pm.response.json().items || [];",
+                  "pm.test('every row belongs to the caller', function () {",
+                  "    rows.forEach(function (r) {",
+                  "        pm.expect(r.terminalId).to.eql(pm.collectionVariables.get('e8SoloId'));",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8SoloSessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/history?SkipCount=0&MaxResultCount=50",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "S8.1 REGRESSION. For a terminal with no rows hosted on it the box set is { itself }, and the repository emits the identical single-id predicate it always did."
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 - a BOX's history is the whole site, keyed on the MERCHANTS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "var rows = pm.response.json().items || [];",
+                  "var merchant = pm.collectionVariables.get('e8MerchantId');",
+                  "var host = pm.collectionVariables.get('e8HostId');",
+                  "pm.test('the box sees the payment its merchant took', function () {",
+                  "    pm.expect(rows.some(function (r) { return r.terminalId === merchant; })).to.be.true;",
+                  "});",
+                  "pm.test('and nothing keyed on the box itself, because a box takes no money', function () {",
+                  "    pm.expect(rows.some(function (r) { return r.terminalId === host; })).to.be.false;",
+                  "});",
+                  "pm.test('and nothing belonging to a terminal off this box', function () {",
+                  "    var stranger = pm.collectionVariables.get('e8Solo2Id');",
+                  "    pm.expect(rows.some(function (r) { return r.terminalId === stranger; })).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/history?SkipCount=0&MaxResultCount=50",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "S8.1. Payments are keyed on the MERCHANT's terminal id (E6/S6.1), so a box reading only its own id would get an empty page with a 200 - the failure this story exists to prevent. Run folder 2 first so there is a payment to find."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 - S8.2 last bill: the shapes that are allowed",
+      "item": [
+        {
+          "name": "2.1 - standalone, NO terminalCode - the whole fleet's call, unchanged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not refused for being a box or for a bad binding', function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    var c = (pm.response.json().error || {}).code;",
+                  "    pm.test('any 400 is about there being no bill, not about the new parameter', function () {",
+                  "        pm.expect(c).to.not.eql('PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER');",
+                  "        pm.expect(c).to.not.eql('PAYMENT_TERMINAL_IS_HOST');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8SoloSessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ]
+            },
+            "description": "S8.2 REGRESSION. The parameter is optional and the standalone fleet sends nothing. PAYMENT_NO_LAST_BILL_FOUND is an acceptable answer here - what must never appear is either of the two multi-merchant refusals."
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 - standalone naming ITSELF is the same answer as naming nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the parameter is additive, not a second code path', function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    var c = (pm.response.json().error || {}).code;",
+                  "    pm.expect(c).to.not.eql('PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8SoloSessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati?terminalCode={{e8SoloCode}}",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ],
+              "query": [
+                {
+                  "key": "terminalCode",
+                  "value": "{{e8SoloCode}}"
+                }
+              ]
+            },
+            "description": "A row that is its own box may name itself. Supplying the code and omitting it must land in the same place."
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 - a BOX naming its own merchant gets THAT merchant's bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var dto = pm.response.json();",
+                  "    pm.test('the row is banked against the MERCHANT, not the box', function () {",
+                  "        pm.expect(dto.terminalId).to.eql(pm.collectionVariables.get('e8MerchantId'));",
+                  "        pm.expect(dto.terminalId).to.not.eql(pm.collectionVariables.get('e8HostId'));",
+                  "    });",
+                  "} else {",
+                  "    pm.test('refused only for having no bill upstream', function () {",
+                  "        pm.expect((pm.response.json().error || {}).code).to.eql('PAYMENT_NO_LAST_BILL_FOUND');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati?terminalCode={{e8MerchantCode}}",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ],
+              "query": [
+                {
+                  "key": "terminalCode",
+                  "value": "{{e8MerchantCode}}"
+                }
+              ]
+            },
+            "description": "S8.2. The value asserted here is what S8.1 history and S8.4 attribution both key on, so getting it wrong would quietly break both."
+          },
+          "response": []
+        },
+        {
+          "name": "2.4 - a BOX naming NOBODY is refused for being a box",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.be.oneOf([400, 403]); });",
+                  "pm.test('and told why: it is a box, not a broken PDV link', function () {",
+                  "    pm.expect(errorCode()).to.eql('PAYMENT_TERMINAL_IS_HOST');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ]
+            },
+            "description": "DELIBERATE CHANGE from PAYMENT_INVALID_PDV_ID. A box has no PDV by construction, so the old message sent the operator to repair a link that is correctly absent."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 - S8.2 last bill: the shapes that are NOT (final-gate blocker)",
+      "item": [
+        {
+          "name": "3.1 - a standalone TPE may NOT name another standalone terminal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.be.oneOf([400, 403]); });",
+                  "pm.test('with the session-binding code', function () {",
+                  "    pm.expect(errorCode()).to.eql('PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER');",
+                  "});",
+                  "pm.test('and NOTHING of the victim comes back', function () {",
+                  "    var body = pm.response.text();",
+                  "    pm.expect(body).to.not.include(pm.collectionVariables.get('e8Solo2Id'));",
+                  "    pm.expect(body.toLowerCase()).to.not.include('qrcode');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8SoloSessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati?terminalCode={{e8Solo2Code}}",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ],
+              "query": [
+                {
+                  "key": "terminalCode",
+                  "value": "{{e8Solo2Code}}"
+                }
+              ]
+            },
+            "description": "THE REGRESSION TEST FOR THIS RUN. S8.2 put a client-supplied terminalCode on an endpoint that previously read only the terminal_id claim, and bound it with a check that returns 'allow' for every row with no parent - i.e. the entire standalone fleet. Before the fix this returned 200 with the victim's TotalAmount, TransactionRef, QrCode and MerchantCode, sent the victim's PDV and serial to the aggregator, and banked a Payment row against them."
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 - ...and banked nothing while doing it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', function () { pm.response.to.have.status(200); });",
+                  "var rows = pm.response.json().items || [];",
+                  "pm.test('the refused pull left no row on the victim', function () {",
+                  "    var victim = pm.collectionVariables.get('e8Solo2Id');",
+                  "    pm.expect(rows.some(function (r) { return r.terminalId === victim; })).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8Solo2SessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/history?SkipCount=0&MaxResultCount=50",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "A refusal that still wrote a row would be half a fix. Read as the VICTIM, so the assertion is over the rows that would have been created against them."
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 - a merchant may not name its SIBLING on the same box",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.be.oneOf([400, 403]); });",
+                  "pm.test('only the BOX may name the merchants standing on it', function () {",
+                  "    pm.expect(errorCode()).to.eql('PAYMENT_TERMINAL_NOT_HOSTED_BY_CALLER');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8SoloSessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{paymentUrl}}/api/payment/payments/last-bill-fatourati?terminalCode={{e8MerchantCode}}",
+              "host": [
+                "{{paymentUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "payments",
+                "last-bill-fatourati"
+              ],
+              "query": [
+                {
+                  "key": "terminalCode",
+                  "value": "{{e8MerchantCode}}"
+                }
+              ]
+            },
+            "description": "Same hardware, different merchant. A merchant's session is not the box's session. NOTE: a hosted row is not issued a session at all (S4.3), so this request is only reachable with a token minted before the row was attached - which is exactly the case the check exists for."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 - S8.3 catalogue + S3.6 create scope",
+      "item": [
+        {
+          "name": "4.1 - DECLARATIVE catalogue for a BOX is refused, not answered with []",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused, not an empty page', function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(200);",
+                  "});",
+                  "pm.test('with the box code', function () { pm.expect(errorCode()).to.eql('MerchantConfiguration:Terminal:IsHost'); });",
+                  "pm.collectionVariables.set('e8DeclarativeStatus', String(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchantconfiguration/declarative/billers-with-bills/TERMINAL/{{e8HostId}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "declarative",
+                "billers-with-bills",
+                "TERMINAL",
+                "{{e8HostId}}"
+              ]
+            },
+            "description": "S8.3. An empty catalogue is indistinguishable from 'this merchant has no bills' and sends whoever debugs it hunting for a bill-group assignment that is correctly absent."
+          },
+          "response": []
+        },
+        {
+          "name": "4.2 - EXTRACTIVE bills for a BOX is refused with the SAME status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused, not an empty list', function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(200);",
+                  "});",
+                  "pm.test('same code', function () { pm.expect(errorCode()).to.eql('MerchantConfiguration:Terminal:IsHost'); });",
+                  "pm.test('and the SAME HTTP status as the declarative route', function () {",
+                  "    pm.expect(String(pm.response.code)).to.eql(pm.collectionVariables.get('e8DeclarativeStatus'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchantconfiguration/extractive/bills?PaymentMode=EXTRACTIVE&OperatorCode={{e8OperatorACode}}&TerminalCode={{e8HostCode}}&PdvCode={{e8PdvACode}}&BillerCode={{e8BillerCode}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "EXTRACTIVE"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{e8OperatorACode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{e8HostCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{e8PdvACode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{e8BillerCode}}"
+                }
+              ]
+            },
+            "description": "Two halves of one finding. (a) The refusal used to fire only when Fatourati answered with something: an empty upstream response returned 200 and [] before the terminal was ever resolved. (b) TerminalIsHost had no AbpExceptionHttpStatusCodeOptions mapping, so the same condition surfaced as 403 here and 400 there."
+          },
+          "response": []
+        },
+        {
+          "name": "4.3 - EXTRACTIVE billers for a BOX, same answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function errorCode() {",
+                  "    var body = {};",
+                  "    try { body = pm.response.json(); } catch (e) { return null; }",
+                  "    if (body.error && body.error.code) { return body.error.code; }",
+                  "    return body.code || null;",
+                  "}",
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.not.eql(200); });",
+                  "pm.test('same code', function () { pm.expect(errorCode()).to.eql('MerchantConfiguration:Terminal:IsHost'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchantconfiguration/extractive/billers?PaymentMode=EXTRACTIVE&OperatorCode={{e8OperatorACode}}&TerminalCode={{e8HostCode}}&PdvCode={{e8PdvACode}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "EXTRACTIVE"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{e8OperatorACode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{e8HostCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{e8PdvACode}}"
+                }
+              ]
+            },
+            "description": "The mirror route had the same hole and the same fix; pinned so a later edit cannot repair one and leave the other returning []."
+          },
+          "response": []
+        },
+        {
+          "name": "4.4 - REGRESSION: the same catalogue for a MERCHANT still answers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a merchant standing on a box has a catalogue', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8HostASessionToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchantconfiguration/declarative/billers-with-bills/TERMINAL/{{e8MerchantId}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "declarative",
+                "billers-with-bills",
+                "TERMINAL",
+                "{{e8MerchantId}}"
+              ]
+            },
+            "description": "S8.3 + the WithinChainOrHosted widening: the box authenticates and names one of ITS merchants in the route. Plain WithinChain would refuse exactly this legitimate shape."
+          },
+          "response": []
+        },
+        {
+          "name": "4.5 - S3.6: creating a hosted row on ANOTHER OPERATOR's box is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 - the create route is actor-scoped too', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('and the answer says nothing about whether that box exists', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('e8HostId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8OperatorBToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "S3.6 GAP CLOSED IN THIS RUN. CreateWithActorAsync is HTTP-exposed and accepts ParentTerminalId, so it reaches the same cross-operator hosting write the three TerminalHostingController endpoints refuse. Uses {{e8OperatorBToken}}: a back-office user anchored to operator B, holding Terminals.Create, against operator A's box.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 Intruder\",\n  \"actorCode\": \"E8-INTRUDER-{{e8Run}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E8-INTRUDER-{{e8Run}}\",\n  \"pdvId\": \"{{e8PdvBActorId}}\",\n  \"parentTerminalId\": \"{{e8HostId}}\",\n  \"parentActorId\": \"{{e8OperatorBActorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.6 - REGRESSION: that same user may still create a STANDALONE terminal of their own",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the gate is invisible to a create that names no box', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('and it is Standalone', function () {",
+                  "    pm.expect(pm.response.json().role).to.eql('Standalone');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{e8OperatorBToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/with-actor",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "with-actor"
+              ]
+            },
+            "description": "The other half, and the one that makes 4.5 mean something. A null ParentTerminalId is 'no target to scope', not 'denied' - so every Standalone and Host create is untouched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorName\": \"E8 B Solo\",\n  \"actorCode\": \"E8-BSOLO-{{e8Run}}\",\n  \"actorIsActive\": true,\n  \"externalTerminalId\": \"E8-BSOLO-{{e8Run}}\",\n  \"pdvId\": \"{{e8PdvBActorId}}\",\n  \"serialNumber\": \"E8-BSOLO-SN-{{e8Run}}\",\n  \"macAddress\": \"AA:BB:CC:00:00:04\",\n  \"parentActorId\": \"{{e8OperatorBActorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 - S4.1 enrolment gates",
+      "item": [
+        {
+          "name": "5.1 - disable the box's companion Actor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('actor disabled', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchant-configuration/actors/{{e8HostActorId}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchant-configuration",
+                "actors",
+                "{{e8HostActorId}}"
+              ]
+            },
+            "description": "Set-up for 5.2. A box is decommissioned by disabling its Actor - it has no PDV whose ActorIsActive could say so.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"E8 Box\",\n  \"code\": \"{{e8HostCode}}\",\n  \"isActive\": false,\n  \"actorTypeId\": \"{{e8TerminalActorTypeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.2 - a DECOMMISSIONED box cannot enrol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.not.eql(200); });",
+                  "pm.test('for being out of service', function () {",
+                  "    var body = pm.response.text();",
+                  "    pm.expect(body).to.include('TERMINAL_ACTOR_NOT_ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/verify-reference",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "verify-reference"
+              ]
+            },
+            "description": "GAP CLOSED IN THIS RUN. The single-terminal shape refuses a disabled merchant with PDV_NOT_ACTIVE; a box has no PDV, so the host leg had no activity gate at all and a decommissioned box could still overwrite its own PublicKey. Fails CLOSED on a resolved disabled Actor, OPEN on any failure to resolve one.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalCode\": \"{{e8HostCode}}\",\n  \"serialNumber\": \"{{e8HostSerial}}\",\n  \"imprint\": \"{{e8HostImprint}}\",\n  \"publicKey\": \"{{e8HostPublicKey}}\",\n  \"hostedTerminals\": [\n    {\n      \"terminalCode\": \"{{e8MerchantCode}}\",\n      \"pdvCode\": \"{{e8PdvACode}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.3 - re-enable it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('actor re-enabled', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcUrl}}/api/merchant-configuration/actors/{{e8HostActorId}}",
+              "host": [
+                "{{mcUrl}}"
+              ],
+              "path": [
+                "api",
+                "merchant-configuration",
+                "actors",
+                "{{e8HostActorId}}"
+              ]
+            },
+            "description": "Leaves the fixture as it was found.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"E8 Box\",\n  \"code\": \"{{e8HostCode}}\",\n  \"isActive\": true,\n  \"actorTypeId\": \"{{e8TerminalActorTypeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.4 - a HOSTED row cannot enrol through the single-terminal shape",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', function () { pm.expect(pm.response.code).to.not.eql(200); });",
+                  "pm.test('for being hosted, not with an opaque UNEXPECTED_ERROR', function () {",
+                  "    var body = pm.response.text();",
+                  "    pm.expect(body).to.include('TERMINAL_IS_HOSTED');",
+                  "    pm.expect(body).to.not.include('UNEXPECTED_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/verify-reference",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "verify-reference"
+              ]
+            },
+            "description": "GAP CLOSED IN THIS RUN. A hosted row used to be stopped only because its blank serial made the imprint helper throw, which the outer catch folded into UNEXPECTED_ERROR - an implementation detail that would stop protecting anything the day a hosted row acquired a serial.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalCode\": \"{{e8MerchantCode}}\",\n  \"pdvCode\": \"{{e8PdvACode}}\",\n  \"imprint\": \"anything\",\n  \"publicKey\": \"{{e8HostPublicKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5.5 - REGRESSION: a STANDALONE terminal still enrols exactly as before",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the single-terminal shape is untouched', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('and it is still Standalone', function () {",
+                  "    pm.expect(pm.response.json().role).to.eql('Standalone');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{posAuthUrl}}/api/pos-authentication/terminals/verify-reference",
+              "host": [
+                "{{posAuthUrl}}"
+              ],
+              "path": [
+                "api",
+                "pos-authentication",
+                "terminals",
+                "verify-reference"
+              ]
+            },
+            "description": "The property the whole milestone rests on: with no hostedTerminals array the method behaves as it did before Epic 4 existed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"terminalCode\": \"{{e8SoloCode}}\",\n  \"pdvCode\": \"{{e8PdvACode}}\",\n  \"imprint\": \"{{e8SoloImprint}}\",\n  \"publicKey\": \"{{e8SoloPublicKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "e8Run",
+      "value": ""
+    },
+    {
+      "key": "e8HostId",
+      "value": ""
+    },
+    {
+      "key": "e8HostCode",
+      "value": ""
+    },
+    {
+      "key": "e8HostSerial",
+      "value": ""
+    },
+    {
+      "key": "e8MerchantId",
+      "value": ""
+    },
+    {
+      "key": "e8MerchantCode",
+      "value": ""
+    },
+    {
+      "key": "e8SoloId",
+      "value": ""
+    },
+    {
+      "key": "e8SoloCode",
+      "value": ""
+    },
+    {
+      "key": "e8Solo2Id",
+      "value": ""
+    },
+    {
+      "key": "e8Solo2Code",
+      "value": ""
+    },
+    {
+      "key": "e8DeclarativeStatus",
+      "value": ""
+    }
+  ]
+}

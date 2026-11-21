@@ -1,0 +1,35 @@
+{
+  "packages": {
+    "CMIBills.Reconciliation": {
+      "path": "CMIBills.Reconciliation/CMIBills.Reconciliation.abppkg"
+    },
+    "CMIBills.Reconciliation.Tests": {
+      "path": "CMIBills.Reconciliation.Tests/CMIBills.Reconciliation.Tests.abppkg"
+    },
+    "CMIBills.Reconciliation.Contracts": {
+      "path": "CMIBills.Reconciliation.Contracts/CMIBills.Reconciliation.Contracts.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "info": {
+    "name": "CMIBills - PDV print settings settable from the back office",
+    "description": "\nBuilds: pdv-print-settings.postman_collection.json   (REQ-06)\n\nCOVERS PART B of the 2026-09-16 terminal-branding intent: the PDV print settings (PrintMode,\nPrintReceiptTypes) are now settable from the back office, not only by raw SQL.\n\nTHE DEFECT. PointsOfService.PrintMode / PrintReceiptTypes exist on the entity and already reach the\nterminal in its configuration payload - but they were on NONE of the write DTOs, so the only way to\nchange what the terminal prints was a direct UPDATE on the table. Same shape as the BillerType defect.\n\nTHE FIX. The two fields were added to the WithActor create/update DTOs (the path the back office uses\nto author a PDV: PDV + Actor together, parent-operator validated) and set on the tracked entity in the\napp service's .Extended.cs overrides, so they ride the same INSERT/UPDATE - no positional-arg drop.\n\nTHE ROUND-TRIP THIS ASSERTS. Create a PDV WithActor with PrintMode = DirectFromTpe (1) and a\nPrintReceiptTypes value; read it back; assert both persisted. That is the whole point - a value\naccepted then dropped is the bug. Then flip it back to SystemCaisse (0) on update and re-read.\n\nThe whole collection needs a back-office bearer ({{bearer}}) - creating a PDV is a gated write. With\nno bearer the requests assert only that the write is REFUSED (not 200), which is itself the security\ncontract; the persistence assertions run only when a token is present.\n\nHOW TO RUN\n    newman run pdv-print-settings.postman_collection.json -e cmibills.postman_environment.json         --env-var bearer=<backoffice-jwt>\n\nDEFAULTS: .132 dev gateway. Creates a throwaway PDV under the operator actor given by {{parentActorId}}.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Create a PDV with PrintMode = DirectFromTpe",
+      "description": "The write path. With a bearer it must accept and echo the print settings back; with none it must refuse (not 200).",
+      "item": [
+        {
+          "name": "create WithActor, PrintMode=1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/points-of-services/with-actor",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "points-of-services",
+                "with-actor"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{pdvName}}\",\n  \"code\": \"{{pdvCode}}\",\n  \"description\": \"print-settings test PDV\",\n  \"isActive\": true,\n  \"pdvTypeId\": \"{{pdvTypeId}}\",\n  \"operatingHours\": \"24/7\",\n  \"timezone\": \"Africa/Casablanca\",\n  \"maxDailyLimit\": 100000,\n  \"maxMonthlyLimit\": 1000000,\n  \"currentDailyVolume\": 0,\n  \"currentMonthlyVolume\": 0,\n  \"latitude\": 33.5,\n  \"longitude\": -7.6,\n  \"geofenceRadius\": 100,\n  \"maintenanceSchedule\": \"none\",\n  \"lastMaintenanceDate\": \"2026-01-01T00:00:00Z\",\n  \"nextMaintenanceDate\": \"2026-12-01T00:00:00Z\",\n  \"parentActorId\": \"{{parentActorId}}\",\n  \"billGroupId\": null,\n  \"printMode\": 1,\n  \"printReceiptTypes\": \"CLIENT,MERCHANT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hasBearer = !!pm.collectionVariables.get('bearer');",
+                  "if (!hasBearer) {",
+                  "  pm.test('no bearer: the gated write is refused (not 200)', () =>",
+                  "    pm.expect(pm.response.code).to.not.eql(200));",
+                  "  return;",
+                  "}",
+                  "pm.test('created (200)', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('PrintMode was accepted and echoed back as 1 (DirectFromTpe)', () =>",
+                  "  pm.expect(j.printMode).to.eql(1));",
+                  "pm.test('PrintReceiptTypes echoed back', () =>",
+                  "  pm.expect(j.printReceiptTypes).to.eql('CLIENT,MERCHANT'));",
+                  "if (j.id) pm.collectionVariables.set('createdPdvId', j.id);",
+                  "if (j.actor && j.actor.id) pm.collectionVariables.set('createdActorId', j.actor.id);",
+                  "console.log('[RESULT] created PDV ' + j.id + ' printMode=' + j.printMode);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Read it back - the value PERSISTED (the whole point)",
+      "description": "A value accepted then dropped is the defect. Re-read the row and assert PrintMode survived the INSERT.",
+      "item": [
+        {
+          "name": "get the PDV, assert PrintMode persisted",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/points-of-services/with-actor/{{createdPdvId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "points-of-services",
+                "with-actor",
+                "{{createdPdvId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hasBearer = !!pm.collectionVariables.get('bearer');",
+                  "const id = pm.collectionVariables.get('createdPdvId');",
+                  "if (!hasBearer || !id) { pm.test('skipped - needs bearer + a created PDV', () => pm.expect(true).to.be.true); return; }",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('PrintMode persisted as 1, not the default 0', () => pm.expect(j.printMode).to.eql(1));",
+                  "pm.test('PrintReceiptTypes persisted', () => pm.expect(j.printReceiptTypes).to.eql('CLIENT,MERCHANT'));",
+                  "if (j.concurrencyStamp) pm.collectionVariables.set('stamp', j.concurrencyStamp);",
+                  "console.log('[RESULT] read-back printMode=' + j.printMode + ' types=' + j.printReceiptTypes);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Update flips it back to SystemCaisse (0)",
+      "description": "Proves the update path carries the field too - not only create.",
+      "item": [
+        {
+          "name": "update WithActor, PrintMode=0",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearer}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/points-of-services/with-actor/{{createdPdvId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "points-of-services",
+                "with-actor",
+                "{{createdPdvId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{pdvName}}\",\n  \"code\": \"{{pdvCode}}\",\n  \"description\": \"print-settings test PDV\",\n  \"isActive\": true,\n  \"pdvTypeId\": \"{{pdvTypeId}}\",\n  \"operatingHours\": \"24/7\",\n  \"timezone\": \"Africa/Casablanca\",\n  \"maxDailyLimit\": 100000,\n  \"maxMonthlyLimit\": 1000000,\n  \"currentDailyVolume\": 0,\n  \"currentMonthlyVolume\": 0,\n  \"latitude\": 33.5,\n  \"longitude\": -7.6,\n  \"geofenceRadius\": 100,\n  \"maintenanceSchedule\": \"none\",\n  \"lastMaintenanceDate\": \"2026-01-01T00:00:00Z\",\n  \"nextMaintenanceDate\": \"2026-12-01T00:00:00Z\",\n  \"parentActorId\": \"{{parentActorId}}\",\n  \"billGroupId\": null,\n  \"printMode\": 0,\n  \"printReceiptTypes\": null,\n  \"actorId\": \"{{createdActorId}}\",\n  \"concurrencyStamp\": \"{{stamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hasBearer = !!pm.collectionVariables.get('bearer');",
+                  "const id = pm.collectionVariables.get('createdPdvId');",
+                  "if (!hasBearer || !id) { pm.test('skipped - needs bearer + a created PDV', () => pm.expect(true).to.be.true); return; }",
+                  "pm.test('updated (200)', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('PrintMode is now 0 (SystemCaisse)', () => pm.expect(j.printMode).to.eql(0));",
+                  "console.log('[RESULT] updated printMode=' + j.printMode);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "bearer",
+      "value": "",
+      "description": "back-office JWT with PointsOfServices.Create/Edit"
+    },
+    {
+      "key": "pdvName",
+      "value": "PrintTest PDV"
+    },
+    {
+      "key": "pdvCode",
+      "value": "PDVPRINT01"
+    },
+    {
+      "key": "pdvTypeId",
+      "value": "",
+      "description": "a valid PdvType id on the target env"
+    },
+    {
+      "key": "parentActorId",
+      "value": "",
+      "description": "an ACTIVE Operator actor id to hang the PDV on"
+    },
+    {
+      "key": "createdPdvId",
+      "value": ""
+    },
+    {
+      "key": "createdActorId",
+      "value": ""
+    },
+    {
+      "key": "stamp",
+      "value": ""
+    }
+  ]
+}

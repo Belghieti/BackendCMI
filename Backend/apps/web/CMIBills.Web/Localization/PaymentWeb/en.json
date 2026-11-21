@@ -1,0 +1,11 @@
+{
+  "culture": "en",
+  "texts": {
+    "AuthRequirement": "Operator login requirement",
+    "AuthRequirement:Inherit": "Inherit (default)",
+    "Enum:PaymentAuthRequirement.0": "None",
+    "Enum:PaymentAuthRequirement.1": "Operator (user)",
+    "Enum:PaymentAuthRequirement.2": "Terminal (TPE)",
+    "Enum:PaymentAuthRequirement.3": "Operator + Terminal"
+  }
+}

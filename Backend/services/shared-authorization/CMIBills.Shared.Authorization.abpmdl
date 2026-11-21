@@ -1,0 +1,13 @@
+﻿{
+  "packages": {
+    "CMIBills.Shared.Authorization": {
+      "path": "CMIBills.Shared.Authorization/CMIBills.Shared.Authorization.abppkg"
+    },
+    "CMIBills.Shared.Authorization.Tests": {
+      "path": "CMIBills.Shared.Authorization.Tests/CMIBills.Shared.Authorization.Tests.abppkg"
+    },
+    "CMIBills.Shared.Authorization.Contracts": {
+      "path": "CMIBills.Shared.Authorization.Contracts/CMIBills.Shared.Authorization.Contracts.abppkg"
+    }
+  }
+}

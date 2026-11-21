@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: CMI Bills API
+  version: 1.0.0
+  description: |
+    API complète de la plateforme de paiement électronique CMI Bills.
+    
+    Cette API permet aux créanciers marocains (ONEE, CNSS, Impôts, etc.) 
+    de collecter les paiements via multiple canaux : TPE, QR Code, applications mobiles.
+    
+    ## Authentification
+    Toutes les APIs utilisent OAuth2/Bearer tokens. Voir section Security.
+    
+    ## Rate Limiting  
+    - APIs publiques : 1000 req/min
+    - APIs internes : 10000 req/min
+    
+    ## Support
+    - Email : dev@cmibills.ma
+    - Documentation : https://docs.cmibills.ma
+    
+  contact:
+    name: Badre Zouiri
+    email: dev@cmibills.ma
+    url: https://cmibills.ma
+  license:
+    name: Proprietary
+    url: https://cmibills.ma/license
+    
+servers:
+  - url: https://api.cmibills.ma/v1
+    description: Production server
+  - url: https://staging-api.cmibills.ma/v1
+    description: Staging server  
+  - url: https://localhost:44369/api
+    description: Development server
+
+paths:
+  /payment/initiate:
+    post:
+      tags:
+        - Payment
+      summary: Initier un paiement
+      description: |
+        Démarre un nouveau processus de paiement depuis un terminal TPE ou application.
+        
+        Retourne une référence de paiement et les méthodes de paiement disponibles.
+        Si plusieurs méthodes sont configurées, nécessite sélection par l'utilisateur.
+        
+      operationId: initiatePayment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiatePaymentRequest'
+            examples:
+              onee-electricity-bill:
+                summary: Paiement facture électricité ONEE
+                value:
+                  amount: 125.50
+                  currency: MAD
+                  billReference: FACT_ONEE_202501234567
+                  terminalId: TPE_ONEE_CASA_001
+                  paymentMethod: card
+              cnss-cotisation:
+                summary: Cotisation sociale CNSS
+                value:
+                  amount: 2500.00
+                  currency: MAD  
+                  billReference: COTIS_CNSS_EI1234567890
+                  terminalId: TPE_CNSS_RABAT_001
+      responses:
+        '200':
+          description: Paiement initié avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiatePaymentResponse'
+              examples:
+                single-method:
+                  summary: Une seule méthode disponible
+                  value:
+                    paymentReference: PAY_20250904_001234
+                    requiresMethodSelection: false
+                    expirationTime: "2025-09-04T15:45:00Z"
+                multi-methods:
+                  summary: Sélection méthode requise
+                  value:
+                    paymentReference: PAY_20250904_001235
+                    requiresMethodSelection: true
+                    availableMethods: ["card", "qr_code"]
+                    expirationTime: "2025-09-04T15:45:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+          
+  /payment/{reference}/details/{methodCode}:
+    get:
+      tags:
+        - Payment
+      summary: Obtenir détails paiement
+      description: |
+        Récupère les détails complets d'un paiement après sélection 
+        de la méthode par l'utilisateur (scenario multi-méthodes).
+        
+      operationId: getPaymentDetails
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^PAY_\d{8}_\d{6}$'
+          example: PAY_20250904_001234
+        - name: methodCode  
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [card, qr_code, app2app]
+          example: card
+      responses:
+        '200':
+          description: Détails paiement récupérés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentDetailsResponse'
+
+  /merchant-configuration/points-of-services:
+    get:
+      tags:
+        - Merchant Configuration
+      summary: Lister les points de vente
+      operationId: getPointsOfServices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: skipCount
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: maxResultCount
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: filter
+          in: query
+          schema:
+            type: string
+          description: Filtre sur nom ou code PDV
+      responses:
+        '200':
+          description: Liste paginée des PDV
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPointsOfServicesResponse'
+    post:
+      tags:
+        - Merchant Configuration  
+      summary: Créer un point de vente
+      operationId: createPointOfService
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePointOfServiceRequest'
+      responses:
+        '201':
+          description: PDV créé avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PointOfServiceResponse'
+
+  /posauthentication/terminals/register:
+    post:
+      tags:
+        - POS Authentication
+      summary: Référencer un nouveau terminal TPE
+      description: |
+        Enregistre un nouveau terminal avec sa clé publique RSA 2048 bits
+        et génère les certificats de sécurité nécessaires.
+        
+      operationId: registerTerminal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TerminalRegistrationRequest'
+      responses:
+        '201':
+          description: Terminal référencé avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalRegistrationResponse'
+
+  /theme/{creditorId}:
+    get:
+      tags:
+        - Theme Management
+      summary: Obtenir thème créancier
+      operationId: getCreditorTheme
+      parameters:
+        - name: creditorId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{2,6}_\d{3}$'
+          example: ONEE_001
+      responses:
+        '200':
+          description: Thème créancier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditorTheme'
+    put:
+      tags:
+        - Theme Management
+      summary: Créer/modifier thème créancier
+      operationId: updateCreditorTheme
+      parameters:
+        - name: creditorId
+          in: path
+          required: true  
+          schema:
+            type: string
+          example: ONEE_001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditorTheme'
+      responses:
+        '200':
+          description: Thème mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditorTheme'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtenu depuis Auth Server OAuth2:
+        POST /connect/token avec client credentials
+        
+  schemas:
+    InitiatePaymentRequest:
+      type: object
+      required: [amount, currency, billReference, terminalId]
+      properties:
+        amount:
+          type: number
+          format: decimal
+          minimum: 0.01
+          maximum: 999999.99
+          example: 125.50
+          description: Montant en MAD
+        currency:
+          type: string
+          enum: [MAD]
+          example: MAD
+          description: Devise (seul MAD supporté)
+        billReference:
+          type: string
+          minLength: 8
+          maxLength: 50
+          pattern: '^[A-Z]{2,6}_\d{6,}$'
+          example: FACT_ONEE_202501234567
+          description: Référence créance externe
+        terminalId:
+          type: string
+          minLength: 5
+          maxLength: 20
+          example: TPE_ONEE_CASA_001
+          description: Identifiant terminal TPE
+        paymentMethod:
+          type: string
+          enum: [card, qr_code, app2app]
+          example: card
+          description: Méthode préférée (optionnel)
+          
+    InitiatePaymentResponse:
+      type: object
+      required: [paymentReference, requiresMethodSelection, expirationTime]
+      properties:
+        paymentReference:
+          type: string
+          pattern: '^PAY_\d{8}_\d{6}$'
+          example: PAY_20250904_001234
+          description: Référence unique paiement
+        requiresMethodSelection:
+          type: boolean
+          example: false
+          description: Si true, appeler /details/{method} après sélection
+        availableMethods:
+          type: array
+          items:
+            type: string
+            enum: [card, qr_code, app2app]
+          example: ["card", "qr_code"]
+        expirationTime:
+          type: string
+          format: date-time
+          example: "2025-09-04T15:45:00Z"
+          description: Expiration session paiement (15 minutes)
+          
+    CreditorTheme:
+      type: object
+      required: [creditorId, creditorName, brandColors]
+      properties:
+        creditorId:
+          type: string
+          pattern: '^[A-Z]{2,6}_\d{3}$'
+          example: ONEE_001
+        creditorName:
+          type: string
+          maxLength: 100
+          example: "Office National de l'Électricité et de l'Eau Potable"
+        brandColors:
+          $ref: '#/components/schemas/BrandColors'
+        typography:
+          $ref: '#/components/schemas/Typography'
+          
+    BrandColors:
+      type: object
+      required: [primaryColor, secondaryColor]
+      properties:
+        primaryColor:
+          type: string
+          pattern: '^#[A-Fa-f0-9]{6}$'
+          example: "#1E40AF"
+        secondaryColor:
+          type: string  
+          pattern: '^#[A-Fa-f0-9]{6}$'
+          example: "#3B82F6"
+        accentColor:
+          type: string
+          pattern: '^#[A-Fa-f0-9]{6}$'  
+          example: "#10B981"
+          
+    Error:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code:
+          type: string
+          example: "INVALID_AMOUNT"
+        message:
+          type: string
+          example: "Le montant doit être supérieur à 0"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2025-09-04T12:00:00Z"
+        details:
+          type: object
+          description: Détails additionnels pour debugging
+          
+  responses:
+    BadRequest:
+      description: Requête invalide - Validation échouée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalid-amount:
+              summary: Montant invalide
+              value:
+                code: INVALID_AMOUNT
+                message: "Le montant doit être entre 0.01 et 999,999.99 MAD"
+                timestamp: "2025-09-04T12:00:00Z"
+                
+    Unauthorized:
+      description: Token manquant ou invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missing-token:
+              summary: Token manquant
+              value:
+                code: AUTH_TOKEN_MISSING
+                message: "Token d'autorisation requis"
+                timestamp: "2025-09-04T12:00:00Z"
+                
+    InternalServerError:
+      description: Erreur interne du serveur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+security:
+  - bearerAuth: []
+
+
+
+

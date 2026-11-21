@@ -1,0 +1,104 @@
+{
+  "info": {
+    "_postman_id": "cmibills-phase1-notification-auth",
+    "name": "CMIBills · Phase 1 — Notification Auth",
+    "description": "Regression + verification collection for Phase 1 (Notification service auth). Use env 'CMIBills Hardening (.132)'. BEFORE the change every route below returned 200/anonymous; AFTER the change: anonymous send/settings routes → 401, auto-API twin + NotificationAck → 404 (de-exposed), Payment's internal /send/text with the service key → still works. Set {{internalApiKey}} to the real key before running folder 2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "notifUrl", "value": "http://192.168.88.132:44336" },
+    { "key": "gateway", "value": "http://192.168.88.132:44396" },
+    { "key": "internalApiKey", "value": "e592ad27cda5e7d34c570f435f8e2b9efeb01b65a51523142bf9150ecba9ed86" },
+    { "key": "userToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 · Anonymous probes (MUST be blocked)",
+      "description": "No Authorization header, no service key. Every request must be rejected. Before Phase 1 these were anonymous 200.",
+      "item": [
+        {
+          "name": "POST /send (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send" ] } }
+        },
+        {
+          "name": "POST /send/text (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/text", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "text" ] } }
+        },
+        {
+          "name": "POST /send/image (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/image", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "image" ] } }
+        },
+        {
+          "name": "POST /send/link (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/link", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "link" ] } }
+        },
+        {
+          "name": "POST /send/deferred (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/deferred", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "deferred" ] } }
+        },
+        {
+          "name": "POST /test (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/test", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "test" ] } }
+        },
+        {
+          "name": "POST /register-uri (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/register-uri", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "register-uri" ] } }
+        },
+        {
+          "name": "GET /settings (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anonymous blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{notifUrl}}/api/notifications/settings", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "settings" ] } }
+        },
+        {
+          "name": "POST auto-API twin /api/notification/notification/send-text-notification (anon) → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('auto-API twin de-exposed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notification/notification/send-text-notification", "host": [ "{{notifUrl}}" ], "path": [ "api", "notification", "notification", "send-text-notification" ] } }
+        },
+        {
+          "name": "GET NotificationAck/statistics (anon) → 404",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('NotificationAck de-exposed (404)', function () { pm.expect(pm.response.code).to.eql(404); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{notifUrl}}/api/NotificationAck/statistics", "host": [ "{{notifUrl}}" ], "path": [ "api", "NotificationAck", "statistics" ] } }
+        }
+      ]
+    },
+    {
+      "name": "2 · Internal caller keep-working (Payment path)",
+      "description": "Payment calls POST /send/text with the shared service key. Set {{internalApiKey}} to the real value first.",
+      "item": [
+        {
+          "name": "POST /send/text WITH service key → not 401/403 (auth passes)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('service key accepted (auth passed)', function () { pm.expect(pm.response.code).to.not.eql(401); pm.expect(pm.response.code).to.not.eql(403); });", "pm.test('reaches handler (200/204/400/422)', function () { pm.expect([200,204,400,422]).to.include(pm.response.code); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "X-Internal-Api-Key", "value": "{{internalApiKey}}" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/text", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "text" ] } }
+        },
+        {
+          "name": "POST /send/text WITH WRONG key → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('wrong key rejected (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "X-Internal-Api-Key", "value": "definitely-wrong-key" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{notifUrl}}/api/notifications/send/text", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "send", "text" ] } }
+        },
+        {
+          "name": "POST /send/text via GATEWAY WITH service key → not 401/403 (real Payment route)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('gateway path, key accepted', function () { pm.expect(pm.response.code).to.not.eql(401); pm.expect(pm.response.code).to.not.eql(403); });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "X-Internal-Api-Key", "value": "{{internalApiKey}}" } ], "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{gateway}}/api/notifications/send/text", "host": [ "{{gateway}}" ], "path": [ "api", "notifications", "send", "text" ] } }
+        }
+      ]
+    },
+    {
+      "name": "3 · Authenticated user (settings) [needs granted user]",
+      "description": "Requires {{userToken}} for a user whose role holds Notification.Settings. 200 if granted; 403 if role lacks the permission (grant it per the deployment note); 401 if token missing/expired.",
+      "item": [
+        {
+          "name": "GET /settings WITH Bearer → 200 (or 403 if perm not granted)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('authenticated, not anonymous-401', function () { pm.expect(pm.response.code).to.not.eql(401); });", "pm.test('200 (granted) or 403 (perm missing)', function () { pm.expect([200,403]).to.include(pm.response.code); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{userToken}}" } ], "url": { "raw": "{{notifUrl}}/api/notifications/settings", "host": [ "{{notifUrl}}" ], "path": [ "api", "notifications", "settings" ] } }
+        }
+      ]
+    }
+  ]
+}

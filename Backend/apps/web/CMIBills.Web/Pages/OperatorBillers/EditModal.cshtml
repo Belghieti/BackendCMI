@@ -1,0 +1,55 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.OperatorBillers
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.OperatorBillers;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/OperatorBillers/EditModal" autocomplete="off">
+    <abp-modal id="OperatorBillerEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    
+                    <abp-input asp-for="OperatorBiller.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+                    
+
+            <abp-input asp-for="OperatorBiller.OperatorId"    />
+
+
+            <abp-input asp-for="OperatorBiller.BillerId"    />
+
+
+            <abp-input asp-for="OperatorBiller.RelationshipType"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="OperatorBiller.StartDate"  />
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="OperatorBiller.EndDate"  />
+
+            <abp-input asp-for="OperatorBiller.IsActive"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

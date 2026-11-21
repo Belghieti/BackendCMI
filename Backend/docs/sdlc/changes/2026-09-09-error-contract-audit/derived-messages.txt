@@ -1,0 +1,96 @@
+Machine-derived messages: codes thrown POSITIONALLY that never carried a message at all.
+Literal by design. They need a human and a translator pass.
+Every one of these previously rendered to the client as:
+    "An internal error occurred during your request!"
+
+payment                AGGREGATOR_AUTH_TOKEN_MISSING                        Aggregator auth token missing.
+payment                AGGREGATOR_BAD_REQUEST                               Aggregator bad request.
+payment                AGGREGATOR_COMMUNICATION_ERROR                       Aggregator communication error.
+payment                AGGREGATOR_CONNECTION_ERROR                          Aggregator connection error.
+payment                AGGREGATOR_HEADER_ASSIGNMENT_FAILED                  Aggregator header assignment failed.
+payment                AGGREGATOR_INVALID_TERMINAL_ID                       Aggregator invalid terminal id.
+payment                AGGREGATOR_PDV_CODE_REQUIRED                         Aggregator point of service code required.
+payment                AGGREGATOR_REQUEST_TIMEOUT                           Aggregator request timeout.
+payment                AGGREGATOR_TOKEN_ACCESS_TOKEN_FAILED                 Aggregator token access token failed.
+payment                AGGREGATOR_TOKEN_CACHE_WRITE_FAILED                  Aggregator token cache write failed.
+payment                AGGREGATOR_TOKEN_NOT_FOUND                           Aggregator token not found.
+payment                AGGREGATOR_UNAUTHORIZED                              Aggregator unauthorized.
+payment                AGGREGATOR_UNEXPECTED_ERROR                          Aggregator unexpected error.
+payment                amount.incorrect                                     Amount.incorrect.
+payment                reconciliation.batch.not.found                       Reconciliation.batch.not.found.
+payment                CRYPTOGRAPHY_INVALID_AES_PRIVATE_KEY                 Cryptography invalid AES private key.
+payment                ERROR_404                                            Error 404.
+payment                ERROR_500                                            Error 500.
+payment                FATOURATI_CONNECTION_HTTP_ERROR                      Fatourati connection http error.
+payment                FATOURATI_CONNECTION_HTTP_REQUEST_EXCEPTION          Fatourati connection http request exception.
+payment                FATOURATI_CONNECTION_TIMEOUT                         Fatourati connection timeout.
+payment                FATOURATI_CONNECTION_UNEXPECTED_ERROR                Fatourati connection unexpected error.
+payment                FATOURATI_STATUS_AUTH_TOKEN_MISSING                  Fatourati status auth token missing.
+payment                FATOURATI_STATUS_COMMUNICATION_ERROR                 Fatourati status communication error.
+payment                FATOURATI_STATUS_CONNECTION_ERROR                    Fatourati status connection error.
+payment                FATOURATI_STATUS_FORBIDDEN                           Fatourati status forbidden.
+payment                FATOURATI_STATUS_HEADER_ASSIGNMENT_FAILED            Fatourati status header assignment failed.
+payment                FATOURATI_STATUS_INVALID_REF_TX_FATOURATI_LENGTH     Fatourati status invalid ref tx fatourati length.
+payment                FATOURATI_STATUS_REF_TX_FATOURATI_REQUIRED           Fatourati status ref tx fatourati required.
+payment                FATOURATI_STATUS_REF_TX_SYS_PMT_REQUIRED             Fatourati status ref tx sys pmt required.
+payment                FATOURATI_STATUS_REF_TX_SYS_PMT_TOO_LONG             Fatourati status ref tx sys pmt too long.
+payment                FATOURATI_STATUS_REQUEST_TIMEOUT                     Fatourati status request timeout.
+payment                FATOURATI_STATUS_TOKEN_RETRIEVAL_FAILED              Fatourati status token retrieval failed.
+payment                FATOURATI_STATUS_UNAUTHORIZED                        Fatourati status unauthorized.
+payment                FATOURATI_STATUS_UNEXPECTED_ERROR                    Fatourati status unexpected error.
+payment                FATOURATI_STATUS_VALIDATION_ERROR                    Fatourati status validation error.
+payment                reconciliation.items.limit.exceeded                  Reconciliation.items.limit.exceeded.
+payment                reconciliation.items.required                        Reconciliation.items.required.
+payment                PAYMENT_AUTH_REQUIREMENT_NOT_SATISFIED               Payment auth requirement not satisfied.
+payment                PAYMENT_CODE_AUTORISATION_REQUIRED                   Payment code autorisation required.
+payment                PAYMENT_CREATE_UNEXPECTED_ERROR                      Payment create unexpected error.
+payment                PAYMENT_DIRECTORY_REQUEST_REJECTED                   Payment directory request rejected.
+payment                PAYMENT_DIRECTORY_UNAVAILABLE                        Payment directory unavailable.
+payment                PAYMENT_DUPLICATE_EXTERNAL_REF                       Payment duplicate external ref.
+payment                PAYMENT_FATOURATI_ERROR                              Payment fatourati error.
+payment                PAYMENT_INVALID_MERCHANT                             Payment invalid merchant.
+payment                PAYMENT_INVALID_METHOD                               Payment invalid method.
+payment                PAYMENT_INVALID_STATE_FOR_CANCELLATION               Payment invalid state for cancellation.
+payment                PAYMENT_INVALID_STATE_FOR_DETAILS                    Payment invalid state for details.
+payment                PAYMENT_MISSING_EXTERNAL_REF                         Payment missing external ref.
+payment                PAYMENT_MISSING_TRANSACTION_REF                      Payment missing transaction ref.
+payment                PAYMENT_NOT_WAITING_FOR_TERMINAL_CANCELLATION        Payment not waiting for terminal cancellation.
+payment                PAYMENT_NO_DECLARATIVE_METHODS_ENABLED               Payment no declarative methods enabled.
+payment                PAYMENT_NO_FATOURATI_STATUS_RESPONSE                 Payment no fatourati status response.
+payment                PAYMENT_OPERATOR_CODE_MISMATCH                       Payment operator code mismatch.
+payment                PAYMENT_PDV_NOT_FOUND                                Payment point of service not found.
+payment                PAYMENT_PDV_OWNER_NOT_RESOLVED                       Payment point of service owner not resolved.
+payment                PAYMENT_RETRIEVE_QR_UNEXPECTED_ERROR                 Payment retrieve QR code unexpected error.
+payment                PAYMENT_UNKNOWN_CANCELLATION_TYPE                    Payment unknown cancellation type.
+payment                PAYMENT_UNSUPPORTED_PAYMENT_METHOD                   Payment unsupported payment method.
+payment                PAYMENT_USER_NOT_AUTHORIZED                          Payment user not authorized.
+payment                REFUND_AMOUNT_INCORRECT                              Refund amount incorrect.
+payment                REFUND_TOKEN_NOT_FOUND                               Refund token not found.
+payment                REFUND_TRANSACTION_ALREADY_REFUNDED                  Refund transaction already refunded.
+payment                REFUND_TRANSACTION_NOT_FOUND                         Refund transaction not found.
+payment                statut.tx.invalid                                    Statut.tx.invalid.
+payment                TIMEOUT_CONFIG_CODE_ALREADY_EXISTS                   Timeout config code already exists.
+payment                token.not.found                                      Token.not.found.
+payment                tx.already.refunded                                  Tx.already.refunded.
+payment                tx.not.found                                         Tx.not.found.
+payment                VALIDATION_ARTICLE_PRICE_MUST_BE_GREATER_THAN_ZERO   Validation article price must be greater than zero.
+payment                VALIDATION_INVALID_AMOUNT_VALUE                      Validation invalid amount value.
+payment                VALIDATION_TOTAL_AMOUNT_MISMATCH                     Validation total amount mismatch.
+merchantconfiguration  MerchantConfiguration:UserAccess:TreeNotResolved     User access tree not resolved.
+merchantconfiguration  MerchantConfiguration:Actor:AccessDenied             Actor access denied.
+merchantconfiguration  MerchantConfiguration:Actor:NotFound                 Actor not found.
+merchantconfiguration  MerchantConfiguration:ActorType:NotFound             Actor type not found.
+merchantconfiguration  MerchantConfiguration:Bill:NotFound                  Bill not found.
+merchantconfiguration  MerchantConfiguration:Biller:NotFound                Biller not found.
+merchantconfiguration  MerchantConfiguration:FatouratiSystemKey:NotFound    Fatourati system key not found.
+merchantconfiguration  MerchantConfiguration:Form:NotFound                  Form not found.
+merchantconfiguration  MerchantConfiguration:InternalFailure                Merchant configuration internal failure.
+merchantconfiguration  MerchantConfiguration:Request:MalformedIdentifier    Request malformed identifier.
+merchantconfiguration  MerchantConfiguration:Request:MissingRequiredField   Request missing required field.
+merchantconfiguration  MerchantConfiguration:Terminal:OperatorCodeMismatch  Terminal operator code mismatch.
+merchantconfiguration  MerchantConfiguration:Operator:NotFound              Operator not found.
+merchantconfiguration  MerchantConfiguration:Pdv:NotFound                   Point of service not found.
+merchantconfiguration  MerchantConfiguration:Terminal:PdvOwnerNotResolved   Terminal point of service owner not resolved.
+merchantconfiguration  MerchantConfiguration:Terminal:NotFound              Terminal not found.
+merchantconfiguration  MerchantConfiguration:TerminalType:NotFound          Terminal type not found.
+posauthentication      POSAuth:Terminal:                                    Pos auth terminal.

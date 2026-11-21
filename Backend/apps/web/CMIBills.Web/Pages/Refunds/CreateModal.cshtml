@@ -1,0 +1,84 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Payment.Web.Pages.Refunds
+@using CMIBills.Payment.Refunds;
+@using System.Globalization
+@inject IHtmlLocalizer<PaymentResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/Refunds/CreateModal" autocomplete="off">
+    <abp-modal id="RefundCreateModal">
+        <abp-modal-header title="@L["NewRefund"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+                
+                    
+                    
+
+            <abp-input asp-for="Refund.RefundReference"    />
+
+
+            <abp-input asp-for="Refund.FatouratiTransactionRef"    />
+
+
+            <abp-input asp-for="Refund.PaymentRef"    />
+
+
+            <abp-input asp-for="Refund.PaymentSystemTransactionRef"    />
+
+
+            <abp-input asp-for="Refund.OrderId"    />
+
+
+            <abp-input asp-for="Refund.ChannelCode"    />
+
+
+            <abp-input asp-for="Refund.OperatorCode"    />
+
+
+            <abp-input asp-for="Refund.SourceId"    />
+
+
+            <abp-input asp-for="Refund.TokenRef"    />
+
+
+            <abp-input asp-for="Refund.RefundedAmount"   data-val="false" />
+
+
+            <abp-input asp-for="Refund.Currency"    />
+
+
+            <abp-select asp-for="Refund.Status"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Refund.TransactionDate" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+
+            <abp-input asp-for="Refund.IsIntegrityVerified"    />
+
+
+            <abp-input asp-for="Refund.RefundSplit"    />
+
+
+            <abp-input asp-for="Refund.Metadata"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

@@ -1,0 +1,134 @@
+syntax = "proto3";
+option csharp_namespace = "CMIBills.POSAuthentication";
+package posauthenticationgrpc;
+
+import "google/protobuf/timestamp.proto";
+
+service POSAuthenticationPublic {
+  rpc GetTerminalByCode(GetTerminalByCodeRequest) returns (GetTerminalByCodeResponse);
+  rpc ValidateSession(ValidateSessionRequest) returns (ValidateSessionResponse);
+  rpc GetTerminalById(GetTerminalByIdRequest) returns (GetTerminalByCodeResponse);
+  rpc UpdateTerminal(UpdateTerminalRequest) returns (GetTerminalByCodeResponse);
+  rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (RevokeAllSessionsResponse);
+  rpc GetTerminalsByPdvId(GetTerminalsByPdvIdRequest) returns (GetTerminalsListResponse);
+}
+
+message GetTerminalByCodeRequest {
+  // The CMI terminal code (ExternalTerminalId). A code may be held by SEVERAL live rows - one per
+  // device on the same merchant - so on its own it no longer identifies a terminal. The previous
+  // comment here read "terminal serial number", which it never was.
+  string code = 1;
+
+  // The device's serial number: the ANDROID_ID on SoftPOS, the hardware serial on a physical TPE.
+  // Purely additive: 2 is a new number, nothing is reused or renumbered, so a client built against
+  // the previous copy ignores it and keeps working.
+  //
+  // Send it whenever the caller is acting FOR a device - (code, serial) resolves exactly one row.
+  // Leave it empty only when the lookup genuinely cannot be device-specific. The server then
+  // returns the single match if there is one, and otherwise refuses with FAILED_PRECONDITION and
+  // POSAuth:Terminal:AmbiguousCode. It never picks a row arbitrarily.
+  string serial_number = 2;
+}
+
+message GetTerminalByIdRequest {
+  string id = 1; // terminal id
+}
+
+message GetTerminalByCodeResponse {
+  string id = 1;
+  string actor_id = 2;
+  string pdv_id = 3;
+  string terminal_brand_id = 4;
+  string terminal_model_id = 5;
+  string terminal_os_id = 6;
+  string terminal_type_id = 7;
+  string terminal_capacity_id = 8;
+  string terminal_status_id = 9;
+  string serial_number = 10;
+  string mac_address = 11;
+  string ip_address = 12;
+  google.protobuf.Timestamp installation_date = 13;
+  google.protobuf.Timestamp last_activity = 14;
+  int32 battery_level = 15;
+  int32 signal_strength = 16;
+  double temperature = 17;
+  int64 uptime = 18;
+  google.protobuf.Timestamp last_reboot_time = 19;
+  string configuration_hash = 20;
+  string imprint = 21;
+  string public_key = 22;
+  string parent_actor_id = 23;
+  string external_terminal_id = 24;
+  string bill_group_id = 25;
+
+  // MULTI-MERCHANT (S2.4). The host this terminal is hosted on, or "" when it has none -
+  // which is every terminal today. Purely additive: 26 is a new number, nothing is reused or
+  // renumbered, so a client built against the previous copy ignores it and keeps working.
+  string parent_terminal_id = 26;
+}
+
+message ValidateSessionRequest {
+  string terminal_id = 1;
+  string session_token = 2;
+}
+
+message ValidateSessionResponse {
+  bool success = 1;
+  string session_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  repeated string permissions = 4;
+  string error_code = 5;
+  string error_message = 6;
+  string trust_level = 7;
+  google.protobuf.Timestamp authenticated_at = 8;
+  string session_id = 9;
+  map<string, string> session_data = 10;
+  string next_action = 11;
+}
+
+message UpdateTerminalRequest {
+  string id = 1;
+  string actor_id = 2;
+  string pdv_id = 3;
+  string terminal_brand_id = 4;
+  string terminal_model_id = 5;
+  string terminal_os_id = 6;
+  string terminal_type_id = 7;
+  string terminal_capacity_id = 8;
+  string terminal_status_id = 9;
+  string serial_number = 10;
+  string mac_address = 11;
+  string ip_address = 12;
+  google.protobuf.Timestamp installation_date = 13;
+  google.protobuf.Timestamp last_activity = 14;
+  int32 battery_level = 15;
+  int32 signal_strength = 16;
+  double temperature = 17;
+  int64 uptime = 18;
+  google.protobuf.Timestamp last_reboot_time = 19;
+  string configuration_hash = 20;
+  string imprint = 21;
+  string public_key = 22;
+  string parent_actor_id = 23;
+  string external_terminal_id = 24;
+  string bill_group_id = 25;
+}
+
+message RevokeAllSessionsRequest {
+  string terminal_id = 1;
+}
+
+message RevokeAllSessionsResponse {
+  bool success = 1;
+  int32 revoked_count = 2;
+  string error_code = 3;
+  string error_message = 4;
+}
+
+message GetTerminalsByPdvIdRequest {
+  string pdv_id = 1;
+}
+
+message GetTerminalsListResponse {
+  repeated GetTerminalByCodeResponse terminals = 1;
+}

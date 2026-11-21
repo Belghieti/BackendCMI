@@ -1,0 +1,39 @@
+{
+  "packages": {
+    "CMIBills.SaasService": {
+      "path": "CMIBills.SaasService/CMIBills.SaasService.abppkg"
+    },
+    "CMIBills.SaasService.Contracts": {
+      "path": "CMIBills.SaasService.Contracts/CMIBills.SaasService.Contracts.abppkg"
+    },
+    "CMIBills.SaasService.Tests": {
+      "path": "CMIBills.SaasService.Tests/CMIBills.SaasService.Tests.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Saas": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "CMIBills POSAuth - Terminal Public-Key Binding (anti-takeover)",
+    "_postman_id": "b3f1c0de-tpe-key-bind-0001",
+    "description": "Regression + security suite for the terminal public-key binding fix (anonymous device-takeover via public-key overwrite).\n\nThe anonymous POST /api/posauthentication/terminals/verify-reference used to overwrite terminal.PublicKey UNCONDITIONALLY after the (forgeable) hardware-imprint check. The fix binds the key on FIRST enrolment only: first enrolment sets it; the same key is an idempotent no-op success; a DIFFERENT key on an already-enrolled terminal is REJECTED (409 TERMINAL_ALREADY_ENROLLED) and never written. Legitimate hardware replacement goes through the authenticated admin re-key path.\n\nRun the requests IN ORDER against a FRESH, un-enrolled terminal. Fill the collection variables first. The imprint is computed by the collection pre-request script exactly as CryptographyService does: Base64(SHA256(\"version|serial|mac|salt\")). Supply the real imprintVersion + imprintSalt from the service config.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://192.168.88.132:44396", "type": "string" },
+    { "key": "terminalCode", "value": "", "type": "string", "description": "ExternalTerminalId of a FRESH un-enrolled hardware terminal" },
+    { "key": "pdvCode", "value": "", "type": "string", "description": "Code of the PDV the terminal is attached to" },
+    { "key": "serial", "value": "", "type": "string", "description": "terminal SerialNumber (used to compute the imprint)" },
+    { "key": "mac", "value": "", "type": "string", "description": "terminal MacAddress (may be empty)" },
+    { "key": "imprintVersion", "value": "", "type": "string", "description": "PosImprint:Version from service config" },
+    { "key": "imprintSalt", "value": "", "type": "string", "description": "PosImprint:Salt from service config" },
+    { "key": "pubKeyA", "value": "-----BEGIN PUBLIC KEY-----\\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAK-LEGIT-DEVICE-KEY-A...\\n-----END PUBLIC KEY-----", "type": "string", "description": "the terminal's genuine RSA public key (first enrolment)" },
+    { "key": "pubKeyForeign", "value": "-----BEGIN PUBLIC KEY-----\\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAK-ATTACKER-KEY-B...\\n-----END PUBLIC KEY-----", "type": "string", "description": "an attacker-controlled key that must be REJECTED once the terminal is enrolled" },
+    { "key": "pubKeyReplacement", "value": "-----BEGIN PUBLIC KEY-----\\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAK-REPLACEMENT-KEY-C...\\n-----END PUBLIC KEY-----", "type": "string", "description": "a new key set by the authenticated admin re-key path (legit HW replacement)" },
+    { "key": "adminToken", "value": "", "type": "string", "description": "Bearer JWT of a backoffice user holding POSAuthentication.Terminals.Edit" },
+    { "key": "terminalId", "value": "", "type": "string", "description": "GUID Id of the terminal (for the admin re-key request)" },
+    { "key": "imprint", "value": "", "type": "string", "description": "(computed by the collection pre-request script — do not set by hand)" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Compute the hardware imprint exactly as CryptographyService.GenerateHardwareImprint:",
+          "//   Base64( SHA256( UTF8( version|serial|mac|salt ) ) )",
+          "var version = pm.collectionVariables.get('imprintVersion') || '';",
+          "var serial  = (pm.collectionVariables.get('serial') || '').trim();",
+          "var mac     = (pm.collectionVariables.get('mac') || '').trim();",
+          "var salt    = (pm.collectionVariables.get('imprintSalt') || '').trim();",
+          "var composite = [version, serial, mac, salt].join('|');",
+          "var hash = CryptoJS.SHA256(composite);",
+          "var b64  = CryptoJS.enc.Base64.stringify(hash);",
+          "pm.collectionVariables.set('imprint', b64);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. First enrolment - binds the public key (200)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/api/posauthentication/terminals/verify-reference", "host": [ "{{baseUrl}}" ], "path": [ "api", "posauthentication", "terminals", "verify-reference" ] },
+        "body": { "mode": "raw", "raw": "{\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"imprint\": \"{{imprint}}\",\n  \"publicKey\": \"{{pubKeyA}}\"\n}" }
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('first enrolment succeeds (200)', function () { pm.response.to.have.status(200); });",
+        "var body = pm.response.json();",
+        "pm.test('returns the terminal with the bound key', function () { pm.expect(body.publicKey || (body.terminal && body.terminal.publicKey)).to.eql(pm.collectionVariables.get('pubKeyA')); });"
+      ] } } ]
+    },
+    {
+      "name": "2. Same-key re-enrolment - idempotent no-op (200)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/api/posauthentication/terminals/verify-reference", "host": [ "{{baseUrl}}" ], "path": [ "api", "posauthentication", "terminals", "verify-reference" ] },
+        "body": { "mode": "raw", "raw": "{\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"imprint\": \"{{imprint}}\",\n  \"publicKey\": \"{{pubKeyA}}\"\n}" }
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('same-key re-enrolment still succeeds (200) - zero regression', function () { pm.response.to.have.status(200); });",
+        "var body = pm.response.json();",
+        "pm.test('key is unchanged', function () { pm.expect(body.publicKey || (body.terminal && body.terminal.publicKey)).to.eql(pm.collectionVariables.get('pubKeyA')); });"
+      ] } } ]
+    },
+    {
+      "name": "3. Foreign-key overwrite attempt - REJECTED (409)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/api/posauthentication/terminals/verify-reference", "host": [ "{{baseUrl}}" ], "path": [ "api", "posauthentication", "terminals", "verify-reference" ] },
+        "body": { "mode": "raw", "raw": "{\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"pdvCode\": \"{{pdvCode}}\",\n  \"imprint\": \"{{imprint}}\",\n  \"publicKey\": \"{{pubKeyForeign}}\"\n}" }
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('foreign key on an enrolled terminal is rejected (409)', function () { pm.response.to.have.status(409); });",
+        "pm.test('error code is TERMINAL_ALREADY_ENROLLED', function () { var b = pm.response.json(); pm.expect(b.error || b.code).to.eql('TERMINAL_ALREADY_ENROLLED'); });",
+        "// Note: a VALID imprint + a FOREIGN key is exactly the takeover attempt. Pre-fix this returned 200 and overwrote the key."
+      ] } } ]
+    },
+    {
+      "name": "4. Admin re-key - authenticated HW replacement (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/posauthentication/terminals/{{terminalId}}/rekey", "host": [ "{{baseUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{terminalId}}", "rekey" ] },
+        "body": { "mode": "raw", "raw": "{\n  \"publicKey\": \"{{pubKeyReplacement}}\"\n}" }
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('admin re-key succeeds (200)', function () { pm.response.to.have.status(200); });",
+        "var body = pm.response.json();",
+        "pm.test('key is replaced with the new one', function () { pm.expect(body.publicKey || (body.terminal && body.terminal.publicKey)).to.eql(pm.collectionVariables.get('pubKeyReplacement')); });",
+        "// Internal must-keep-working case: WITHOUT the Bearer token this endpoint must return 401/403 (not anonymous)."
+      ] } } ]
+    },
+    {
+      "name": "4b. Admin re-key WITHOUT token - must be denied (401/403)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/api/posauthentication/terminals/{{terminalId}}/rekey", "host": [ "{{baseUrl}}" ], "path": [ "api", "posauthentication", "terminals", "{{terminalId}}", "rekey" ] },
+        "body": { "mode": "raw", "raw": "{\n  \"publicKey\": \"{{pubKeyForeign}}\"\n}" }
+      },
+      "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('anonymous re-key is denied (401 or 403)', function () { pm.expect(pm.response.code).to.be.oneOf([401, 403]); });"
+      ] } } ]
+    }
+  ]
+}

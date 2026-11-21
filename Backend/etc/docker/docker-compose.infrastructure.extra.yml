@@ -1,0 +1,156 @@
+version: "3.7"
+
+volumes:
+  cmibills_elasticdata:
+  cmibills_rabbitmq:
+  cmibills_grafana_storage:
+  cmibills_prometheus_storage:
+  cmibills_prometheus_config:
+  cmibills_nexus_data:
+  cmibills_jenkins_home:
+  cmibills_sonarqube_data:
+  cmibills_sonarqube_extensions:
+  cmibills_sonarqube_logs:
+  cmibills_postgresql_data:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3.12.7-management-alpine
+    restart: always
+    volumes:
+      - cmibills_rabbitmq:/var/lib/rabbitmq
+    networks:
+      - cmibills
+    ports:
+      - "15672:15672"
+      - "5672:5672"
+
+  redis:
+    container_name: redis
+    image: redis:7.2.2-alpine
+    networks:
+      - cmibills
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    container_name: elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.4
+    volumes:
+      - cmibills_elasticdata:/usr/share/elasticsearch/data
+    networks:
+      - cmibills
+    environment:
+      - xpack.watcher.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+    ports:
+      - "9200:9200"
+
+  kibana:
+    container_name: kibana
+    image: docker.elastic.co/kibana/kibana:8.10.4
+    depends_on:
+      - elasticsearch
+    networks:
+      - cmibills
+    environment:
+      - ELASTICSEARCH_URL=http://host.docker.internal:9200
+    ports:
+      - "5601:5601"
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:10.2.0
+    volumes:
+      - cmibills_grafana_storage:/var/lib/grafana
+    networks:
+      - cmibills
+    ports:
+      - "3001:3000"
+
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v2.47.2
+    volumes:
+      - cmibills_prometheus_storage:/prometheus
+      - cmibills_prometheus_config:/etc/prometheus
+    networks:
+      - cmibills
+    ports:
+      - "9090:9090"
+
+  nexus:
+    container_name: nexus
+    image: sonatype/nexus3:3.68.1
+    restart: unless-stopped
+    volumes:
+      - cmibills_nexus_data:/nexus-data
+    networks:
+      - cmibills
+    environment:
+      - INSTALL4J_ADD_VM_PARAMS=-Xms512m -Xmx1g -XX:MaxDirectMemorySize=512m
+    ports:
+      - "8081:8081"
+      - "5001:5000"
+
+  jenkins:
+    container_name: jenkins
+    build:
+      context: .
+      dockerfile: jenkins.Dockerfile
+    restart: unless-stopped
+    privileged: true
+    user: root
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - cmibills_jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/bin/docker:/usr/bin/docker
+      - /usr/local/bin/docker-compose:/usr/local/bin/docker-compose
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP=
+      - JENKINS_OPTS=--prefix=/jenkins
+    networks:
+      - cmibills
+
+  sonarqube:
+    container_name: sonarqube
+    image: sonarqube:community
+    depends_on:
+      - sonarqube-db
+    environment:
+      - SONAR_JDBC_URL=jdbc:postgresql://sonarqube-db:5432/sonar
+      - SONAR_JDBC_USERNAME=sonar
+      - SONAR_JDBC_PASSWORD=***REMOVED***
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+    ports:
+      - "9001:9000"
+    volumes:
+      - cmibills_sonarqube_data:/opt/sonarqube/data
+      - cmibills_sonarqube_extensions:/opt/sonarqube/extensions
+      - cmibills_sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - cmibills
+
+  sonarqube-db:
+    container_name: sonarqube-db
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      - POSTGRES_USER=sonar
+      - POSTGRES_PASSWORD=***REMOVED***
+      - POSTGRES_DB=sonar
+    volumes:
+      - cmibills_postgresql_data:/var/lib/postgresql/data
+    networks:
+      - cmibills

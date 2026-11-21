@@ -1,0 +1,71 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Web.Pages.MenuLines
+@using CMIBills.MerchantConfiguration.MenuLines;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/MenuLines/CreateModal" autocomplete="off">
+    <abp-modal id="MenuLineCreateModal">
+        <abp-modal-header title="@L["NewMenuLine"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+                
+                    
+                    
+
+            <abp-input asp-for="MenuLine.Name"    />
+
+
+            <abp-input asp-for="MenuLine.Code"    />
+
+
+            <abp-input asp-for="MenuLine.DisplayName"    />
+
+
+            <abp-input asp-for="MenuLine.Icon"    />
+
+
+            <abp-input asp-for="MenuLine.Order"    />
+
+
+            <abp-input asp-for="MenuLine.Route"    />
+
+
+            <abp-input asp-for="MenuLine.PermissionName"    />
+
+
+            <abp-input asp-for="MenuLine.IsActive"    />
+
+
+            <abp-input asp-for="MenuLine.IsGroup"    />
+
+
+            <abp-input asp-for="MenuLine.ParentId"    />
+
+
+            <abp-input asp-for="MenuLine.PaymentModeCode" info="@L["PaymentModeCode:Help"].Value" />
+
+
+
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

@@ -1,0 +1,197 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.MerchantConfiguration.Permissions
+@using CMIBills.MerchantConfiguration.Web.Pages.PointsOfServices
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["PointsOfServices"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.PointsOfServices;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/PointsOfServices/index.js" />
+    <abp-script src="/Pages/PointsOfServices/importModal.js" />
+    <script>
+        window.actorDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActorDictionary));
+        window.pdvTypeDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PdvTypeDictionary));
+    </script>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+    @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.PointsOfServices.Create))
+    {
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa fa-plus me-1"></i>@L["NewPointsOfService"].Value
+            </button>
+            <ul class="dropdown-menu">
+                <li>
+                    <a class="dropdown-item" href="#" id="NewPointsOfServiceButton">
+                        <i class="fa fa-plus me-2"></i>@L["AddPdvs"].Value
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="#" id="ImportPointsOfServiceButton">
+                        <i class="fa fa-file-excel me-2"></i>@L["Import"].Value
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <abp-button id="ExportPointsOfServiceButton" text="@L["ExportToExcel"].Value" icon="file-excel" size="Small" button-type="Success" class="ms-2" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-select asp-for="PdvTypeIdFilter" asp-items="Model.PdvTypeSelectList" label="@L["PdvType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="OperatingHoursFilter" label="@L["OperatingHours"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TimezoneFilter" label="@L["Timezone"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxDailyLimitFilterMin" label="@L["MinMaxDailyLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxDailyLimitFilterMax" label="@L["MaxMaxDailyLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxMonthlyLimitFilterMin" label="@L["MinMaxMonthlyLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxMonthlyLimitFilterMax" label="@L["MaxMaxMonthlyLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CurrentDailyVolumeFilterMin" label="@L["MinCurrentDailyVolume"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CurrentDailyVolumeFilterMax" label="@L["MaxCurrentDailyVolume"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CurrentMonthlyVolumeFilterMin" label="@L["MinCurrentMonthlyVolume"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CurrentMonthlyVolumeFilterMax" label="@L["MaxCurrentMonthlyVolume"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="LatitudeFilterMin" label="@L["MinLatitude"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="LatitudeFilterMax" label="@L["MaxLatitude"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="LongitudeFilterMin" label="@L["MinLongitude"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="LongitudeFilterMax" label="@L["MaxLongitude"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="GeofenceRadiusFilterMin" label="@L["MinGeofenceRadius"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="GeofenceRadiusFilterMax" label="@L["MaxGeofenceRadius"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaintenanceScheduleFilter" label="@L["MaintenanceSchedule"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastMaintenanceDateFilterMin" label="@L["MinLastMaintenanceDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastMaintenanceDateFilterMax" label="@L["MaxLastMaintenanceDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="NextMaintenanceDateFilterMin" label="@L["MinNextMaintenanceDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="NextMaintenanceDateFilterMax" label="@L["MaxNextMaintenanceDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-select asp-for="ParentCompanyIdFilter" asp-items="Model.ParentSelectList" label="@L["Parent"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="PointsOfServicesTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["PdvType"]</th>
+                    <th>@L["ParentActor"]</th>
+					<th>@L["OperatingHours"]</th>
+					<th>@L["Timezone"]</th>
+					<th>@L["MaxDailyLimit"]</th>
+					<th>@L["MaxMonthlyLimit"]</th>
+					<th>@L["CurrentDailyVolume"]</th>
+					<th>@L["CurrentMonthlyVolume"]</th>
+					<th>@L["Latitude"]</th>
+					<th>@L["Longitude"]</th>
+					<th>@L["GeofenceRadius"]</th>
+					<th>@L["MaintenanceSchedule"]</th>
+					<th>@L["LastMaintenanceDate"]</th>
+					<th>@L["NextMaintenanceDate"]</th>
+					
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

@@ -1,0 +1,66 @@
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Permissions
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model Guid
+
+<div class="rounded p-3 pb-0 pt-1">
+    <ul class="nav nav-tabs" role="tablist">
+        @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.FormLines.Default))
+    {
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active" id="FormLines-tab-@Model" data-bs-toggle="tab" data-bs-target="#FormLine-@Model" type="button" role="tab" aria-controls="FormLine" aria-selected="true">@L["FormLines"]</a>
+        </li>
+    }
+    </ul>
+    
+    <div class="tab-content pt-0">
+        @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.FormLines.Default))
+    {
+        <div class="tab-pane fade show active" id="FormLine-@Model" role="tabpanel" aria-labelledby="FormLine-tab-@Model">
+            @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.FormLines.Create))
+            {
+                <div class="d-flex justify-content-end mb-3">
+                    <button data-form-id="@Model" class="btn btn-primary btn-sm NewFormLineButton" type="button" data-busy-text="@L["Processing"]">
+                        <i class="fa fa-plus"></i> <span>@L["NewFormLine"]</span>
+                    </button>
+                </div>
+            }
+        
+            <table class="table table-striped dataTable no-footer" striped-rows="true" id="FormLinesTable-@Model">
+                <thead>
+                <tr>
+                    <th>@L["Actions"]</th>
+                    					<th>@L["Label"]</th>
+					<th>@L["Name"]</th>
+					<th>@L["FieldType"]</th>
+					<th>@L["IsRequired"]</th>
+					<th>@L["Placeholder"]</th>
+					<th>@L["Order"]</th>
+					<th>@L["DefaultValue"]</th>
+					<th>@L["HelpText"]</th>
+					<th>@L["IsVisible"]</th>
+					<th>@L["IsActive"]</th>
+					<th>@L["Icon"]</th>
+					<th>@L["IsReadOnly"]</th>
+					<th>@L["MaxLength"]</th>
+					<th>@L["MinLength"]</th>
+					<th>@L["MaxValue"]</th>
+					<th>@L["MinValue"]</th>
+					<th>@L["Step"]</th>
+					<th>@L["Regex"]</th>
+					<th>@L["OptionsJson"]</th>
+					<th>@L["OptionsUrl"]</th>
+					<th>@L["StorageType"]</th>
+					<th>@L["SystemKey"]</th>
+					<th>@L["IsInfoToShow"]</th>
+
+                </tr>
+                </thead>
+            </table>
+        </div>
+    }
+    </div>
+</div>

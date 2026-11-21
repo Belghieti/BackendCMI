@@ -1,0 +1,15 @@
+{
+  "config": {
+    "context": "docker-desktop",
+    "namespace": "cmibills-local"
+  },
+  "metadata": {
+    "dotnetEnvironment": "Staging"
+  },
+  "services": {
+    "cmibills-local-identity": {
+    },
+    "cmibills-local-web": {
+    }
+  }
+}

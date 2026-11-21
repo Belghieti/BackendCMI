@@ -1,0 +1,43 @@
+{
+  "packages": {
+    "CMIBills.FileManagementService": {
+      "path": "CMIBills.FileManagementService/CMIBills.FileManagementService.abppkg"
+    },
+    "CMIBills.FileManagementService.Contracts": {
+      "path": "CMIBills.FileManagementService.Contracts/CMIBills.FileManagementService.Contracts.abppkg"
+    },
+    "CMIBills.FileManagementService.Tests": {
+      "path": "CMIBills.FileManagementService.Tests/CMIBills.FileManagementService.Tests.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.FileManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Saas": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

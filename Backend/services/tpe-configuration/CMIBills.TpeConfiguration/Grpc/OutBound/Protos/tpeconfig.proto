@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package tpeconfig;
+
+service TpeConfigService {
+  rpc GetConfiguration (GetConfigurationRequest) returns (GetConfigurationResponse);
+  rpc UpdateConfiguration (UpdateConfigurationRequest) returns (UpdateConfigurationResponse);
+}
+
+message GetConfigurationRequest {
+  string tenant_id = 1;
+}
+
+message GetConfigurationResponse {
+  bool success = 1;
+  string message = 2;
+  string configuration = 3;
+}
+
+message UpdateConfigurationRequest {
+  string tenant_id = 1;
+  string configuration = 2;
+}
+
+message UpdateConfigurationResponse {
+  bool success = 1;
+  string message = 2;
+}

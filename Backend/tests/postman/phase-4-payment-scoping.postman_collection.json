@@ -1,0 +1,109 @@
+{
+  "info": {
+    "_postman_id": "cmibills-phase4-payment-scoping",
+    "name": "CMIBills · Phase 4 — Payment Actor-Scoping",
+    "description": "Self-contained. Run top-to-bottom (or 'Run collection'): folder 0 logs in for both roles and stores the tokens; folders 1-3 assert scoping. All variables (URLs, seeded test creds 1q2w3E*, real .132 actor ids) are embedded. NOTE: the operator folder (3) only passes once the scoped user tpe_pdv_test holds Payment.ActorPaymentModes/Methods (see repo deploy note).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "paymentUrl", "value": "http://192.168.88.132:44380" },
+    { "key": "tokenUrl", "value": "http://192.168.88.132:44306/connect/token" },
+    { "key": "clientId", "value": "CMIBills_App" },
+    { "key": "clientSecret", "value": "1q2w3E*" },
+    { "key": "scope", "value": "roles profile Payment MerchantConfiguration" },
+    { "key": "adminUser", "value": "admin" },
+    { "key": "adminPass", "value": "1q2w3E*" },
+    { "key": "operatorUser", "value": "tpe_pdv_test" },
+    { "key": "operatorPass", "value": "1q2w3E*" },
+    { "key": "adminToken", "value": "" },
+    { "key": "operatorToken", "value": "" },
+    { "key": "ownActorId", "value": "3a1cd181-754b-1f13-f6fc-906e762d248b" },
+    { "key": "ownModeId", "value": "3a1ea0b6-1419-89e5-9d16-0cabddcbab9d" },
+    { "key": "ownMethodId", "value": "3a1cd186-d685-7222-f3e8-0763425f3094" },
+    { "key": "foreignActorId", "value": "3a1e012d-1479-5386-704b-dd9a5f067fb9" },
+    { "key": "foreignModeId", "value": "3a1ea0df-d4ae-2df9-bbb4-841bc3211500" },
+    { "key": "foreignMethodId", "value": "3a1e013d-e907-a8a4-dcaf-7d6b756f50dd" }
+  ],
+  "item": [
+    {
+      "name": "0 · Auth — fetch tokens (run first)",
+      "item": [
+        {
+          "name": "Get admin token → {{adminToken}}",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin token issued (200)', function () { pm.expect(pm.response.code).to.eql(200); });", "var j = pm.response.json(); pm.collectionVariables.set('adminToken', j.access_token);", "pm.test('access_token present', function () { pm.expect(j.access_token).to.be.a('string').and.not.empty; });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ], "body": { "mode": "urlencoded", "urlencoded": [ { "key": "grant_type", "value": "password", "type": "text" }, { "key": "username", "value": "{{adminUser}}", "type": "text" }, { "key": "password", "value": "{{adminPass}}", "type": "text" }, { "key": "client_id", "value": "{{clientId}}", "type": "text" }, { "key": "client_secret", "value": "{{clientSecret}}", "type": "text" }, { "key": "scope", "value": "{{scope}}", "type": "text" } ] }, "url": { "raw": "{{tokenUrl}}", "host": [ "{{tokenUrl}}" ] } }
+        },
+        {
+          "name": "Get operator token → {{operatorToken}}",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('operator token issued (200)', function () { pm.expect(pm.response.code).to.eql(200); });", "var j = pm.response.json(); pm.collectionVariables.set('operatorToken', j.access_token);", "pm.test('access_token present', function () { pm.expect(j.access_token).to.be.a('string').and.not.empty; });" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ], "body": { "mode": "urlencoded", "urlencoded": [ { "key": "grant_type", "value": "password", "type": "text" }, { "key": "username", "value": "{{operatorUser}}", "type": "text" }, { "key": "password", "value": "{{operatorPass}}", "type": "text" }, { "key": "client_id", "value": "{{clientId}}", "type": "text" }, { "key": "client_secret", "value": "{{clientSecret}}", "type": "text" }, { "key": "scope", "value": "{{scope}}", "type": "text" } ] }, "url": { "raw": "{{tokenUrl}}", "host": [ "{{tokenUrl}}" ] } }
+        }
+      ]
+    },
+    {
+      "name": "1 · Anonymous — must be 401",
+      "item": [
+        {
+          "name": "GET actor-payment-modes (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes" ] } }
+        },
+        {
+          "name": "GET actor-payment-methods (anon) → 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('anon blocked (401)', function () { pm.expect(pm.response.code).to.eql(401); });" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-methods", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-methods" ] } }
+        }
+      ]
+    },
+    {
+      "name": "2 · Super-admin (Unrestricted) — sees ALL",
+      "item": [
+        {
+          "name": "GET actor-payment-modes (admin) → 200, capture total",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin sees list (200)', function () { pm.expect(pm.response.code).to.eql(200); });", "var j = pm.response.json(); pm.collectionVariables.set('adminModesTotal', j.totalCount);", "pm.test('admin total is a number', function () { pm.expect(j.totalCount).to.be.a('number'); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{adminToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes?MaxResultCount=1000", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes" ], "query": [ { "key": "MaxResultCount", "value": "1000" } ] } }
+        },
+        {
+          "name": "GET actor-payment-methods (admin) → 200, capture total",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin sees list (200)', function () { pm.expect(pm.response.code).to.eql(200); });", "var j = pm.response.json(); pm.collectionVariables.set('adminMethodsTotal', j.totalCount);" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{adminToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-methods?MaxResultCount=1000", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-methods" ], "query": [ { "key": "MaxResultCount", "value": "1000" } ] } }
+        },
+        {
+          "name": "GET foreign mode by id (admin) → 200 (sees all)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('admin reads foreign row (200)', function () { pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{adminToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes/{{foreignModeId}}", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes", "{{foreignModeId}}" ] } }
+        }
+      ]
+    },
+    {
+      "name": "3 · Scoped operator — subtree only (needs Payment perm on tpe_pdv_test)",
+      "item": [
+        {
+          "name": "GET actor-payment-modes (operator) → 200, total ≤ admin",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('operator sees list (200)', function () { pm.expect(pm.response.code).to.eql(200); });", "var j = pm.response.json(); var adminTotal = Number(pm.collectionVariables.get('adminModesTotal'));", "pm.test('operator total ≤ admin (subtree ⊆ all)', function () { pm.expect(j.totalCount).to.be.at.most(adminTotal); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{operatorToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes?MaxResultCount=1000", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes" ], "query": [ { "key": "MaxResultCount", "value": "1000" } ] } }
+        },
+        {
+          "name": "GET own mode by id (operator) → 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('operator reads OWN row (200)', function () { pm.expect(pm.response.code).to.eql(200); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{operatorToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes/{{ownModeId}}", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes", "{{ownModeId}}" ] } }
+        },
+        {
+          "name": "GET foreign mode by id (operator) → 403",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('foreign mode denied (403)', function () { pm.expect(pm.response.code).to.eql(403); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{operatorToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-modes/{{foreignModeId}}", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-modes", "{{foreignModeId}}" ] } }
+        },
+        {
+          "name": "GET foreign method by id (operator) → 403",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('foreign method denied (403)', function () { pm.expect(pm.response.code).to.eql(403); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{operatorToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-methods/{{foreignMethodId}}", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-methods", "{{foreignMethodId}}" ] } }
+        },
+        {
+          "name": "GET enabled-methods-by-actor-id/{foreignActorId} (operator) → 403",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('foreign by-actor-id denied (403)', function () { pm.expect(pm.response.code).to.eql(403); });" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{operatorToken}}" } ], "url": { "raw": "{{paymentUrl}}/api/payment/actor-payment-methods/enabled-methods-by-actor-id/{{foreignActorId}}", "host": [ "{{paymentUrl}}" ], "path": [ "api", "payment", "actor-payment-methods", "enabled-methods-by-actor-id", "{{foreignActorId}}" ] } }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,475 @@
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'DEPLOYMENT_MODE',
+            choices: ['SINGLE_SERVICE', 'ALL_SERVICES', 'GATEWAYS', 'APPS'],
+            description: 'Select deployment mode'
+        )
+        choice(
+            name: 'SERVICE_NAME',
+            choices: [
+                'administration', 'audit-logging', 'creances', 'file-management',
+                'gdpr', 'identity', 'integration', 'language',
+                'merchantconfiguration', 'notification', 'payment', 'posauthentication',
+                'reconciliation', 'saas', 'web-gateway', 'public-gateway',
+                'auth-server', 'backoffice', 'web', 'public'
+            ],
+            description: 'Select service to deploy (SINGLE_SERVICE mode only)'
+        )
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'staging', 'production'],
+            description: 'Target environment'
+        )
+        choice(
+            name: 'REPO_SOURCE',
+            choices: ['gitlab', 'azure-devops'],
+            description: 'Select source code provider'
+        )
+        string(
+            name: 'GIT_BRANCH',
+            defaultValue: 'main',
+            description: 'Git branch to build from'
+        )
+        booleanParam(
+            name: 'SKIP_TESTS',
+            defaultValue: false,
+            description: 'Skip tests during build'
+        )
+        booleanParam(
+            name: 'FORCE_REBUILD',
+            defaultValue: false,
+            description: 'Force rebuild and redeploy even if no changes detected'
+        )
+        string(
+            name: 'GIT_URL',
+            defaultValue: '',
+            description: 'Override default repository URL (optional)'
+        )
+    }
+
+    environment {
+        DOCKER_REGISTRY = '192.168.88.132:5001'
+        DOCKER_NETWORK = 'cmibills'
+        HOST_IP = 'host-gateway'
+        DOTNET_TARGET = 'net9.0'
+        SOLUTION_PATH = '.'
+        RABBITMQ_HOST = 'rabbitmq'
+        
+        SERVICES_CONFIG = '''
+        {
+            "administration": {"path":"services/administration/CMIBills.AdministrationService","httpPort":44301,"grpcPort":7001},
+            "audit-logging": {"path":"services/audit-logging/CMIBills.AuditLoggingService","httpPort":44302,"grpcPort":7002},
+            "creances": {"path":"services/creances/CMIBills.Creances","httpPort":44303,"grpcPort":7003},
+            "file-management": {"path":"services/file-management/CMIBills.FileManagementService","httpPort":44304,"grpcPort":7004},
+            "gdpr": {"path":"services/gdpr/CMIBills.GdprService","httpPort":44305,"grpcPort":7005},
+            "identity": {"path":"services/identity/CMIBills.IdentityService","httpPort":44306,"grpcPort":7006},
+            "integration": {"path":"services/integration/CMIBills.Integration","httpPort":44300,"grpcPort":7010},
+            "language": {"path":"services/language/CMIBills.LanguageService","httpPort":44307,"grpcPort":7007},
+            "merchantconfiguration": {"path":"services/merchantconfiguration/CMIBills.MerchantConfiguration","httpPort":44308,"grpcPort":7008},
+            "notification": {"path":"services/notification/CMIBills.Notification","httpPort":44309,"grpcPort":7009},
+            "payment": {"path":"services/payment/CMIBills.Payment","httpPort":44310,"grpcPort":7011},
+            "posauthentication": {"path":"services/posauthentication/CMIBills.POSAuthentication","httpPort":44311,"grpcPort":7012},
+            "reconciliation": {"path":"services/reconciliation/CMIBills.Reconciliation","httpPort":44312,"grpcPort":7013},
+            "saas": {"path":"services/saas/CMIBills.SaasService","httpPort":44313,"grpcPort":7014},
+            "web-gateway": {"path":"gateways/web/CMIBills.WebGateway","httpPort":44320,"grpcPort":0},
+            "public-gateway": {"path":"gateways/public/CMIBills.PublicGateway","httpPort":44321,"grpcPort":0},
+            "auth-server": {"path":"apps/auth-server/CMIBills.AuthServer","httpPort":44330,"grpcPort":0},
+            "backoffice": {"path":"apps/backoffice/CMIBills.Backoffice","httpPort":44331,"grpcPort":0},
+            "web": {"path":"apps/web/CMIBills.Web","httpPort":44332,"grpcPort":0},
+            "public": {"path":"apps/public/CMIBills.Web.Public","httpPort":44333,"grpcPort":0}
+        }
+        '''
+    }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        timestamps()
+        ansiColor('xterm')
+        buildDiscarder(logRotator(numToKeepStr: '30', daysToKeepStr: '30'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def gitCredentialsId
+                    def gitUrl
+
+                    if (params.REPO_SOURCE == 'gitlab') {
+                        gitCredentialsId = 'gitlab-credentials'
+                        gitUrl = params.GIT_URL ?: 'https://gitlab.com/lamrabetibra-group/LamrabetIbra-project.git'
+                    } else if (params.REPO_SOURCE == 'azure-devops') {
+                        gitCredentialsId = 'azure-devops-pat'
+                        gitUrl = params.GIT_URL ?: 'https://dev.azure.com/YourOrg/YourProject/_git/YourRepo'
+                    } else {
+                        error "Unknown REPO_SOURCE: ${params.REPO_SOURCE}"
+                    }
+
+                    echo "Checking out from ${params.REPO_SOURCE} (branch: ${params.GIT_BRANCH})"
+                    
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "*/${params.GIT_BRANCH}"]],
+                        doGenerateSubmoduleConfigurations: false,
+                        extensions: [
+                            [$class: 'CleanBeforeCheckout'],
+                            [$class: 'CloneOption', depth: 1, shallow: true]
+                        ],
+                        userRemoteConfigs: [[
+                            url: gitUrl,
+                            credentialsId: gitCredentialsId
+                        ]]
+                    ])
+                }
+            }
+        }
+
+        stage('Prepare') {
+            steps {
+                script {
+                    env.SERVICES_TO_DEPLOY = determineServices(
+                        params.DEPLOYMENT_MODE,
+                        params.SERVICE_NAME,
+                        env.SERVICES_CONFIG
+                    )
+                    echo "═══════════════════════════════════════════════════"
+                    echo "Deployment Configuration:"
+                    echo "  Mode: ${params.DEPLOYMENT_MODE}"
+                    echo "  Environment: ${params.ENVIRONMENT}"
+                    echo "  Branch: ${params.GIT_BRANCH}"
+                    echo "  Services: ${env.SERVICES_TO_DEPLOY}"
+                    echo "═══════════════════════════════════════════════════"
+                }
+            }
+        }
+
+        stage('Restore Dependencies') {
+            steps {
+                script {
+                    echo "Restoring .NET dependencies..."
+                    powershell '''
+                        $ErrorActionPreference = "Stop"
+                        dotnet restore $env:SOLUTION_PATH `
+                            --verbosity minimal `
+                            --force
+                    '''
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            when {
+                expression { !params.SKIP_TESTS }
+            }
+            steps {
+                script {
+                    echo "Running unit tests..."
+                    powershell '''
+                        $ErrorActionPreference = "Continue"
+                        $testFailed = $false
+                        
+                        Get-ChildItem -Path . -Recurse -Filter "*.Tests.csproj" | ForEach-Object {
+                            Write-Host "Testing: $($_.FullName)"
+                            
+                            $result = dotnet test $_.FullName `
+                                --configuration Release `
+                                --no-restore `
+                                --logger "trx;LogFileName=test_results.trx" `
+                                --verbosity minimal
+                            
+                            if ($LASTEXITCODE -ne 0) {
+                                Write-Warning "Tests failed for $($_.FullName)"
+                                $testFailed = $true
+                            }
+                        }
+                        
+                        if ($testFailed) {
+                            exit 1
+                        }
+                    '''
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: '**/test_results.trx'
+                    archiveArtifacts artifacts: '**/test_results.trx', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Build & Deploy Services') {
+            steps {
+                script {
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.tokenize(',')
+                    
+                    if (servicesToDeploy.isEmpty()) {
+                        error "No services selected for deployment"
+                    }
+
+                    def parallelBranches = [:]
+                    
+                    servicesToDeploy.each { serviceName ->
+                        def svcName = serviceName.trim()
+                        if (!svcName) return
+                        
+                        parallelBranches[svcName] = {
+                            node {
+                                timeout(time: 30, unit: 'MINUTES') {
+                                    script {
+                                        def serviceConfig = servicesConfig[svcName]
+                                        if (serviceConfig == null) {
+                                            error "No configuration found for service: ${svcName}"
+                                        }
+                                        deploySingleService(svcName, serviceConfig)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    parallel parallelBranches
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "✅ Deployment pipeline completed successfully"
+            echo "Environment: ${params.ENVIRONMENT}"
+            echo "Services deployed: ${env.SERVICES_TO_DEPLOY}"
+        }
+        failure {
+            echo "❌ Deployment pipeline failed"
+            echo "Check logs above for error details"
+        }
+        always {
+            cleanWs(
+                deleteDirs: true,
+                patterns: [[pattern: '.git', type: 'EXCLUDE']]
+            )
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Helper Functions
+// ═══════════════════════════════════════════════════════════════════════════
+
+def determineServices(String deployMode, String serviceName, String servicesJson) {
+    def servicesMap = readJSON text: servicesJson
+    
+    switch (deployMode) {
+        case 'SINGLE_SERVICE':
+            if (!serviceName) {
+                error "SERVICE_NAME must be specified for SINGLE_SERVICE mode"
+            }
+            return serviceName
+            
+        case 'ALL_SERVICES':
+            return servicesMap.keySet().join(',')
+            
+        case 'GATEWAYS':
+            return 'web-gateway,public-gateway'
+            
+        case 'APPS':
+            return 'auth-server,backoffice,web,public'
+            
+        default:
+            error "Unknown DEPLOYMENT_MODE: ${deployMode}"
+    }
+}
+
+def deploySingleService(String serviceName, Map serviceConfig) {
+    echo "═══════════════════════════════════════════════════"
+    echo "Deploying: ${serviceName}"
+    echo "═══════════════════════════════════════════════════"
+    
+    def servicePath = serviceConfig.path
+    def httpPort = serviceConfig.httpPort as Integer
+    def grpcPort = serviceConfig.grpcPort as Integer
+    def imageBase = "cmibills.${serviceName}".toLowerCase().replaceAll('_', '.')
+    def buildTag = "${params.ENVIRONMENT}-${env.BUILD_NUMBER}"
+    def imageLatest = "${env.DOCKER_REGISTRY}/${imageBase}:latest"
+    def imageTagged = "${env.DOCKER_REGISTRY}/${imageBase}:${buildTag}"
+
+    withCredentials([
+        usernamePassword(
+            credentialsId: 'DOCKER_REGISTRY_CREDENTIALS',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )
+    ]) {
+        // Build and publish .NET application
+        echo "[${serviceName}] Publishing .NET application..."
+        powershell """
+            \$ErrorActionPreference = "Stop"
+            Set-Location -Path "${servicePath}"
+            
+            dotnet publish `
+                --configuration Release `
+                --output .\\bin\\Release\\${env.DOTNET_TARGET}\\publish\\ `
+                --no-restore `
+                --verbosity minimal
+        """
+
+        // Build Docker image
+        echo "[${serviceName}] Building Docker image..."
+        powershell """
+            \$ErrorActionPreference = "Stop"
+            Set-Location -Path "${servicePath}"
+            
+            # Login to Docker registry
+            echo "${env.DOCKER_PASS}" | docker login ${env.DOCKER_REGISTRY} `
+                --username "${env.DOCKER_USER}" `
+                --password-stdin
+            
+            # Pull existing image for cache (ignore errors)
+            docker pull ${imageLatest} 2>`$null
+            
+            # Build image with cache
+            docker build `
+                --pull `
+                --cache-from ${imageLatest} `
+                --tag ${imageLatest} `
+                --tag ${imageTagged} `
+                --build-arg BUILDKIT_INLINE_CACHE=1 `
+                .
+            
+            # Push images
+            docker push ${imageLatest}
+            docker push ${imageTagged}
+        """
+
+        // Check if deployment is needed
+        def shouldDeploy = params.FORCE_REBUILD || checkImageChanged(serviceName, imageLatest)
+        
+        if (!shouldDeploy) {
+            echo "[${serviceName}] No changes detected, skipping container restart"
+            return
+        }
+
+        // Deploy container
+        echo "[${serviceName}] Deploying container..."
+        deployContainer(serviceName, imageLatest, httpPort, grpcPort)
+        
+        // Verify deployment
+        echo "[${serviceName}] Verifying deployment..."
+        verifyContainer(serviceName)
+        
+        echo "[${serviceName}] ✅ Successfully deployed as ${imageTagged}"
+    }
+}
+
+def deployContainer(String serviceName, String image, int httpPort, int grpcPort) {
+    powershell """
+        \$ErrorActionPreference = "Stop"
+        
+        # Stop and remove existing container
+        \$existing = docker ps -aq -f "name=cmibills_${serviceName}"
+        if (\$existing) {
+            Write-Host "Stopping existing container..."
+            docker stop cmibills_${serviceName} -ErrorAction SilentlyContinue
+            docker rm -f cmibills_${serviceName} -ErrorAction SilentlyContinue
+        }
+        
+        # Build docker run command arguments
+        \$dockerArgs = @(
+            "run", "-d",
+            "--name", "cmibills_${serviceName}",
+            "--network", "${env.DOCKER_NETWORK}",
+            "--add-host", "localhost:${env.HOST_IP}",
+            "--restart", "unless-stopped",
+            "-e", "ASPNETCORE_ENVIRONMENT=${params.ENVIRONMENT}",
+            "-e", "RabbitMQ__Connections__Default__HostName=${env.RABBITMQ_HOST}"
+        )
+        
+        # Add HTTP port if configured
+        if (${httpPort} -gt 0) {
+            \$dockerArgs += "-p", "${httpPort}:${httpPort}"
+            \$dockerArgs += "-e", "Kestrel__Endpoints__Http__Url=http://${env.HOST_IP}:${httpPort}"
+        }
+        
+        # Add gRPC port if configured
+        if (${grpcPort} -gt 0) {
+            \$dockerArgs += "-p", "${grpcPort}:${grpcPort}"
+            \$dockerArgs += "-e", "Kestrel__Endpoints__gRPC__Url=http://${env.HOST_IP}:${grpcPort}"
+        }
+        
+        \$dockerArgs += "${image}"
+        
+        # Run container
+        & docker @dockerArgs
+    """
+}
+
+def verifyContainer(String serviceName) {
+    powershell """
+        \$ErrorActionPreference = "Stop"
+        
+        \$maxAttempts = 36
+        \$attempt = 0
+        \$containerReady = \$false
+        
+        while (\$attempt -lt \$maxAttempts) {
+            \$status = docker inspect -f '{{.State.Status}}' cmibills_${serviceName} 2>`$null
+            
+            if (\$status -eq "running") {
+                # Check if health check is configured
+                \$healthConfig = docker inspect -f '{{json .State.Health}}' cmibills_${serviceName} 2>`$null
+                
+                if (\$healthConfig -and \$healthConfig -ne "null") {
+                    \$healthStatus = docker inspect -f '{{.State.Health.Status}}' cmibills_${serviceName} 2>`$null
+                    Write-Host "Health status: \$healthStatus"
+                    
+                    if (\$healthStatus -eq "healthy") {
+                        Write-Host "Container is healthy!"
+                        \$containerReady = \$true
+                        break
+                    }
+                } else {
+                    Write-Host "Container is running (no health check configured)"
+                    \$containerReady = \$true
+                    break
+                }
+            }
+            
+            \$attempt++
+            Write-Host "Waiting for container to be ready... (attempt \$attempt/\$maxAttempts)"
+            Start-Sleep -Seconds 5
+        }
+        
+        if (-not \$containerReady) {
+            Write-Host "ERROR: Container failed to become ready"
+            Write-Host "Container logs:"
+            docker logs cmibills_${serviceName}
+            exit 1
+        }
+    """
+}
+
+def checkImageChanged(String serviceName, String image) {
+    try {
+        def result = powershell(
+            script: """
+                \$ErrorActionPreference = "SilentlyContinue"
+                docker manifest inspect ${image} > \$null 2>&1
+                if (\$LASTEXITCODE -eq 0) {
+                    Write-Output 'EXISTS'
+                } else {
+                    Write-Output 'NOT_FOUND'
+                }
+            """,
+            returnStdout: true
+        ).trim()
+        
+        return result == 'EXISTS'
+    } catch (Exception e) {
+        echo "Could not check image status: ${e.message}"
+        return true
+    }
+}

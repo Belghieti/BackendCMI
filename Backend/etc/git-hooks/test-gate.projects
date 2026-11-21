@@ -1,0 +1,26 @@
+# Test projects run by etc/git-hooks/pre-commit (one per line, repo-relative).
+# Only projects that COMPILE are listed. Survey: `dotnet build` of every *Tests*.csproj on 2026-09-08
+# from dev-line HEAD — 17/18 OK. Keep this list honest: add a project only after seeing it green.
+#
+# The hook maps a staged path services/<name>/... to the lines starting with services/<name>/;
+# a change under services/posauthclient, services/shared or services/shared-authorization runs all of them.
+services/administration/CMIBills.AdministrationService.Tests/CMIBills.AdministrationService.Tests.csproj
+services/audit-logging/CMIBills.AuditLoggingService.Tests/CMIBills.AuditLoggingService.Tests.csproj
+services/creances/CMIBills.Creances.Tests/CMIBills.Creances.Tests.csproj
+services/file-management/CMIBills.FileManagementService.Tests/CMIBills.FileManagementService.Tests.csproj
+services/gdpr/CMIBills.GdprService.Tests/CMIBills.GdprService.Tests.csproj
+services/identity/CMIBills.IdentityService.Tests/CMIBills.IdentityService.Tests.csproj
+services/integration/CMIBills.Integration.Tests/CMIBills.Integration.Tests.csproj
+services/language/CMIBills.LanguageService.Tests/CMIBills.LanguageService.Tests.csproj
+services/merchantconfiguration/CMIBills.MerchantConfiguration.MenuTests/CMIBills.MerchantConfiguration.MenuTests.csproj
+# services/merchantconfiguration/CMIBills.MerchantConfiguration.Tests  -- DOES NOT COMPILE (802 errors: NBomber 4->5 API drift,
+#   duplicate definitions, missing Contracts types). Not in the gate until repaired or retired.
+services/notification/CMIBills.Notification.Tests/CMIBills.Notification.Tests.csproj
+services/payment/CMIBills.Payment.Tests/CMIBills.Payment.Tests.csproj
+services/posauthclient/POSAuthClient.Tests/POSAuthClient.Tests.csproj
+services/posauthentication/CMIBills.POSAuthentication.Tests/CMIBills.POSAuthentication.Tests.csproj
+services/reconciliation/CMIBills.Reconciliation.Tests/CMIBills.Reconciliation.Tests.csproj
+services/saas/CMIBills.SaasService.Tests/CMIBills.SaasService.Tests.csproj
+services/shared-authorization/CMIBills.Shared.Authorization.Tests/CMIBills.Shared.Authorization.Tests.csproj
+services/theme-management/CMIBills.ThemeManagement.Tests/CMIBills.ThemeManagement.Tests.csproj
+services/shared/CMIBills.Shared.Tests/CMIBills.Shared.Tests.csproj

@@ -1,0 +1,193 @@
+{
+  "info": {
+    "name": "CMIBills — Security & Bug Regression (this session)",
+    "description": "One runnable regression suite for everything changed in the pentest close-out + the async-timeout bug fix. Each request asserts the expected status so you can see instantly if something broke. Anonymous checks (the security guards) need no token; the few authenticated checks use the Auth folder. Set {{adminPassword}} first. Base = the WebGateway (sole ingress) + direct service ports where a service-specific check is needed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gw", "value": "http://192.168.88.132:44396", "type": "string" },
+    { "key": "authServer", "value": "http://192.168.88.132:44306", "type": "string" },
+    { "key": "fileMgmt", "value": "http://192.168.88.132:44381", "type": "string" },
+    { "key": "gdpr", "value": "http://192.168.88.132:44369", "type": "string" },
+    { "key": "payment", "value": "http://192.168.88.132:44380", "type": "string" },
+    { "key": "posauth", "value": "http://192.168.88.132:44347", "type": "string" },
+    { "key": "mc", "value": "http://192.168.88.132:44301", "type": "string" },
+    { "key": "clientId", "value": "CMIBills_App", "type": "string" },
+    { "key": "clientSecret", "value": "1q2w3E*", "type": "string" },
+    { "key": "adminUsername", "value": "admin", "type": "string" },
+    { "key": "adminPassword", "value": "<SET-ME>", "type": "string" },
+    { "key": "guid", "value": "11111111-1111-1111-1111-111111111111", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth (optional — for authenticated checks)",
+      "item": [
+        {
+          "name": "Get admin token (/connect/token)",
+          "event": [
+            { "listen": "test", "script": { "exec": [
+              "pm.test('token endpoint responds', () => pm.expect([200,400]).to.include(pm.response.code));",
+              "if (pm.response.code === 200) { const j = pm.response.json(); pm.collectionVariables.set('accessToken', j.access_token); pm.test('got access_token', () => pm.expect(j.access_token).to.be.a('string')); }",
+              "else { pm.test('NOTE: set {{adminPassword}} to enable authenticated checks', () => true); }"
+            ], "type": "text/javascript" } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "body": { "mode": "urlencoded", "urlencoded": [
+              { "key": "grant_type", "value": "password" },
+              { "key": "client_id", "value": "{{clientId}}" },
+              { "key": "client_secret", "value": "{{clientSecret}}" },
+              { "key": "username", "value": "{{adminUsername}}" },
+              { "key": "password", "value": "{{adminPassword}}" },
+              { "key": "scope", "value": "openid Payment MerchantConfiguration" }
+            ] },
+            "url": { "raw": "{{authServer}}/connect/token", "host": ["{{authServer}}"], "path": ["connect","token"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Gateway hardening (F-50, F-53, F-48/28, F-23)",
+      "item": [
+        {
+          "name": "F-50: demo endpoint blocked (any service) -> 404",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('demo blocked (404)', () => pm.response.to.have.status(404));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/api/identity/demo/hello","host":["{{gw}}"],"path":["api","identity","demo","hello"] } }
+        },
+        {
+          "name": "F-53: dead route reconciliation -> 404 (was 502)",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('dead route 404', () => pm.response.to.have.status(404));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/api/reconciliation/x","host":["{{gw}}"],"path":["api","reconciliation","x"] } }
+        },
+        {
+          "name": "F-53: dead route tpe-configuration -> 404",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('dead route 404', () => pm.response.to.have.status(404));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/api/tpe-configuration/x","host":["{{gw}}"],"path":["api","tpe-configuration","x"] } }
+        },
+        {
+          "name": "F-48: /health-ui dashboard blocked -> 404",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('health-ui blocked', () => pm.response.to.have.status(404));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/health-ui","host":["{{gw}}"],"path":["health-ui"] } }
+        },
+        {
+          "name": "F-48: /health-status liveness KEPT -> 200",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('health-status kept (200)', () => pm.response.to.have.status(200));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/health-status","host":["{{gw}}"],"path":["health-status"] } }
+        },
+        {
+          "name": "F-23: security headers present",
+          "event": [ { "listen":"test","script":{ "exec":[
+            "pm.test('X-Content-Type-Options nosniff', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+            "pm.test('X-Frame-Options DENY', () => pm.expect(pm.response.headers.get('X-Frame-Options')).to.eql('DENY'));",
+            "pm.test('Referrer-Policy no-referrer', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'));"
+          ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/health-status","host":["{{gw}}"],"path":["health-status"] } }
+        }
+      ]
+    },
+    {
+      "name": "2. Anon authz guards (F-62, F-63, F-52)",
+      "item": [
+        {
+          "name": "F-62: file-descriptor now requires auth -> 401",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('file-descriptor gated (401)', () => pm.response.to.have.status(401));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{fileMgmt}}/api/file-management/file-descriptor/{{guid}}","host":["{{fileMgmt}}"],"path":["api","file-management","file-descriptor","{{guid}}"] } }
+        },
+        {
+          "name": "F-63: GDPR requests list -> 401 (already gated, verify)",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('gdpr gated (401)', () => pm.response.to.have.status(401));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gdpr}}/api/gdpr/requests/list","host":["{{gdpr}}"],"path":["api","gdpr","requests","list"] } }
+        },
+        {
+          "name": "F-52: timeout-config 'resolved' removed from API -> not 200",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('resolved not a live GET (404/405)', () => pm.expect([404,405]).to.include(pm.response.code));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{payment}}/api/payment/timeout-config/resolved?actorType=PDV&actorId={{guid}}","host":["{{payment}}"],"path":["api","payment","timeout-config","resolved"],"query":[{"key":"actorType","value":"PDV"},{"key":"actorId","value":"{{guid}}"}] } }
+        },
+        {
+          "name": "F-52: timeout-config 'default' now requires auth -> 401",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('default gated (401)', () => pm.response.to.have.status(401));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{payment}}/api/payment/timeout-config/default","host":["{{payment}}"],"path":["api","payment","timeout-config","default"] } }
+        }
+      ]
+    },
+    {
+      "name": "3. Payment mass-assignment removed (F-39, F-43)",
+      "item": [
+        {
+          "name": "F-39: generic Payment create removed -> not 200/201",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('generic create not exposed', () => pm.expect([404,405]).to.include(pm.response.code));" ],"type":"text/javascript"} } ],
+          "request": { "method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{}"},"url": { "raw":"{{payment}}/api/payment/payments","host":["{{payment}}"],"path":["api","payment","payments"] } }
+        },
+        {
+          "name": "F-43: generic Refund create removed -> not 200/201",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('generic refund create not exposed', () => pm.expect([404,405]).to.include(pm.response.code));" ],"type":"text/javascript"} } ],
+          "request": { "method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{}"},"url": { "raw":"{{payment}}/api/payment/refunds","host":["{{payment}}"],"path":["api","payment","refunds"] } }
+        },
+        {
+          "name": "REGRESSION: /api/payment/initiate still routed (not 404)",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('initiate route still exists (401/400, not 404)', () => pm.expect([400,401,415]).to.include(pm.response.code));" ],"type":"text/javascript"} } ],
+          "request": { "method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{}"},"url": { "raw":"{{payment}}/api/payment/initiate","host":["{{payment}}"],"path":["api","payment","initiate"] } }
+        }
+      ]
+    },
+    {
+      "name": "4. Regression sanity (must still work)",
+      "item": [
+        {
+          "name": "AuthServer discovery -> 200",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('discovery 200', () => pm.response.to.have.status(200));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{authServer}}/.well-known/openid-configuration","host":["{{authServer}}"],"path":[".well-known","openid-configuration"] } }
+        },
+        {
+          "name": "Gateway real route /api/abp/application-configuration -> 200",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('abp config 200 (SPA bootstrap intact)', () => pm.response.to.have.status(200));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/api/abp/application-configuration","host":["{{gw}}"],"path":["api","abp","application-configuration"] } }
+        },
+        {
+          "name": "Gateway /api/identity/users (no token) -> 401 (routed + gated)",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('identity users routed+gated (401)', () => pm.response.to.have.status(401));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{gw}}/api/identity/users","host":["{{gw}}"],"path":["api","identity","users"] } }
+        },
+        {
+          "name": "Health: MC / Payment / POSAuth application-configuration -> 200",
+          "event": [ { "listen":"test","script":{ "exec":[ "pm.test('MC healthy 200', () => pm.response.to.have.status(200));" ],"type":"text/javascript"} } ],
+          "request": { "method":"GET","header":[],"url": { "raw":"{{mc}}/api/abp/application-configuration","host":["{{mc}}"],"path":["api","abp","application-configuration"] } }
+        }
+      ]
+    },
+    {
+      "name": "5. Manual-verify (background/complex — read the description)",
+      "item": [
+        {
+          "name": "BUG FIX: async-consultation timeout marks payment Failed (manual)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw":"{{payment}}/health-status","host":["{{payment}}"],"path":["health-status"] },
+            "description": "This is a background-job behaviour, not a single HTTP call. TO VERIFY: complete a payment whose Fatourati confirmation TIMES OUT so the async status-consultation job runs and exhausts all steps while Fatourati stays 'pending'. BEFORE the fix the payment stayed PENDING forever; AFTER the fix, when max consultation steps are reached the payment must transition to FAILED (FailureReason = 'Async status consultation exhausted all steps...'). Check via GET /api/payment/GetPaymentByReference (PaymentController) with an authenticated terminal/backoffice token in-scope, and in the payment_management logs look for 'Max consultation steps ... Marking as failed' followed by a persisted Failed status."
+          }
+        },
+        {
+          "name": "F-24: session fail-closed (manual)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw":"{{posauth}}/health-status","host":["{{posauth}}"],"path":["health-status"] },
+            "description": "Behavioural. Revoke a POS session (adds blacklist:{jti} in Redis). With Redis reachable, the revoked session must be rejected. Fail-closed check: if the blacklist lookup errors (Redis down), IsTokenBlacklistedAsync now returns TRUE -> the session is treated as revoked (rejected). Previously it returned false (revoked sessions honoured during a Redis blip)."
+          }
+        },
+        {
+          "name": "F-17: payment-by-reference is actor-scoped (manual)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw":"{{payment}}/health-status","host":["{{payment}}"],"path":["health-status"] },
+            "description": "Behavioural (needs a real terminal token + a real payment reference). With a terminal/backoffice token, GET the by-reference endpoint (PaymentController -> GetPaymentByReferenceAsync) for a payment that belongs to ANOTHER terminal/actor outside the caller's scope -> must return PAYMENT_NOT_FOUND (no existence leak). For a payment in the caller's own actor scope -> 200. super-admin/cmiuser see everything. RESIDUAL (not yet shipped): the same scope filter on the payment LIST + receipt-by-reference."
+          }
+        }
+      ]
+    }
+  ]
+}

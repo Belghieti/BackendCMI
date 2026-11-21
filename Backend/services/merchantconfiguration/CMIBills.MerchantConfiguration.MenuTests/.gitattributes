@@ -1,0 +1,3 @@
+# The S0.4 golden master is compared byte-for-byte (and by SHA-256) against the migration's
+# CREATE VIEW text, which uses LF. Pin the checkout so the artifact never drifts to CRLF.
+*.golden.sql text eol=lf

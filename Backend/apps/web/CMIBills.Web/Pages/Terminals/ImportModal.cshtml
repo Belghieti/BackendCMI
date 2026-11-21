@@ -1,0 +1,69 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.POSAuthentication.Web.Pages.Terminals
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@model ImportModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/Terminals/ImportModal" enctype="multipart/form-data" autocomplete="off">
+    <abp-modal id="TerminalImportModal">
+        <abp-modal-header title="Importer des terminaux"></abp-modal-header>
+
+        <abp-modal-body>
+                        <div class="mb-3">
+                            <label for="ExcelFile" class="form-label">Sélectionner le fichier</label>
+                            <input type="file" class="form-control" id="ExcelFile" name="ExcelFile" accept=".xlsx,.xls,.csv" required />
+                            <div class="form-text">Formats acceptés: .xlsx, .xls, .csv (Taille max: 10MB)</div>
+                        </div>
+            
+            <div class="alert alert-info">
+                <h6>Instructions d'import</h6>
+                <ul class="mb-0">
+                    <li><strong>Format requis :</strong> Le fichier doit contenir exactement les colonnes dans cet ordre :</li>
+                    <li><strong>Colonnes obligatoires :</strong> ActorId, PdvId, TerminalBrandId, TerminalModelId, TerminalOsId, TerminalTypeId, TerminalCapacityId, TerminalStatusId</li>
+                    <li><strong>Colonnes optionnelles :</strong> SerialNumber, MacAddress, IpAddress, InstallationDate, LastActivity, BatteryLevel, SignalStrength, Temperature, Uptime, LastRebootTime, ConfigurationHash, Imprint, PublicKey, ParentActorId</li>
+                    <li><strong>Format des données :</strong> Les GUIDs doivent être au format complet (ex: 3a1bfd3e-f3f4-4a5b-8c9d-123456789abc)</li>
+                    <li><strong>Dates :</strong> Format YYYY-MM-DD (ex: 2025-09-10)</li>
+                    <li><strong>Note importante :</strong> Les fichiers Excel (.xlsx, .xls) sont maintenant supportés directement. Vous pouvez uploader votre fichier Excel tel quel.</li>
+                    <li><a href="~/templates/terminal-import-template.csv" download class="btn btn-sm btn-outline-primary mt-2">
+                        <i class="fa fa-download me-1"></i>Télécharger le template CSV
+                    </a></li>
+                </ul>
+            </div>
+
+            <div id="ImportProgress" class="d-none">
+                <div class="progress">
+                    <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="text-center mt-2">
+                    <span id="ProgressText">Traitement en cours...</span>
+                </div>
+            </div>
+
+            <div id="ImportResults" class="d-none">
+                <div class="alert alert-success">
+                    <h6>Import réussi</h6>
+                    <p id="SuccessMessage"></p>
+                </div>
+                <div class="alert alert-warning d-none" id="WarningMessage">
+                    <h6>Avertissements</h6>
+                    <ul id="WarningList"></ul>
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel)">
+            <abp-button button-type="Primary" text="Importer" id="ImportButton" />
+        </abp-modal-footer>
+    </abp-modal>
+</form>
+
+@section scripts {
+    <script src="~/libs/abp/core/abp.js"></script>
+    <script src="~/js/abp/abp.jquery.js"></script>
+    <script src="~/Pages/Terminals/importModal.js"></script>
+}

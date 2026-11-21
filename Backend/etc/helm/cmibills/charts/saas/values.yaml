@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/saas"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

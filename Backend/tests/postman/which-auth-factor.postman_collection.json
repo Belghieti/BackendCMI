@@ -1,0 +1,619 @@
+{
+  "info": {
+    "name": "CMIBills - Which auth factor (a refusal the TPE can act on)",
+    "description": "\nBuilds: which-auth-factor.postman_collection.json   (REQ-06 - one assertion set per caller state)\n\nWHAT IT PROVES\n  A conditional-auth refusal now says WHICH factor to obtain, so the TPE can recover instead of\n  guessing. Three caller states, three codes, ONE status:\n\n    caller state                                 code                                status\n    ------------------------------------------- ----------------------------------- ------\n    terminal id present, session live, no user   *_USER_AUTH_REQUIRED                 401\n    terminal id present, session EXPIRED         *_TERMINAL_SESSION_EXPIRED           401\n    no terminal identity at all (anonymous)      *_AUTH_REQUIREMENT_NOT_SATISFIED     401\n\n  Payment answers PAYMENT_*; MerchantConfiguration answers MerchantConfiguration:Auth:* - a service\n  never leaks another's namespace. Both are asserted because both gate the same TPE flows, and the\n  point of putting the decision in the shared evaluator is that they cannot disagree.\n\n  WHY THE STATUS MUST NOT MOVE: the refinement is additive. A deployed TPE that knows none of these\n  codes has to keep seeing exactly the 401 it saw before, so every assertion checks 401 AND the code.\n\n  THE DISCLOSURE GATE is asserted too: an anonymous caller keeps the opaque code. Naming the missing\n  factor to a caller that never presented a terminal identity would describe how the endpoint is\n  protected to anyone who asks.\n\nHOW TO RUN\n  Folders 1 and 4 need no DB state. Folder 2 (operator required) asserts what a terminal-only session\n  gets when the row demands an operator:\n      etc/docker/set-auth-requirement.sh APPLY=1 VALUE=1\n  Folder 3 (expired session) needs a token that has aged out - see the folder description; it reports\n  a NOTE and skips rather than failing when {{expiredSessionToken}} is not set.\n\n      newman run which-auth-factor.postman_collection.json -e cmibills.postman_environment.json\n\nDEFAULTS: .132 dev SoftPOS 18000003 on PDV 1800000003 (merchant 789).\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 - Setup",
+      "description": "SoftPOS login -> {{terminalId}} + {{sessionToken}}.",
+      "item": [
+        {
+          "name": "softpos-login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/posauthentication/terminals/softpos-login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "softpos-login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"{{softposSerial}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('softpos-login 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('session token returned', () => pm.expect(j.sessionToken).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('sessionToken', j.sessionToken);",
+                  "if (j.id) pm.collectionVariables.set('terminalId', j.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 - Anonymous caller stays opaque",
+      "description": "THE DISCLOSURE GATE. No terminal identity was presented, so the refusal must NOT name the missing factor. This is also the code every already-deployed TPE keeps receiving, which is what makes the change additive.",
+      "item": [
+        {
+          "name": "Payment impayes - no credentials -> opaque",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{billCode}}\",\n      \"valeurChamp\": \"123456\"\n    }\n  ],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] Payment/anonymous -> HTTP ' + pm.response.code);",
+                  "pm.test('Payment/anonymous: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('Payment/anonymous: code is PAYMENT_AUTH_REQUIREMENT_NOT_SATISFIED - an anonymous caller is told nothing', () => pm.expect(actual).to.eql('PAYMENT_AUTH_REQUIREMENT_NOT_SATISFIED'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers - no credentials -> opaque",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] MC/anonymous -> HTTP ' + pm.response.code);",
+                  "pm.test('MC/anonymous: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('MC/anonymous: code is MerchantConfiguration:Auth:RequirementNotSatisfied - an anonymous caller is told nothing', () => pm.expect(actual).to.eql('MerchantConfiguration:Auth:RequirementNotSatisfied'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Live device, operator missing",
+      "description": "Run with the row demanding an operator:  etc/docker/set-auth-requirement.sh APPLY=1 VALUE=1\nThis is what the TPE already does today; the difference is that it is now TOLD to, instead of guessing right by luck.",
+      "item": [
+        {
+          "name": "Payment impayes - terminal only -> USER_AUTH_REQUIRED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{billCode}}\",\n      \"valeurChamp\": \"123456\"\n    }\n  ],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] Payment/user-missing -> HTTP ' + pm.response.code);",
+                  "pm.test('Payment/user-missing: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('Payment/user-missing: code is PAYMENT_USER_AUTH_REQUIRED - prompt operator login, then retry', () => pm.expect(actual).to.eql('PAYMENT_USER_AUTH_REQUIRED'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers - terminal only -> UserAuthRequired",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] MC/user-missing -> HTTP ' + pm.response.code);",
+                  "pm.test('MC/user-missing: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('MC/user-missing: code is MerchantConfiguration:Auth:UserAuthRequired - prompt operator login, then retry', () => pm.expect(actual).to.eql('MerchantConfiguration:Auth:UserAuthRequired'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Provisioned device, session expired",
+      "description": "THE CASE THAT MOTIVATED THE CHANGE. Before, this was indistinguishable from 'operator missing', so the TPE prompted for a login that could not possibly fix it: the operator signs in, is refused again, and there is no path out.\n\nSet {{expiredSessionToken}} to a session token that has aged past its expiry (take one, wait out the TTL, paste it). Without it these report a NOTE and skip rather than failing the run.",
+      "item": [
+        {
+          "name": "Payment impayes - expired session -> TERMINAL_SESSION_EXPIRED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{expiredSessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{billCode}}\",\n      \"valeurChamp\": \"123456\"\n    }\n  ],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('expiredSessionToken') && !pm.environment.get('expiredSessionToken')) { pm.test('NOTE: set {{expiredSessionToken}} to run the expired-session cases', () => true); return; }",
+                  "console.log('[RESULT] Payment/expired -> HTTP ' + pm.response.code);",
+                  "pm.test('Payment/expired: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('Payment/expired: code is PAYMENT_TERMINAL_SESSION_EXPIRED - re-run terminal login silently, do NOT prompt the operator', () => pm.expect(actual).to.eql('PAYMENT_TERMINAL_SESSION_EXPIRED'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers - expired session -> TerminalSessionExpired",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{expiredSessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('expiredSessionToken') && !pm.environment.get('expiredSessionToken')) { pm.test('NOTE: set {{expiredSessionToken}} to run the expired-session cases', () => true); return; }",
+                  "console.log('[RESULT] MC/expired -> HTTP ' + pm.response.code);",
+                  "pm.test('MC/expired: 401 (unchanged - the refinement is additive)', () => pm.response.to.have.status(401));",
+                  "const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const actual = (body.error && body.error.code) || body.code || '(none)';",
+                  "pm.test('MC/expired: code is MerchantConfiguration:Auth:TerminalSessionExpired - re-run terminal login silently, do NOT prompt the operator', () => pm.expect(actual).to.eql('MerchantConfiguration:Auth:TerminalSessionExpired'));",
+                  "if (body.error && body.error.message) console.log('   message: ' + body.error.message);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Must keep working",
+      "description": "The refinement must not have moved the status or broken the satisfied path. A TPE that knows none of the new codes has to behave exactly as it did.",
+      "item": [
+        {
+          "name": "Payment impayes - garbage session token -> still 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "not-a-real-token",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [\n    {\n      \"nomChamp\": \"{{billCode}}\",\n      \"valeurChamp\": \"123456\"\n    }\n  ],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a presented-but-invalid credential is still refused 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers - terminal + operator -> gate passes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run the satisfied case', () => true); return; }",
+                  "pm.test('gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate is downstream, not auth: ' + pm.response.text().slice(0, 160));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "softposSerial",
+      "value": "06e2ab6a934d214f",
+      "description": "device code (ANDROID_ID) = Terminals.SerialNumber of SoftPOS 18000003 on .132"
+    },
+    {
+      "key": "terminalCode",
+      "value": "18000003"
+    },
+    {
+      "key": "pdvCode",
+      "value": "1800000003"
+    },
+    {
+      "key": "operatorCode",
+      "value": "789"
+    },
+    {
+      "key": "billerCode",
+      "value": "1006"
+    },
+    {
+      "key": "billCode",
+      "value": "01"
+    },
+    {
+      "key": "typeCanal",
+      "value": "1"
+    },
+    {
+      "key": "fatouratiPaymentMode",
+      "value": "1"
+    },
+    {
+      "key": "terminalId",
+      "value": ""
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    },
+    {
+      "key": "expiredSessionToken",
+      "value": "",
+      "description": "a session token past its expiry; leave empty to skip folder 3"
+    }
+  ]
+}

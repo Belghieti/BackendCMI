@@ -1,0 +1,60 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.UserActorAssignments
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.UserActorAssignments;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/UserActorAssignments/EditModal" autocomplete="off">
+    <abp-modal id="UserActorAssignmentEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    
+                    <abp-input asp-for="UserActorAssignment.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+                    
+
+            <abp-input asp-for="UserActorAssignment.UserId"    />
+
+
+            <abp-input asp-for="UserActorAssignment.ActorId"    />
+
+
+            <abp-select asp-for="UserActorAssignment.AssignedActorType"    />
+
+
+            <abp-input asp-for="UserActorAssignment.IsActive"    />
+
+
+            <abp-input asp-for="UserActorAssignment.AssignedBy"    />
+
+            <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="UserActorAssignment.ExpiresAt"  />
+
+            <abp-input asp-for="UserActorAssignment.Reason"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

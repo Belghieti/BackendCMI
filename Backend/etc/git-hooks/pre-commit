@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# CMIBills local test gate (git pre-commit).
+#
+# Runs `dotnet test` for the test projects listed in etc/git-hooks/test-gate.projects
+# that belong to the services touched by the STAGED files, and blocks the commit on
+# any failure or build error. If a shared package is touched
+# (services/posauthclient, services/shared, services/shared-authorization) every
+# listed project runs, because all consumers depend on it.
+#
+# The list is curated: only projects that are KNOWN TO COMPILE are in it (see the
+# survey note in the file). Add a project there once you have seen it green.
+#
+# Bypass (loud, on purpose):   SKIP_TEST_GATE=1 git commit ...
+# Install:                     etc/git-hooks/install.sh   (or install.ps1)
+# ---------------------------------------------------------------------------
+set -uo pipefail
+
+if [ "${SKIP_TEST_GATE:-0}" = "1" ]; then
+  echo ">> test gate SKIPPED (SKIP_TEST_GATE=1) — say so in the commit message." >&2
+  exit 0
+fi
+
+REPO="$(git rev-parse --show-toplevel)"
+LIST="$REPO/etc/git-hooks/test-gate.projects"
+[ -f "$LIST" ] || { echo ">> test gate: $LIST missing — nothing to run" >&2; exit 0; }
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$STAGED" ] && exit 0
+
+# Only code/config changes trigger the gate. Docs, planning, postman, scripts do not.
+if ! echo "$STAGED" | grep -qE '\.(cs|csproj|props|json|xml|proto|sql)$'; then
+  echo ">> test gate: no code/config staged — skipped" >&2
+  exit 0
+fi
+
+# Which service folders are touched (services/<name>/ ...), and are shared packages among them?
+TOUCHED="$(echo "$STAGED" | grep -oE '^services/[^/]+' | sort -u)"
+RUN_ALL=0
+echo "$TOUCHED" | grep -qE '^services/(posauthclient|shared|shared-authorization)$' && RUN_ALL=1
+# apps/ or gateways/ changes have no test projects (see AGENTS.md) — nothing to gate there.
+
+declare -a TO_RUN=()
+while IFS= read -r line; do
+  line="${line%%#*}"; line="$(echo "$line" | xargs)"
+  [ -z "$line" ] && continue
+  svc="$(echo "$line" | grep -oE '^services/[^/]+')"
+  if [ "$RUN_ALL" = "1" ] || echo "$TOUCHED" | grep -qxF "$svc"; then
+    TO_RUN+=("$line")
+  fi
+done < "$LIST"
+
+if [ "${#TO_RUN[@]}" -eq 0 ]; then
+  echo ">> test gate: touched services have no listed test project — skipped ($(echo "$TOUCHED" | tr '\n' ' '))" >&2
+  exit 0
+fi
+
+echo ">> test gate: running ${#TO_RUN[@]} test project(s) [RUN_ALL=$RUN_ALL]" >&2
+FAIL=0
+LOG="$(mktemp)"
+for p in "${TO_RUN[@]}"; do
+  echo "   -> dotnet test $p" >&2
+  # One run; the exit code is the verdict, the grep only surfaces the summary lines.
+  if ( cd "$REPO" && dotnet test "$p" --nologo -v q >"$LOG" 2>&1 ); then
+    grep -E 'Passed!|Total tests' "$LOG" | sed 's/^/      /' >&2
+  else
+    grep -E 'Failed!|Failed |error CS|error NU|Build FAILED' "$LOG" | head -20 | sed 's/^/      /' >&2
+    echo "   !! FAILED: $p" >&2; FAIL=1
+  fi
+done
+rm -f "$LOG"
+
+if [ "$FAIL" = "1" ]; then
+  echo ">> test gate: BLOCKED — fix the failures (or SKIP_TEST_GATE=1 and say why in the message)." >&2
+  exit 1
+fi
+echo ">> test gate: green" >&2
+exit 0

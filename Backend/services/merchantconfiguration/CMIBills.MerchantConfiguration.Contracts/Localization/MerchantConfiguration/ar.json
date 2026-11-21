@@ -1,0 +1,11 @@
+{
+  "Culture": "ar",
+  "Texts": {
+    "Exception:FatouratiConnection:HttpError": "خطأ HTTP عند استدعاء Fatourati. الحالة: {0}",
+    "Exception:FatouratiConnection:Unexpected": "خطأ غير متوقع عند استدعاء Fatourati.",
+    "Log:Http:SoapRequest": "طلب SOAP لـ {operation}:\n{body}",
+    "Log:Http:SoapResponse": "استجابة SOAP لـ {operation}:\n{body}",
+    "MerchantConfiguration:Auth:TerminalSessionExpired": "انتهت صلاحية جلسة هذه الطرفية. أعد تسجيل دخول الطرفية ثم حاول مرة أخرى.",
+    "MerchantConfiguration:Auth:UserAuthRequired": "يجب على المشغّل تسجيل الدخول للمتابعة."
+  }
+}

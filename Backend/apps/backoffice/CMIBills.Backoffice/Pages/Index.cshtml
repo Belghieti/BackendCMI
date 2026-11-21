@@ -1,0 +1,27 @@
+﻿@page
+@model CMIBills.Backoffice.Pages.IndexModel
+@using CMIBills.Backoffice.Navigation
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using Volo.Abp.Users
+@inject ICurrentUser CurrentUser
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = "Welcome";
+    PageLayout.Content.MenuItemName = BackofficeMenus.Home;
+}
+<abp-card>
+    <abp-card-body>
+        <h2>
+            About This Project
+        </h2>
+
+        <p>
+            This is a startup template to build your own Microservice Solution on top of the <a href="https://abp.io?ref=tmpl" target="_blank">ABP Platform</a>.
+        </p>
+
+        <hr/>
+        <p class="text-end">
+            <a href="https://abp.io?ref=tmpl" target="_blank">abp.io</a>
+        </p>
+    </abp-card-body>
+</abp-card>

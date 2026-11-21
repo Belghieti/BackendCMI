@@ -1,0 +1,13 @@
+﻿{
+  "packages": {
+    "POSAuthClient": {
+      "path": "POSAuthClient/POSAuthClient.abppkg"
+    },
+    "POSAuthClient.Tests": {
+      "path": "POSAuthClient.Tests/POSAuthClient.Tests.abppkg"
+    },
+    "POSAuthClient.Contracts": {
+      "path": "POSAuthClient.Contracts/POSAuthClient.Contracts.abppkg"
+    }
+  }
+}

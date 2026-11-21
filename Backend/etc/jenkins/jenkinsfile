@@ -1,0 +1,431 @@
+pipeline {
+    agent any
+    
+    parameters {
+        choice(
+            name: 'DEPLOYMENT_MODE',
+            choices: ['SINGLE_SERVICE', 'ALL_SERVICES', 'GATEWAYS', 'APPS'],
+            description: 'Select deployment mode'
+        )
+        choice(
+            name: 'SERVICE_NAME',
+            choices: [
+                'administration',
+                'audit-logging',
+                'creances',
+                'file-management',
+                'gdpr',
+                'identity',
+                'integration',
+                'language',
+                'merchantconfiguration',
+                'notification',
+                'payment',
+                'posauthentication',
+                'reconciliation',
+                'saas',
+                'web-gateway',
+                'public-gateway',
+                'auth-server',
+                'backoffice',
+                'web',
+                'public'
+            ],
+            description: 'Select service to deploy (only for SINGLE_SERVICE mode)'
+        )
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'staging', 'production'],
+            description: 'Target environment'
+        )
+        string(
+            name: 'GIT_BRANCH',
+            defaultValue: 'main',
+            description: 'Git branch to build from'
+        )
+        booleanParam(
+            name: 'SKIP_TESTS',
+            defaultValue: false,
+            description: 'Skip running tests'
+        )
+        booleanParam(
+            name: 'FORCE_REBUILD',
+            defaultValue: false,
+            description: 'Force rebuild even if no changes detected'
+        )
+        choice(
+            name: 'DATABASE_TYPE',
+            choices: ['postgresql', 'oracle'],
+            description: 'Database type for deployment'
+        )
+        booleanParam(
+            name: 'RUN_SECURITY_SCAN',
+            defaultValue: true,
+            description: 'Run security scanning with Nexus IQ'
+        )
+        booleanParam(
+            name: 'RUN_PERFORMANCE_TESTS',
+            defaultValue: false,
+            description: 'Run performance tests'
+        )
+    }
+    
+    environment {
+        // Primary Docker Registry - Nexus (recommended)
+        DOCKER_REGISTRY = 'nexus:8082'
+        // Fallback Docker Registry - Local
+        DOCKER_REGISTRY_FALLBACK = '192.168.88.132:5001'
+        DOCKER_NETWORK = 'cmibills'
+        HOST_IP = 'host-gateway'
+        DOTNET_VERSION = 'net9.0'
+        SOLUTION_PATH = '.'
+        RABBITMQ_HOST = 'rabbitmq'
+
+        // Database Configuration
+        POSTGRES_CONNECTION_STRING = credentials('postgres-connection-string')
+        ORACLE_CONNECTION_STRING = credentials('oracle-connection-string')
+
+        // Nexus Configuration
+        NEXUS_URL = 'http://nexus:8081'
+        NEXUS_CREDENTIALS = credentials('nexus-credentials')
+
+        // Security and Monitoring
+        SONARQUBE_URL = 'http://sonarqube:9000'
+        IQ_SERVER_URL = 'http://nexusiq:8070'
+        
+        // Service definitions
+        SERVICES_CONFIG = '''
+        {
+            "administration": {"path": "services/administration/CMIBills.AdministrationService", "httpPort": 44301, "grpcPort": 7001},
+            "audit-logging": {"path": "services/audit-logging/CMIBills.AuditLoggingService", "httpPort": 44302, "grpcPort": 7002},
+            "creances": {"path": "services/creances/CMIBills.Creances", "httpPort": 44303, "grpcPort": 7003},
+            "file-management": {"path": "services/file-management/CMIBills.FileManagementService", "httpPort": 44304, "grpcPort": 7004},
+            "gdpr": {"path": "services/gdpr/CMIBills.GdprService", "httpPort": 44305, "grpcPort": 7005},
+            "identity": {"path": "services/identity/CMIBills.IdentityService", "httpPort": 44306, "grpcPort": 7006},
+            "integration": {"path": "services/integration/CMIBills.Integration", "httpPort": 44300, "grpcPort": 7010},
+            "language": {"path": "services/language/CMIBills.LanguageService", "httpPort": 44307, "grpcPort": 7007},
+            "merchantconfiguration": {"path": "services/merchantconfiguration/CMIBills.MerchantConfiguration", "httpPort": 44308, "grpcPort": 7008},
+            "notification": {"path": "services/notification/CMIBills.Notification", "httpPort": 44309, "grpcPort": 7009},
+            "payment": {"path": "services/payment/CMIBills.Payment", "httpPort": 44310, "grpcPort": 7011},
+            "posauthentication": {"path": "services/posauthentication/CMIBills.POSAuthentication", "httpPort": 44311, "grpcPort": 7012},
+            "reconciliation": {"path": "services/reconciliation/CMIBills.Reconciliation", "httpPort": 44312, "grpcPort": 7013},
+            "saas": {"path": "services/saas/CMIBills.SaasService", "httpPort": 44313, "grpcPort": 7014},
+            "web-gateway": {"path": "gateways/web/CMIBills.WebGateway", "httpPort": 44320, "grpcPort": 0},
+            "public-gateway": {"path": "gateways/public/CMIBills.PublicGateway", "httpPort": 44321, "grpcPort": 0},
+            "auth-server": {"path": "apps/auth-server/CMIBills.AuthServer", "httpPort": 44330, "grpcPort": 0},
+            "backoffice": {"path": "apps/backoffice/CMIBills.Backoffice", "httpPort": 44331, "grpcPort": 0},
+            "web": {"path": "apps/web/CMIBills.Web", "httpPort": 44332, "grpcPort": 0},
+            "public": {"path": "apps/public/CMIBills.Web.Public", "httpPort": 44333, "grpcPort": 0}
+        }
+        '''
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    echo "Checking out branch: ${params.GIT_BRANCH}"
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "*/${params.GIT_BRANCH}"]],
+                        userRemoteConfigs: [[
+                            url: env.GIT_URL,
+                            credentialsId: 'gitlab-credentials'
+                        ]]
+                    ])
+                }
+            }
+        }
+        
+        stage('Determine Services to Deploy') {
+            steps {
+                script {
+                    def servicesToDeploy = []
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    
+                    switch(params.DEPLOYMENT_MODE) {
+                        case 'SINGLE_SERVICE':
+                            servicesToDeploy = [params.SERVICE_NAME]
+                            break
+                        case 'ALL_SERVICES':
+                            servicesToDeploy = servicesConfig.keySet().toList()
+                            break
+                        case 'GATEWAYS':
+                            servicesToDeploy = ['web-gateway', 'public-gateway']
+                            break
+                        case 'APPS':
+                            servicesToDeploy = ['auth-server', 'backoffice', 'web', 'public']
+                            break
+                    }
+                    
+                    env.SERVICES_TO_DEPLOY = servicesToDeploy.join(',')
+                    echo "Services to deploy: ${env.SERVICES_TO_DEPLOY}"
+                }
+            }
+        }
+        
+        stage('Restore Dependencies') {
+            steps {
+                script {
+                    echo "Restoring NuGet packages..."
+                    powershell '''
+                        dotnet restore ${env:SOLUTION_PATH}
+                    '''
+                }
+            }
+        }
+        
+        stage('Run Tests') {
+            when {
+                expression { !params.SKIP_TESTS }
+            }
+            steps {
+                script {
+                    echo "Running tests..."
+                    powershell '''
+                        $testProjects = Get-ChildItem -Path . -Recurse -Filter "*.Tests.csproj"
+                        foreach ($project in $testProjects) {
+                            Write-Host "Testing: $($project.FullName)"
+                            dotnet test $project.FullName --configuration Release --no-restore --logger "trx;LogFileName=test_results.trx"
+                        }
+                    '''
+                }
+            }
+            post {
+                always {
+                    junit '**/test_results.trx'
+                }
+            }
+        }
+
+        stage('Security Scan') {
+            when {
+                expression { params.RUN_SECURITY_SCAN && !params.SKIP_TESTS }
+            }
+            steps {
+                script {
+                    echo "🔍 Running security scan with Nexus IQ..."
+
+                    // Run Nexus IQ security scan
+                    sh '''
+                        # Install Nexus IQ CLI if not available
+                        if ! command -v nexus-iq-cli &> /dev/null; then
+                            curl -s https://download.sonatype.com/clm/scanner/nexus-iq-cli-latest.jar -o nexus-iq-cli.jar
+                        fi
+
+                        # Run security scan
+                        java -jar nexus-iq-cli.jar -s ${IQ_SERVER_URL} -a ${NEXUS_CREDENTIALS_USR}:${NEXUS_CREDENTIALS_PSW} -i cmibills-${SERVICE_NAME} || echo "Security scan completed with warnings"
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'iq-report.html', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Database Migration Check') {
+            when {
+                expression { params.DATABASE_TYPE == 'oracle' }
+            }
+            steps {
+                script {
+                    echo "🔄 Checking PostgreSQL to Oracle migration status..."
+
+                    // Verify Oracle connectivity and run migration if needed
+                    sh '''
+                        echo "Testing Oracle connection..."
+                        # Add Oracle client connectivity test here
+                        # docker exec oracle-db sqlplus cmibills/CMIBills2025! @migration-status.sql
+
+                        echo "Oracle migration check completed"
+                    '''
+                }
+            }
+        }
+
+        stage('Performance Tests') {
+            when {
+                expression { params.RUN_PERFORMANCE_TESTS }
+            }
+            steps {
+                script {
+                    echo "⚡ Running performance tests..."
+
+                    sh '''
+                        # Run performance tests if available
+                        if [ -f "performance-tests.jmx" ]; then
+                            echo "Running JMeter performance tests..."
+                            jmeter -n -t performance-tests.jmx -l performance-results.jtl
+                        else
+                            echo "No performance tests defined, skipping..."
+                        fi
+                    '''
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'performance-results.jtl', allowEmptyArchive: true
+                    perfReport 'performance-results.jtl'
+                }
+            }
+        }
+
+        stage('Build and Deploy Services') {
+            steps {
+                script {
+                    def servicesConfig = readJSON text: env.SERVICES_CONFIG
+                    def servicesToDeploy = env.SERVICES_TO_DEPLOY.split(',')
+                    
+                    servicesToDeploy.each { serviceName ->
+                        stage("Deploy ${serviceName}") {
+                            def serviceConfig = servicesConfig[serviceName]
+                            if (serviceConfig) {
+                                deployService(serviceName, serviceConfig)
+                            } else {
+                                error "Service configuration not found for: ${serviceName}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    post {
+        success {
+            echo "✅ Deployment completed successfully!"
+            // Send notification (Slack, Teams, Email, etc.)
+        }
+        failure {
+            echo "❌ Deployment failed!"
+            // Send failure notification
+        }
+        always {
+            cleanWs()
+        }
+    }
+}
+
+def deployService(String serviceName, Map serviceConfig) {
+    echo "🚀 Deploying service: ${serviceName}"
+
+    def servicePath = serviceConfig.path
+    def httpPort = serviceConfig.httpPort
+    def grpcPort = serviceConfig.grpcPort
+    def imageNameBase = "cmibills.${serviceName}".toLowerCase().replaceAll('_', '.')
+    def imageName = "${env.DOCKER_REGISTRY}/${imageNameBase}".toLowerCase()
+    def containerName = "cmibills_${serviceName}".toLowerCase().replaceAll('-', '_')
+
+    // Database configuration based on parameter
+    def databaseConfig = ""
+    if (params.DATABASE_TYPE == 'oracle') {
+        databaseConfig = "-e Database__ConnectionString=\"${env.ORACLE_CONNECTION_STRING}\""
+    } else {
+        databaseConfig = "-e Database__ConnectionString=\"${env.POSTGRES_CONNECTION_STRING}\""
+    }
+    
+    powershell """
+        # Navigate to service directory
+        Set-Location -Path "${servicePath}"
+        
+        # Build and publish
+        Write-Host "Building ${serviceName}..."
+        dotnet publish -c Release -o ./bin/Release/${env.DOTNET_VERSION}/publish/
+        
+        # Build Docker image
+        Write-Host "Building Docker image: ${imageName}"
+        docker build -t ${imageName}:latest -t ${imageName}:${env.BUILD_NUMBER} -f ./Dockerfile .
+        
+        # Push to Nexus registry with authentication
+        Write-Host "Pushing to Nexus registry..."
+        docker login ${env.DOCKER_REGISTRY} -u ${env.NEXUS_CREDENTIALS_USR} -p ${env.NEXUS_CREDENTIALS_PSW}
+        docker push ${imageName}:latest
+        docker push ${imageName}:${env.BUILD_NUMBER}
+
+        # Also push to fallback registry if needed
+        if (${env.DOCKER_REGISTRY} -ne ${env.DOCKER_REGISTRY_FALLBACK}) {
+            Write-Host "Pushing to fallback registry..."
+            docker login ${env.DOCKER_REGISTRY_FALLBACK} -u ${env.NEXUS_CREDENTIALS_USR} -p ${env.NEXUS_CREDENTIALS_PSW}
+            docker tag ${imageName}:latest ${env.DOCKER_REGISTRY_FALLBACK}/${imageNameBase}:latest
+            docker tag ${imageName}:${env.BUILD_NUMBER} ${env.DOCKER_REGISTRY_FALLBACK}/${imageNameBase}:${env.BUILD_NUMBER}
+            docker push ${env.DOCKER_REGISTRY_FALLBACK}/${imageNameBase}:latest
+            docker push ${env.DOCKER_REGISTRY_FALLBACK}/${imageNameBase}:${env.BUILD_NUMBER}
+        }
+        
+        # Check if update needed
+        \$localImageId = docker images -q ${imageName}:latest
+        \$remoteManifest = docker manifest inspect ${imageName}:latest 2>&1
+        
+        if (${params.FORCE_REBUILD} -or \$LASTEXITCODE -ne 0) {
+            Write-Host "Deploying new version..."
+            
+            # Pull latest image
+            docker pull ${imageName}:latest
+            
+            # Stop and remove existing container
+            \$containerId = docker ps -aq -f "name=${containerName}"
+            if (\$containerId) {
+                Write-Host "Stopping existing container..."
+                docker stop \$containerId
+                docker rm -f \$containerId
+            }
+            
+            # Prepare docker run command
+            \$dockerRunCmd = @(
+                "docker", "run", "-d",
+                "--name", "${containerName}",
+                "--network", "${env.DOCKER_NETWORK}",
+                "--add-host", "localhost:${env.HOST_IP}",
+                "--restart", "unless-stopped",
+                "-e", "ASPNETCORE_ENVIRONMENT=${params.ENVIRONMENT}",
+                "-e", "RabbitMQ__Connections__Default__HostName=${env.RABBITMQ_HOST}"
+            )
+
+            # Add database configuration based on type
+            if ("${params.DATABASE_TYPE}" -eq "oracle") {
+                \$dockerRunCmd += @("-e", "Database__ConnectionString=${env.ORACLE_CONNECTION_STRING}")
+                Write-Host "Using Oracle Database configuration"
+            } else {
+                \$dockerRunCmd += @("-e", "Database__ConnectionString=${env.POSTGRES_CONNECTION_STRING}")
+                Write-Host "Using PostgreSQL Database configuration"
+            }
+            
+            # Add HTTP port mapping
+            if (${httpPort} -gt 0) {
+                \$dockerRunCmd += @("-p", "${httpPort}:${httpPort}")
+                \$dockerRunCmd += @("-e", "Kestrel__Endpoints__Http__Url=http://${env.HOST_IP}:${httpPort}")
+            }
+            
+            # Add gRPC port mapping if applicable
+            if (${grpcPort} -gt 0) {
+                \$dockerRunCmd += @("-p", "${grpcPort}:${grpcPort}")
+                \$dockerRunCmd += @("-e", "Kestrel__Endpoints__gRPC__Url=http://${env.HOST_IP}:${grpcPort}")
+            }
+            
+            # Add image name
+            \$dockerRunCmd += "${imageName}:latest"
+            
+            # Run container
+            Write-Host "Starting container: ${containerName}"
+            & \$dockerRunCmd[0] \$dockerRunCmd[1..\$dockerRunCmd.Length]
+            
+            # Wait for container to be healthy
+            Start-Sleep -Seconds 5
+            \$containerStatus = docker inspect -f '{{.State.Status}}' ${containerName}
+            if (\$containerStatus -eq "running") {
+                Write-Host "✅ ${serviceName} deployed successfully!"
+            } else {
+                Write-Host "❌ ${serviceName} deployment failed!"
+                docker logs ${containerName}
+                exit 1
+            }
+        } else {
+            Write-Host "No updates needed for ${serviceName}"
+        }
+        
+        # Return to root
+        Set-Location -Path "${env.SOLUTION_PATH}"
+    """
+}

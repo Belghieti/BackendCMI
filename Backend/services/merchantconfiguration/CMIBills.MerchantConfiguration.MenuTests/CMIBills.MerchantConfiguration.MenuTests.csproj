@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    Focused, dependency-light test project for the actor-conditioned TPE/SoftPOS menu feature.
+    It exercises the PURE resolution + composition logic (MenuVisibilityResolution / TpeMenuComposer)
+    without ABP infrastructure, so it restores and runs in the offline build environment where the
+    full CMIBills.MerchantConfiguration.Tests project cannot restore (its own pinned package versions
+    trigger NU1101/NU1605 offline). See report notes.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.1" />
+    <PackageReference Include="Shouldly" Version="4.2.1" />
+    <PackageReference Include="NSubstitute" Version="5.3.0" />
+    <!-- SQLite (in-memory) to prove the filtered soft-delete unique index at the DB level (review A1). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.4" />
+  </ItemGroup>
+
+  <!--
+    S0.4 golden master: the committed copy of the CREATE VIEW text for vw_terminal_configuration2.
+    TerminalConfigurationViewGoldenMasterTests compares the migration's live Up() SQL against this file
+    (and against a pinned SHA-256), so a silent change to the TPE's data contract fails the build.
+    NOTE: the folder is deliberately NOT called "Artifacts" — services/merchantconfiguration/.gitignore
+    ignores "artifacts/", which would silently keep the golden file out of the repository.
+  -->
+  <ItemGroup>
+    <None Include="GoldenMaster\vw_terminal_configuration2.golden.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CMIBills.MerchantConfiguration\CMIBills.MerchantConfiguration.csproj" />
+    <ProjectReference Include="..\CMIBills.MerchantConfiguration.Contracts\CMIBills.MerchantConfiguration.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

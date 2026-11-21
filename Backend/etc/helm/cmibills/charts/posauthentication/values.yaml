@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/posauthentication"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

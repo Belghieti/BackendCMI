@@ -1,0 +1,1403 @@
+{
+  "info": {
+    "name": "CMIBills · Fatourati modeID — one vocabulary, translated at the wire (Payment × MC)",
+    "description": "\nBuilds: fatourati-modeid-parity.postman_collection.json   (REQ-06 — one assertion set per use case)\n\nWHAT IT PROVES (ADR-002 — one payment-method vocabulary, translated only at the wire)\n  Payment (/api/payment/extractive/impayes) and MerchantConfiguration (/api/merchantconfiguration/extractive/*)\n  take the TPE's INTERNAL payment-method code (1 card · 2 QR · 3 cash · 4 cheque), select the Fatourati MAC key\n  by that internal code, and put Fatourati's own <modeID> (1 / 2 / 4) on the SOAP wire — through ONE shared mapper.\n    - card / cash / cheque on impayés AND on billers / bills: never FATOURATI_SYSTEM_KEY_NOT_FOUND, never\n      PAYMENT_UNSUPPORTED_PAYMENT_METHOD — the same internal-code key row serves both services\n    - QR (2) on any Fatourati SOAP path: 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD (decision Q2, fail loud)\n    - a code outside 1-4: 400 validation (the ^[1-4]$ contract rule), on both services\n\nPRECONDITIONS on the target env\n  FatouratiSystemKeys rows for the merchant that owns the PDV, in INTERNAL codes: (op, 9, \"1\"), (op, 9, \"3\"), (op, 9, \"4\").\n  Both services deployed from a build carrying B3G.CMIBills.Shared >= 0.0.4.\n\nLOG EVIDENCE (run on the box right after the collection)\n  docker logs --since 15m <payment-container> 2>&1 | grep -oE '<modeID[^>]*>[^<]*' | sort | uniq -c\n  docker logs --since 15m <mc-container>      2>&1 | grep -oE '<modeID[^>]*>[^<]*' | sort | uniq -c\n  Expected on BOTH services: cash requests carry >2<, card >1<, cheque >4<; no empty <modeID></modeID>; one value per method.\n\nENV (cmibills.postman_environment.json): gateway, operatorToken (Bearer of a logged-in operator — needed when the PDV's\n  auth requirement is null / 1 / 3 = terminal + operator; when empty those cases report NOTE and skip instead of failing).\nCOLLECTION VARS (defaults = .132 dev SoftPOS 18000003 on PDV 1800000003): edit for another env.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Setup",
+      "description": "SoftPOS login → {{terminalId}} (X-Terminal-ID must be the terminal GUID) + {{sessionToken}}.",
+      "item": [
+        {
+          "name": "softpos-login (terminal session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/posauthentication/terminals/softpos-login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "softpos-login"
+              ]
+            },
+            "description": "Body: serialNumber = the device code stored in Terminals.SerialNumber (ANDROID_ID in prod).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"{{softposSerial}}\",\n  \"terminalCode\": \"{{terminalCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('softpos-login 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const tid = j.id || j.terminalId || j.terminalInternalId || pm.collectionVariables.get('terminalId');",
+                  "pm.test('session token returned', () => pm.expect(j.sessionToken).to.be.a('string').and.not.empty);",
+                  "pm.test('terminal GUID resolved (from response or {{terminalId}} var)', () => pm.expect(tid, 'set {{terminalId}} if the login response carries no id').to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('sessionToken', j.sessionToken);",
+                  "if (tid) pm.collectionVariables.set('terminalId', tid);",
+                  "if (j.terminalCode) pm.collectionVariables.set('terminalCode', j.terminalCode);",
+                  "if (j.pdvCode) pm.collectionVariables.set('pdvCode', j.pdvCode);",
+                  "console.log('[SETUP] terminalId=' + tid + ' terminalCode=' + j.terminalCode + ' pdvCode=' + j.pdvCode);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 · Same key row on both services  (internal codes 1 / 3 / 4)",
+      "description": "The key is selected by the INTERNAL code on both services, so one FatouratiSystemKeys row per method serves impayés AND the catalogue. Before ADR-002 cash consulted as 3 (Payment override) and confirmed as 2 (Payment mapper), while MC forwarded 3 raw.",
+      "item": [
+        {
+          "name": "Payment impayés · card (1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"1\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[1] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('impayés card: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('impayés card: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('impayés card: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · cash (3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"3\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[3] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('impayés cash: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('impayés cash: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('impayés cash: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · cheque (4)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"4\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[4] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('impayés cheque: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('impayés cheque: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('impayés cheque: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · card (1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode=1&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "1"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[1] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC billers card: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC billers card: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC billers card: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · cash (3)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode=3&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "3"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[3] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC billers cash: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC billers cash: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC billers cash: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · cheque (4)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode=4&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "4"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[4] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC billers cheque: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC billers cheque: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC billers cheque: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · card (1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode=1&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "1"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[1] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC bills card: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC bills card: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC bills card: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · cash (3)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode=3&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "3"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[3] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC bills cash: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC bills cash: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC bills cash: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · cheque (4)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode=4&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "4"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[4] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "const body = pm.response.text();",
+                  "pm.test('MC bills cheque: auth gate passed (not 401)', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "pm.test('MC bills cheque: key row found for the internal code (no FATOURATI_SYSTEM_KEY_NOT_FOUND)', () => pm.expect(body).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));",
+                  "pm.test('MC bills cheque: method accepted at the boundary (no PAYMENT_UNSUPPORTED_PAYMENT_METHOD)', () => pm.expect(body).to.not.include('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 here = downstream Fatourati / test data (e.g. 902), not the modeID boundary: ' + body.slice(0,200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Fail loud  (decision Q2 + the ^[1-4]$ contract rule)",
+      "description": "QR (2) never goes to the Fatourati SOAP API: 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD on both services. A code outside 1-4 is refused by DTO validation before anything is built. Neither case may ever reach the key store or the wire.",
+      "item": [
+        {
+          "name": "Payment impayés · QR (2) → 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"2\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[2] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('impayés QR: 400', () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "const code = (j.error && j.error.code) || j.code;",
+                  "pm.test('impayés QR: code PAYMENT_UNSUPPORTED_PAYMENT_METHOD (fail loud, never an empty modeID)', () => pm.expect(code).to.eql('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · QR (2) → 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode=2&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "2"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[2] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers QR: 400', () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "const code = (j.error && j.error.code) || j.code;",
+                  "pm.test('MC billers QR: code PAYMENT_UNSUPPORTED_PAYMENT_METHOD (fail loud, never an empty modeID)', () => pm.expect(code).to.eql('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · QR (2) → 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode=2&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "2"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[2] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC bills QR: 400', () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "const code = (j.error && j.error.code) || j.code;",
+                  "pm.test('MC bills QR: code PAYMENT_UNSUPPORTED_PAYMENT_METHOD (fail loud, never an empty modeID)', () => pm.expect(code).to.eql('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC forms · QR (2) → 400 PAYMENT_UNSUPPORTED_PAYMENT_METHOD",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/forms?PaymentMode=2&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}&BillCode={{billCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "forms"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "2"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                },
+                {
+                  "key": "BillCode",
+                  "value": "{{billCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[2] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC forms QR: 400', () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "const code = (j.error && j.error.code) || j.code;",
+                  "pm.test('MC forms QR: code PAYMENT_UNSUPPORTED_PAYMENT_METHOD (fail loud, never an empty modeID)', () => pm.expect(code).to.eql('PAYMENT_UNSUPPORTED_PAYMENT_METHOD'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · 9 → 400 validation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"9\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[9] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('impayés 9: 400 validation', () => pm.response.to.have.status(400));",
+                  "pm.test('impayés 9: PaymentMode refused by the ^[1-4]$ contract rule', () => pm.expect(pm.response.text()).to.match(/paymentMode/i));",
+                  "pm.test('impayés 9: never reached the key store', () => pm.expect(pm.response.text()).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · 9 → 400 validation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode=9&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "9"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[9] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers 9: 400 validation', () => pm.response.to.have.status(400));",
+                  "pm.test('MC billers 9: PaymentMode refused by the ^[1-4]$ contract rule', () => pm.expect(pm.response.text()).to.match(/paymentMode/i));",
+                  "pm.test('MC billers 9: never reached the key store', () => pm.expect(pm.response.text()).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · 9 → 400 validation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode=9&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "9"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.request.headers.remove('Authorization'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 401 && !pm.environment.get('operatorToken')) { pm.test('NOTE: 401 — this PDV requires an operator; set {{operatorToken}} to run this case', () => true); return; }",
+                  "console.log('[RESULT] paymentMode=[9] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC bills 9: 400 validation', () => pm.response.to.have.status(400));",
+                  "pm.test('MC bills 9: PaymentMode refused by the ^[1-4]$ contract rule', () => pm.expect(pm.response.text()).to.match(/paymentMode/i));",
+                  "pm.test('MC bills 9: never reached the key store', () => pm.expect(pm.response.text()).to.not.include('FATOURATI_SYSTEM_KEY_NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "softposSerial",
+      "value": "bb71532fc918c31c",
+      "description": "device code (ANDROID_ID) = Terminals.SerialNumber of SoftPOS 18000003"
+    },
+    {
+      "key": "terminalCode",
+      "value": "18000003",
+      "description": "8-digit terminal code (ExternalTerminalId); overwritten from login response"
+    },
+    {
+      "key": "pdvCode",
+      "value": "1800000003",
+      "description": "PDV code; overwritten from login response"
+    },
+    {
+      "key": "operatorCode",
+      "value": "789",
+      "description": "deprecated body field, ignored by the server (operator is derived from the PDV)"
+    },
+    {
+      "key": "billerCode",
+      "value": "9999"
+    },
+    {
+      "key": "billCode",
+      "value": "01"
+    },
+    {
+      "key": "typeCanal",
+      "value": "9"
+    },
+    {
+      "key": "terminalId",
+      "value": "",
+      "description": "terminal GUID — set by Setup from the login response; fill manually if the response has no id"
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.MerchantConfiguration.Permissions
+@using CMIBills.MerchantConfiguration.Web.Pages.TerminalModels
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["TerminalModels"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.TerminalModels;
+
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/TerminalModels/index.js" />
+    <script>
+        window.terminalBrandDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalBrandDictionary));
+    </script>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.TerminalModels.Create))
+    {
+        <abp-button id="NewTerminalModelButton" text="@L["NewTerminalModel"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="TerminalBrandIdFilter" label="@L["TerminalBrandId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ModelNameFilter" label="@L["ModelName"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ModelNumberFilter" label="@L["ModelNumber"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ReleaseDateFilterMin" label="@L["MinReleaseDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ReleaseDateFilterMax" label="@L["MaxReleaseDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="EndOfLifeDateFilterMin" label="@L["MinEndOfLifeDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="EndOfLifeDateFilterMax" label="@L["MaxEndOfLifeDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-input asp-for="DimensionsFilter" label="@L["Dimensions"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="WeightFilterMin" label="@L["MinWeight"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="WeightFilterMax" label="@L["MaxWeight"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DisplaySizeFilter" label="@L["DisplaySize"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DisplayTypeFilter" label="@L["DisplayType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="KeypadTypeFilter" label="@L["KeypadType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ConnectivityOptionsFilter" label="@L["ConnectivityOptions"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PowerConsumptionFilterMin" label="@L["MinPowerConsumption"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PowerConsumptionFilterMax" label="@L["MaxPowerConsumption"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="OperatingTemperatureFilter" label="@L["OperatingTemperature"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="StorageTemperatureFilter" label="@L["StorageTemperature"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="HumidityFilter" label="@L["Humidity"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CertificationsFilter" label="@L["Certifications"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="IsActiveFilter" label="@L["IsActive"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="TerminalModelsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+                    <th>@L["TerminalModel"]</th>
+                    <th>@L["modelNumber"]</th>
+                    <th>@L["TerminalBrand"]</th>
+					<th>@L["ReleaseDate"]</th>
+					<th>@L["EndOfLifeDate"]</th>
+					<th>@L["Dimensions"]</th>
+					<th>@L["Weight"]</th>
+					<th>@L["DisplaySize"]</th>
+					<th>@L["DisplayType"]</th>
+					<th>@L["KeypadType"]</th>
+					<th>@L["ConnectivityOptions"]</th>
+					<th>@L["PowerConsumption"]</th>
+					<th>@L["OperatingTemperature"]</th>
+					<th>@L["StorageTemperature"]</th>
+					<th>@L["Humidity"]</th>
+					<th>@L["Certifications"]</th>
+					<th>@L["IsActive"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

@@ -1,0 +1,43 @@
+{
+  "packages": {
+    "CMIBills.GdprService": {
+      "path": "CMIBills.GdprService/CMIBills.GdprService.abppkg"
+    },
+    "CMIBills.GdprService.Contracts": {
+      "path": "CMIBills.GdprService.Contracts/CMIBills.GdprService.Contracts.abppkg"
+    },
+    "CMIBills.GdprService.Tests": {
+      "path": "CMIBills.GdprService.Tests/CMIBills.GdprService.Tests.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.BlobStoring.Database": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Saas": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.Gdpr": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

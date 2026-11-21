@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ .Release.Name }}-{{ .Chart.Name }}"
+spec:
+  selector:
+    matchLabels:
+      app: "{{ .Release.Name }}-{{ .Chart.Name }}"
+  template:
+    metadata:
+      labels:
+        app: "{{ .Release.Name }}-{{ .Chart.Name }}"
+    spec:
+      containers:
+      - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: "{{ .Values.image.pullPolicy }}"
+        name: "{{ .Release.Name }}-{{ .Chart.Name }}"
+        ports:
+        - name: "http"
+          containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /health-status
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 2
+          failureThreshold: 3
+        env:
+        - name: "DOTNET_ENVIRONMENT"
+          value: "{{ .Values.global.dotnetEnvironment }}"
+        - name: "ElasticSearch__IsLoggingEnabled"
+          value: "{{ .Values.global.elasticSearch.isLoggingEnabled }}"
+        - name: "ElasticSearch__Url"
+          value: "http://{{ .Release.Name }}-elasticsearch:{{ .Values.global.elasticSearch.port }}"
+        - name: "Swagger__IsEnabled"
+          value: "{{ .Values.swagger.isEnabled }}"
+        - name: "AbpStudioClient__StudioUrl"
+          value: "{{ .Values.global.abpStudioClient.studioUrl }}"
+        - name: "AbpStudioClient__IsLinkEnabled"
+          value: "{{ .Values.global.abpStudioClient.isLinkEnabled }}"
+        - name: "App__HealthUiCheckUrl"
+          value: "http://{{ .Release.Name }}-webgateway/health-status"
+        - name: "ReverseProxy__Clusters__Authentication__Destinations__Authentication__Address"
+          value: "http://{{ .Release.Name }}-authentication"
+        - name: "ReverseProxy__Clusters__POSAuthentication__Destinations__POSAuthentication__Address"
+          value: "http://{{ .Release.Name }}-posauthentication"
+        - name: "ReverseProxy__Clusters__Notification__Destinations__Notification__Address"
+          value: "http://{{ .Release.Name }}-notification"
+        - name: "ReverseProxy__Clusters__Integration__Destinations__Integration__Address"
+          value: "http://{{ .Release.Name }}-integration"
+        - name: "ReverseProxy__Clusters__Creances__Destinations__Creances__Address"
+          value: "http://{{ .Release.Name }}-creances"
+        - name: "ReverseProxy__Clusters__MerchantConfiguration__Destinations__MerchantConfiguration__Address"
+          value: "http://{{ .Release.Name }}-merchantconfiguration"
+        - name: "ReverseProxy__Clusters__Reconciliation__Destinations__Reconciliation__Address"
+          value: "http://{{ .Release.Name }}-reconciliation"
+        - name: "ReverseProxy__Clusters__Payment__Destinations__Payment__Address"
+          value: "http://{{ .Release.Name }}-payment"
+        - name: "ReverseProxy__Clusters__AuthServer__Destinations__AuthServer__Address"
+          value: "http://{{ .Release.Name }}-authserver"
+        - name: "ReverseProxy__Clusters__Administration__Destinations__Administration__Address"
+          value: "http://{{ .Release.Name }}-administration"
+        - name: "ReverseProxy__Clusters__Identity__Destinations__Identity__Address"
+          value: "http://{{ .Release.Name }}-identity"
+        - name: "ReverseProxy__Clusters__Saas__Destinations__Saas__Address"
+          value: "http://{{ .Release.Name }}-saas"
+        - name: "ReverseProxy__Clusters__AuditLogging__Destinations__AuditLogging__Address"
+          value: "http://{{ .Release.Name }}-auditlogging"
+        - name: "ReverseProxy__Clusters__Gdpr__Destinations__Gdpr__Address"
+          value: "http://{{ .Release.Name }}-gdpr"
+        - name: "ReverseProxy__Clusters__FileManagement__Destinations__FileManagement__Address"
+          value: "http://{{ .Release.Name }}-fileManagement"
+        - name: "ReverseProxy__Clusters__Language__Destinations__Language__Address"
+          value: "http://{{ .Release.Name }}-language"

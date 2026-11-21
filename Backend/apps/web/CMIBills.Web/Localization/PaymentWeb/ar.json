@@ -1,0 +1,11 @@
+{
+  "culture": "ar",
+  "texts": {
+    "AuthRequirement": "تسجيل دخول المشغّل مطلوب",
+    "AuthRequirement:Inherit": "توريث (افتراضي)",
+    "Enum:PaymentAuthRequirement.0": "بدون",
+    "Enum:PaymentAuthRequirement.1": "المشغّل (المستخدم)",
+    "Enum:PaymentAuthRequirement.2": "الطرفية (TPE)",
+    "Enum:PaymentAuthRequirement.3": "المشغّل + الطرفية"
+  }
+}

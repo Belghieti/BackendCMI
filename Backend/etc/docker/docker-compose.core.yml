@@ -1,0 +1,121 @@
+volumes:
+  cmibills_administrationservice:
+  cmibills_auditloggingservice:
+  cmibills_gdprservice:
+  cmibills_identityservice:
+  cmibills_languageservice:
+  cmibills_filemanagementservice:
+  cmibills_saasservice:
+  cmibills_webgateway:
+  cmibills_authserver:
+
+networks:
+  cmibills:
+    external: true
+
+services:
+  cmibills_administrationservice:
+    container_name: cmibills_administrationservice
+    image: 172.16.2.186:5001/cmibills.administrationservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_administrationservice:/var/lib/cmibills_administrationservice
+    networks:
+      - cmibills
+    ports:
+      - "44354:44354"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.Administration.env
+
+  cmibills_auditloggingservice:
+    container_name: cmibills_auditloggingservice
+    image: 172.16.2.186:5001/cmibills.auditloggingservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_auditloggingservice:/var/lib/cmibills_auditloggingservice
+    networks:
+      - cmibills
+    ports:
+      - "44303:44303"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.AuditLogging.env
+
+  cmibills_gdprservice:
+    container_name: cmibills_gdprservice
+    image: 172.16.2.186:5001/cmibills.gdprservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_gdprservice:/var/lib/cmibills_gdprservice
+    networks:
+      - cmibills
+    ports:
+      - "44369:44369"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.GdprService.env
+
+  cmibills_identityservice:
+    container_name: cmibills_identityservice
+    image: 172.16.2.186:5001/cmibills.identityservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_identityservice:/var/lib/cmibills_identityservice
+    networks:
+      - cmibills
+    ports:
+      - "44368:44368"
+      - "7011:7011"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.IdentityService.env
+
+  cmibills_languageservice:
+    container_name: cmibills_languagesservice
+    image: 172.16.2.186:5001/cmibills.languageservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_languageservice:/var/lib/cmibills_languageservice
+    networks:
+      - cmibills
+    ports:
+      - "44393:44393"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.LanguageService.env
+
+  cmibills_filemanagementservice:
+    container_name: cmibills_filemanagementservice
+    image: 172.16.2.186:5001/cmibills.filemanagementservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_filemanagementservice:/var/lib/cmibills_filemanagementservice
+    networks:
+      - cmibills
+    ports:
+      - "44381:44381"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.FileManagementService.env
+
+  cmibills_saasservice:
+    container_name: cmibills_saasservice
+    image: 172.16.2.186:5001/cmibills.saasservice:v1.0.4
+    restart: always
+    volumes:
+      - cmibills_saasservice:/var/lib/cmibills_saasservice
+    networks:
+      - cmibills
+    ports:
+      - "44345:44345"
+    extra_hosts:
+      - "localhost:host-gateway"
+    env_file:
+      - ./docker-environnement/core-env/CMIBills.SaasService.env

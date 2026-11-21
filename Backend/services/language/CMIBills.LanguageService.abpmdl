@@ -1,0 +1,31 @@
+{
+  "packages": {
+    "CMIBills.LanguageService": {
+      "path": "CMIBills.LanguageService/CMIBills.LanguageService.abppkg"
+    },
+    "CMIBills.LanguageService.Contracts": {
+      "path": "CMIBills.LanguageService.Contracts/CMIBills.LanguageService.Contracts.abppkg"
+    },
+    "CMIBills.LanguageService.Tests": {
+      "path": "CMIBills.LanguageService.Tests/CMIBills.LanguageService.Tests.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    }
+  }
+}

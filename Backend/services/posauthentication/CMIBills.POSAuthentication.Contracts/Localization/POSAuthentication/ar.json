@@ -1,0 +1,11 @@
+{
+  "Culture": "ar",
+  "Texts": {
+    "POSAuth:SoftPos:NotSoftPosTerminal": "هذه الطرفية ليست طرفية SoftPOS.",
+    "POSAuth:SoftPos:DeviceMismatch": "الجهاز المقدم لا يطابق الجهاز المسجل.",
+    "POSAuth:SoftPos:TerminalNotActive": "هذه الطرفية معطلة ولا يمكنها تسجيل الدخول.",
+    "POSAuth:SoftPos:LockedOut": "تم حظر تسجيل الدخول إلى SoftPOS مؤقتًا بسبب تكرار المحاولات الفاشلة. يرجى المحاولة لاحقًا.",
+    "POSAuth:SoftPos:LoginFailed": "فشل المصادقة.",
+    "POSAuth:Terminal:NotSoftPos": "هذه العملية صالحة فقط لطرفيات SoftPOS."
+  }
+}

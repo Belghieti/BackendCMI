@@ -1,0 +1,20 @@
+.abp-wizard {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.abp-wizard-step {
+    display: none;
+    width: 100%;
+    padding: 15px;
+}
+
+.abp-wizard-step.active {
+    display: block !important;
+}
+
+/* Style pour les indicateurs d'étapes */
+.nav.nav-pills.nav-wizard {
+    margin-bottom: 20px;
+}

@@ -1,0 +1,6 @@
+image:
+  repository: "cmibills/filemanagement"
+  tag: "latest"
+  pullPolicy: IfNotPresent
+swagger:
+  isEnabled: "true"

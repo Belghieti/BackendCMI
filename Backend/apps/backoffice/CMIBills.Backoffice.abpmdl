@@ -1,0 +1,17 @@
+{
+  "packages": {
+    "CMIBills.Backoffice": {
+      "path": "CMIBills.Backoffice/CMIBills.Backoffice.abppkg"
+    }
+  },
+  "imports": {
+    "CMIBills.POSAuthentication": {
+      "path": "../../services/posauthentication/CMIBills.POSAuthentication.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Authentication": {
+      "path": "../../services/authentication/CMIBills.Authentication.abpmdl",
+      "isInstalled": true
+    }
+  }
+}

@@ -1,0 +1,87 @@
+syntax = "proto3";
+option csharp_namespace = "CMIBills.Notification.Grpc";
+package notificationgrpc;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+service NotificationPublic {
+  rpc CreateUserNotificationSettings(CreateUserNotificationSettingsRequest) returns (UserNotificationSettingsResponse);
+  rpc UpdateUserNotificationSettings(UpdateUserNotificationSettingsRequest) returns (UserNotificationSettingsResponse);
+  rpc DeleteUserNotificationSettings(DeleteUserNotificationSettingsRequest) returns (DeleteUserNotificationSettingsResponse);
+  rpc GetUserNotificationSettings(GetUserNotificationSettingsRequest) returns (UserNotificationSettingsResponse);
+  rpc GetUserNotificationSettingsList(GetUserNotificationSettingsListRequest) returns (UserNotificationSettingsListResponse);
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+}
+
+// Enums
+enum NotificationTypeProto {
+  TEXT = 0;
+  IMAGE = 1;
+  LINK = 2;
+  DEFERRED = 3;
+}
+
+// Request Messages
+message CreateUserNotificationSettingsRequest {
+  string user_id = 1;
+  string ntfy_uri = 2;
+  bool is_active = 3;
+}
+
+message UpdateUserNotificationSettingsRequest {
+  string id = 1;
+  string user_id = 2;
+  string ntfy_uri = 3;
+  bool is_active = 4;
+}
+
+message DeleteUserNotificationSettingsRequest {
+  string id = 1;
+}
+
+message GetUserNotificationSettingsRequest {
+  string user_id = 1;
+}
+
+message GetUserNotificationSettingsListRequest {
+  int32 skip_count = 1;
+  int32 max_result_count = 2;
+  google.protobuf.StringValue sorting = 3;
+  google.protobuf.StringValue filter = 4;
+}
+
+message SendNotificationRequest {
+  string user_id = 1;
+  string title = 2;
+  string message = 3;
+  NotificationTypeProto type = 4;
+  google.protobuf.StringValue image_url = 5;
+  google.protobuf.StringValue external_link = 6;
+  bool is_deferred = 7;
+}
+
+message UserNotificationSettingsResponse {
+  string id = 1;
+  string user_id = 2;
+  string ntfy_uri = 3;
+  bool is_active = 4;
+  google.protobuf.Timestamp creation_time = 5;
+  google.protobuf.StringValue creator_id = 6;
+  google.protobuf.Timestamp last_modification_time = 7;
+  google.protobuf.StringValue last_modifier_id = 8;
+}
+
+message UserNotificationSettingsListResponse {
+  int32 total_count = 1;
+  repeated UserNotificationSettingsResponse items = 2;
+}
+
+message DeleteUserNotificationSettingsResponse {
+  bool success = 1;
+}
+
+message SendNotificationResponse {
+  bool success = 1;
+  string message = 2;
+}

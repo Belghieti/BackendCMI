@@ -1,0 +1,1160 @@
+{
+  "info": {
+    "name": "CMIBills · Conditional Auth — null ≡ Both parity (Payment × MC)",
+    "description": "\nBuilds: conditional-auth-null-parity.postman_collection.json   (REQ-06 — one assertion set per use case)\n\nWHAT IT PROVES\n  Payment (/api/payment/extractive/impayes) and MerchantConfiguration (/api/merchantconfiguration/extractive/*)\n  apply the SAME (PDV x mode) auth rule — the shared POSAuthClient AuthRequirementEvaluator:\n      terminal leg = clientType baseline (always required on shipped rules)\n      operator leg = User bit;  UNCONFIGURED (null) == Both  ->  operator required\n  Effective states: 0 == 2 -> terminal only ; 1 == 3 == null -> terminal + operator.\n\nHOW TO RUN (state is set by the DB script, the collection ASSERTS it)\n  On the target env box:   etc/docker/set-auth-requirement.sh APPLY=1 VALUE=NULL   ->  newman ... --folder \"1 · STATE = null\"\n                           etc/docker/set-auth-requirement.sh APPLY=1 VALUE=0      ->  newman ... --folder \"2 · STATE = 0\"\n                           etc/docker/set-auth-requirement.sh APPLY=1 VALUE=1      ->  newman ... --folder \"3 · STATE = 1\"\n  \"0 · Setup\" (softpos-login) and \"4 · Cross-cutting\" run in ANY state.\n  The script also clears Payment's Redis resolver cache; MC reads the view live.\n\nENV (cmibills.postman_environment.json): gateway, operatorToken (Bearer of a logged-in operator; leave empty to\n  skip the terminal+operator cases — they will report NOTE instead of failing).\nCOLLECTION VARS (defaults = .132 dev SoftPOS test device on PDV 1800000002 / merchant 789): edit for another env.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Setup",
+      "description": "SoftPOS login → {{terminalId}} (X-Terminal-ID must be the terminal GUID) + {{sessionToken}}.",
+      "item": [
+        {
+          "name": "softpos-login (terminal session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/posauthentication/terminals/softpos-login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "posauthentication",
+                "terminals",
+                "softpos-login"
+              ]
+            },
+            "description": "Body: serialNumber = the device code stored in Terminals.SerialNumber (ANDROID_ID in prod). Same session token shape as complete-auth.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialNumber\": \"{{softposSerial}}\",\n  \"terminalCode\": \"{{terminalCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('softpos-login 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const tid = j.id || j.terminalId || j.terminalInternalId || pm.collectionVariables.get('terminalId');",
+                  "pm.test('session token returned', () => pm.expect(j.sessionToken).to.be.a('string').and.not.empty);",
+                  "pm.test('terminal GUID resolved (from response or {{terminalId}} var)', () => pm.expect(tid, 'set {{terminalId}} if the login response carries no id').to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('sessionToken', j.sessionToken);",
+                  "if (tid) pm.collectionVariables.set('terminalId', tid);",
+                  "if (j.terminalCode) pm.collectionVariables.set('terminalCode', j.terminalCode);",
+                  "if (j.pdvCode) pm.collectionVariables.set('pdvCode', j.pdvCode);",
+                  "console.log('[SETUP] terminalId=' + tid + ' terminalCode=' + j.terminalCode + ' pdvCode=' + j.pdvCode);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 · STATE = null  (set-auth-requirement.sh APPLY=1 VALUE=NULL)",
+      "description": "Unconfigured ≡ Both: terminal-only must be refused by BOTH services (this was the MC fail-open bug); terminal+operator passes both.",
+      "item": [
+        {
+          "name": "MC billers · terminal-only → 401  [THE FIX]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: 401 — null ≡ Both, operator missing', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · terminal-only → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC bills: 401 — null ≡ Both, operator missing', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · terminal-only → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: 401 — null ≡ Both, operator missing', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · terminal+operator → passes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[TERMINAL+OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: gate passed (not 401) — both legs present', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · terminal+operator → passes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[TERMINAL+OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: gate passed (not 401) — both legs present', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · STATE = 0  (set-auth-requirement.sh APPLY=1 VALUE=0)",
+      "description": "Explicit None ≡ terminal only: terminal-only passes BOTH services (must-keep-working cases). Same expectations hold for VALUE=2.",
+      "item": [
+        {
+          "name": "MC billers · terminal-only → passes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: gate passed (not 401) — 0 = no operator on top', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC bills · terminal-only → passes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/bills?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}&BillerCode={{billerCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                },
+                {
+                  "key": "BillerCode",
+                  "value": "{{billerCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC bills: gate passed (not 401) — 0 = no operator on top', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · terminal-only → passes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: gate passed (not 401) — 0 = no operator on top', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · STATE = 1  (set-auth-requirement.sh APPLY=1 VALUE=1)",
+      "description": "Explicit User ≡ Both: identical outcome to STATE = null on both services. Same expectations hold for VALUE=3.",
+      "item": [
+        {
+          "name": "MC billers · terminal-only → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: 401 — User bit set, operator missing', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · terminal-only → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: 401 — User bit set, operator missing', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · terminal+operator → passes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[TERMINAL+OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: gate passed (not 401) — both legs present', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · terminal+operator → passes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "{{sessionToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[TERMINAL+OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: gate passed (not 401) — both legs present', () => pm.expect(pm.response.code).to.not.eql(401));",
+                  "if (pm.response.code !== 200) console.log('   note: non-200 after the gate = downstream/test-data, not auth: ' + pm.response.text().slice(0,160));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Cross-cutting  (any state)",
+      "description": "Terminal baseline + fail-closed on presented-but-invalid credentials — independent of the configured value.",
+      "item": [
+        {
+          "name": "MC billers · anonymous → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[ANON] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: 401 — terminal baseline', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · anonymous → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[ANON] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: 401 — terminal baseline', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · operator-only (no terminal) → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: 401 — a Bearer alone never satisfies a TPE call', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment impayés · operator-only (no terminal) → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/payment/extractive/impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "payment",
+                "extractive",
+                "impayes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeCanal\": \"{{typeCanal}}\",\n  \"operatorCode\": \"{{operatorCode}}\",\n  \"paymentMode\": \"{{fatouratiPaymentMode}}\",\n  \"terminalCode\": \"{{terminalCode}}\",\n  \"billerCode\": \"{{billerCode}}\",\n  \"billCode\": \"{{billCode}}\",\n  \"creancierVals\": [],\n  \"pdvCode\": \"{{pdvCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('operatorToken')) { pm.test('NOTE: set {{operatorToken}} to run terminal+operator cases', () => true); return; }",
+                  "console.log('[RESULT] sent=[OPERATOR] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('Payment impayés: 401 — a Bearer alone never satisfies a TPE call', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MC billers · garbage session token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Terminal-ID",
+                "value": "{{terminalId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Session-Token",
+                "value": "not-a-real-token",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/merchantconfiguration/extractive/billers?PaymentMode={{fatouratiPaymentMode}}&OperatorCode={{operatorCode}}&TerminalCode={{terminalCode}}&PdvCode={{pdvCode}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "merchantconfiguration",
+                "extractive",
+                "billers"
+              ],
+              "query": [
+                {
+                  "key": "PaymentMode",
+                  "value": "{{fatouratiPaymentMode}}"
+                },
+                {
+                  "key": "OperatorCode",
+                  "value": "{{operatorCode}}"
+                },
+                {
+                  "key": "TerminalCode",
+                  "value": "{{terminalCode}}"
+                },
+                {
+                  "key": "PdvCode",
+                  "value": "{{pdvCode}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log('[RESULT] sent=[TERMINAL(invalid)] -> HTTP ' + pm.response.code + '  ' + pm.info.requestName);",
+                  "pm.test('MC billers: 401 — presented-but-invalid credential is fail-closed', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "softposSerial",
+      "value": "bb71532fc918c31c",
+      "description": "device code (ANDROID_ID) = Terminals.SerialNumber of SoftPOS 18000003"
+    },
+    {
+      "key": "terminalCode",
+      "value": "18000003",
+      "description": "8-digit terminal code (ExternalTerminalId); overwritten from login response"
+    },
+    {
+      "key": "pdvCode",
+      "value": "1800000003",
+      "description": "PDV code; overwritten from login response"
+    },
+    {
+      "key": "operatorCode",
+      "value": "789",
+      "description": "merchant/operator code owning the PDV"
+    },
+    {
+      "key": "billerCode",
+      "value": "9999"
+    },
+    {
+      "key": "billCode",
+      "value": "01"
+    },
+    {
+      "key": "typeCanal",
+      "value": "9"
+    },
+    {
+      "key": "fatouratiPaymentMode",
+      "value": "1"
+    },
+    {
+      "key": "terminalId",
+      "value": "",
+      "description": "terminal GUID — set by Setup from the login response; fill manually if the response has no id"
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    }
+  ]
+}

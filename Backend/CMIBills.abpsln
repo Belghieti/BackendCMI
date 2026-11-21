@@ -1,0 +1,510 @@
+{
+  "id": "b2156d4a-323e-4d86-b251-32d77f02b9b0",
+  "template": "microservice",
+  "versions": {
+    "LeptonX": "4.2.0",
+    "AbpFramework": "9.2.0",
+    "AbpCommercial": "9.2.0",
+    "AbpStudio": "1.0.1",
+    "TargetDotnetFramework": "net9.0"
+  },
+  "folders": {
+    "items": {
+      "services": {},
+      "apps": {},
+      "gateways": {}
+    }
+  },
+  "runProfiles": {
+    "Default": {
+      "path": "etc/abp-studio/run-profiles/Default.abprun.json"
+    }
+  },
+  "modules": {
+    "CMIBills.AdministrationService": {
+      "path": "services/administration/CMIBills.AdministrationService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.IdentityService": {
+      "path": "services/identity/CMIBills.IdentityService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Web.Public": {
+      "path": "apps/public/CMIBills.Web.Public.abpmdl",
+      "folder": "apps"
+    },
+    "CMIBills.PublicGateway": {
+      "path": "gateways/public/CMIBills.PublicGateway.abpmdl",
+      "folder": "gateways"
+    },
+    "CMIBills.SaasService": {
+      "path": "services/saas/CMIBills.SaasService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.AuditLoggingService": {
+      "path": "services/audit-logging/CMIBills.AuditLoggingService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.GdprService": {
+      "path": "services/gdpr/CMIBills.GdprService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.FileManagementService": {
+      "path": "services/file-management/CMIBills.FileManagementService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.LanguageService": {
+      "path": "services/language/CMIBills.LanguageService.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Web": {
+      "path": "apps/web/CMIBills.Web.abpmdl",
+      "folder": "apps"
+    },
+    "CMIBills.AuthServer": {
+      "path": "apps/auth-server/CMIBills.AuthServer.abpmdl",
+      "folder": "apps"
+    },
+    "CMIBills.WebGateway": {
+      "path": "gateways/web/CMIBills.WebGateway.abpmdl",
+      "folder": "gateways"
+    },
+    "CMIBills.Payment": {
+      "path": "services/payment/CMIBills.Payment.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Reconciliation": {
+      "path": "services/reconciliation/CMIBills.Reconciliation.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.MerchantConfiguration": {
+      "path": "services/merchantconfiguration/CMIBills.MerchantConfiguration.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Creances": {
+      "path": "services/creances/CMIBills.Creances.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Integration": {
+      "path": "services/integration/CMIBills.Integration.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Notification": {
+      "path": "services/notification/CMIBills.Notification.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Backoffice": {
+      "path": "apps/backoffice/CMIBills.Backoffice.abpmdl",
+      "folder": "apps"
+    },
+    "CMIBills.POSAuthentication": {
+      "path": "services/posauthentication/CMIBills.POSAuthentication.abpmdl",
+      "folder": "services"
+    },
+    "KeycloakAdapter": {
+      "path": "services/keycloakadapter/KeycloakAdapter.abpmdl",
+      "folder": "services"
+    },
+    "CMIBills.Shared.Authorization": {
+      "path": "services/shared-authorization/CMIBills.Shared.Authorization.abpmdl",
+      "folder": "services"
+    }
+  },
+  "k8sProfiles": {
+    "local": {
+      "path": "etc/abp-studio/k8s-profiles/local.abpk8s.json"
+    }
+  },
+  "commands": {
+    "helmBuildDotnetImage": {
+      "triggerTargets": [
+        "HELM_CHARTS_ROOT",
+        "HELM_MAIN_CHART",
+        "HELM_SUB_CHART"
+      ],
+      "executionTargets": [
+        "HELM_MAIN_CHART",
+        "HELM_SUB_CHART"
+      ],
+      "displayName": "Build Docker Image(s)",
+      "workingDirectory": "etc/helm",
+      "terminalCommand": "./build-image.ps1 -ProjectPath {{metadata.projectPath}} -ImageName {{metadata.imageName}} -ProjectType {{metadata.projectType}}",
+      "condition": "{{metadata.projectPath != null && metadata.imageName != null && metadata.projectType != null}}"
+    },
+    "helmInstallChart": {
+      "triggerTargets": [
+        "HELM_CHARTS_ROOT",
+        "HELM_MAIN_CHART"
+      ],
+      "executionTargets": [
+        "HELM_MAIN_CHART"
+      ],
+      "displayName": "Install Chart(s)",
+      "workingDirectory": "etc/helm",
+      "terminalCommand": "./install.ps1 -ChartName {{chart.name}} -Namespace {{profile.namespace}} -ReleaseName {{chart.name}}-{{profile.name}} -DotnetEnvironment {{metadata.dotnetEnvironment}} {{~if metadata.k8ssuffix}} -User {{metadata.k8ssuffix}}{{end}}",
+      "requireConfirmation": "true",
+      "confirmationText": "Are you sure to install the chart(s) for the profile {{ profile.name }}?"
+    },
+    "helmUninstallChart": {
+      "triggerTargets": [
+        "HELM_CHARTS_ROOT",
+        "HELM_MAIN_CHART"
+      ],
+      "executionTargets": [
+        "HELM_MAIN_CHART"
+      ],
+      "displayName": "Uninstall Chart(s)",
+      "workingDirectory": "etc/helm",
+      "terminalCommand": "./uninstall.ps1 -Namespace {{profile.namespace}} -ReleaseName {{chart.name}}-{{profile.name}} {{~if metadata.k8ssuffix}} -User {{metadata.k8ssuffix}}{{end}}",
+      "requireConfirmation": "true",
+      "confirmationText": "Are you sure to uninstall the chart(s) for the profile {{profile.name}}?"
+    },
+    "kubernetesRedeploy": {
+      "triggerTargets": [
+        "KUBERNETES_SERVICE"
+      ],
+      "executionTargets": [
+        "KUBERNETES_SERVICE"
+      ],
+      "displayName": "Redeploy",
+      "workingDirectory": "etc/helm",
+      "terminalCommand": "./build-image.ps1 -ProjectPath {{chart.metadata.projectPath}} -ImageName {{chart.metadata.imageName}} -ProjectType {{chart.metadata.projectType}} &&& ./install.ps1 -ChartName {{mainChart.name}} -Namespace {{profile.namespace}} -ReleaseName {{mainChart.name}}-{{profile.name}} -DotnetEnvironment {{mainChart.metadata.dotnetEnvironment}} {{~if metadata.k8ssuffix}} -User {{metadata.k8ssuffix}}{{end}}",
+      "requireConfirmation": "true",
+      "confirmationText": "Are you sure to redeploy the related chart '{{chart.name}}' for the service '{{name}}'?",
+      "condition": "{{chart != null && chart.metadata.projectPath != null && chart.metadata.imageName != null && chart.metadata.projectType != null}}"
+    },
+    "createTlsSecret": {
+      "triggerTargets": [
+        "HELM_CHARTS_ROOT"
+      ],
+      "executionTargets": [
+        "HELM_CHARTS_ROOT"
+      ],
+      "displayName": "Create Self-Signed TLS secret",
+      "workingDirectory": "etc/helm",
+      "terminalCommand": "./create-tls-secrets.ps1 -Namespace {{profile.namespace}} {{~if metadata.k8ssuffix}} -User {{metadata.k8ssuffix}}{{end}}"
+    }
+  },
+  "helm": {
+    "charts": {
+      "cmibills": {
+        "name": "cmibills",
+        "path": "etc/helm/cmibills",
+        "charts": {
+          "administration": {
+            "name": "administration",
+            "path": "etc/helm/cmibills/charts/administration",
+            "metadata": {
+              "projectPath": "../../services/administration/CMIBills.AdministrationService/CMIBills.AdministrationService.csproj",
+              "imageName": "cmibills/administration",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-administration$"
+            ]
+          },
+          "auditlogging": {
+            "name": "auditlogging",
+            "path": "etc/helm/cmibills/charts/auditlogging",
+            "metadata": {
+              "projectPath": "../../services/audit-logging/CMIBills.AuditLoggingService/CMIBills.AuditLoggingService.csproj",
+              "imageName": "cmibills/auditlogging",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-auditlogging$"
+            ]
+          },
+          "authentication": {
+            "name": "authentication",
+            "path": "etc/helm/cmibills/charts/authentication",
+            "metadata": {
+              "projectPath": "../../services/authentication/CMIBills.Authentication/CMIBills.Authentication.csproj",
+              "imageName": "cmibills/authentication",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-authentication$"
+            ]
+          },
+          "authserver": {
+            "name": "authserver",
+            "path": "etc/helm/cmibills/charts/authserver",
+            "metadata": {
+              "projectPath": "../../apps/auth-server/CMIBills.AuthServer/CMIBills.AuthServer.csproj",
+              "imageName": "cmibills/authserver",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-authserver$"
+            ]
+          },
+          "creances": {
+            "name": "creances",
+            "path": "etc/helm/cmibills/charts/creances",
+            "metadata": {
+              "projectPath": "../../services/creances/CMIBills.Creances/CMIBills.Creances.csproj",
+              "imageName": "cmibills/creances",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-creances$"
+            ]
+          },
+          "elasticsearch": {
+            "name": "elasticsearch",
+            "path": "etc/helm/cmibills/charts/elasticsearch",
+            "metadata": {}
+          },
+          "filemanagement": {
+            "name": "filemanagement",
+            "path": "etc/helm/cmibills/charts/filemanagement",
+            "metadata": {
+              "projectPath": "../../services/file-management/CMIBills.FileManagementService/CMIBills.FileManagementService.csproj",
+              "imageName": "cmibills/filemanagement",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-filemanagement"
+            ]
+          },
+          "gdpr": {
+            "name": "gdpr",
+            "path": "etc/helm/cmibills/charts/gdpr",
+            "metadata": {
+              "projectPath": "../../services/gdpr/CMIBills.GdprService/CMIBills.GdprService.csproj",
+              "imageName": "cmibills/gdpr",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-gdpr$"
+            ]
+          },
+          "grafana": {
+            "name": "grafana",
+            "path": "etc/helm/cmibills/charts/grafana",
+            "metadata": {},
+            "services": [
+              ".*-grafana$"
+            ]
+          },
+          "identity": {
+            "name": "identity",
+            "path": "etc/helm/cmibills/charts/identity",
+            "metadata": {
+              "projectPath": "../../services/identity/CMIBills.IdentityService/CMIBills.IdentityService.csproj",
+              "imageName": "cmibills/identity",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-identity$"
+            ]
+          },
+          "integration": {
+            "name": "integration",
+            "path": "etc/helm/cmibills/charts/integration",
+            "metadata": {
+              "projectPath": "../../services/integration/CMIBills.Integration/CMIBills.Integration.csproj",
+              "imageName": "cmibills/integration",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-integration$"
+            ]
+          },
+          "kibana": {
+            "name": "kibana",
+            "path": "etc/helm/cmibills/charts/kibana",
+            "metadata": {},
+            "services": [
+              ".*-kibana$"
+            ]
+          },
+          "language": {
+            "name": "language",
+            "path": "etc/helm/cmibills/charts/language",
+            "metadata": {
+              "projectPath": "../../services/language/CMIBills.LanguageService/CMIBills.LanguageService.csproj",
+              "imageName": "cmibills/language",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-language"
+            ]
+          },
+          "merchantconfiguration": {
+            "name": "merchantconfiguration",
+            "path": "etc/helm/cmibills/charts/merchantconfiguration",
+            "metadata": {
+              "projectPath": "../../services/merchantconfiguration/CMIBills.MerchantConfiguration/CMIBills.MerchantConfiguration.csproj",
+              "imageName": "cmibills/merchantconfiguration",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-merchantconfiguration$"
+            ]
+          },
+          "notification": {
+            "name": "notification",
+            "path": "etc/helm/cmibills/charts/notification",
+            "metadata": {
+              "projectPath": "../../services/notification/CMIBills.Notification/CMIBills.Notification.csproj",
+              "imageName": "cmibills/notification",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-notification$"
+            ]
+          },
+          "payment": {
+            "name": "payment",
+            "path": "etc/helm/cmibills/charts/payment",
+            "metadata": {
+              "projectPath": "../../services/payment/CMIBills.Payment/CMIBills.Payment.csproj",
+              "imageName": "cmibills/payment",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-payment$"
+            ]
+          },
+          "posauthentication": {
+            "name": "posauthentication",
+            "path": "etc/helm/cmibills/charts/posauthentication",
+            "metadata": {
+              "projectPath": "../../services/posauthentication/CMIBills.POSAuthentication/CMIBills.POSAuthentication.csproj",
+              "imageName": "cmibills/posauthentication",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-posauthentication$"
+            ]
+          },
+          "postgresql": {
+            "name": "postgresql",
+            "path": "etc/helm/cmibills/charts/postgresql"
+          },
+          "prometheus": {
+            "name": "prometheus",
+            "path": "etc/helm/cmibills/charts/prometheus",
+            "metadata": {}
+          },
+          "publicgateway": {
+            "name": "publicgateway",
+            "path": "etc/helm/cmibills/charts/publicgateway",
+            "metadata": {
+              "projectPath": "../../gateways/public/CMIBills.PublicGateway/CMIBills.PublicGateway.csproj",
+              "imageName": "cmibills/publicgateway",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-publicgateway$"
+            ]
+          },
+          "rabbitmq": {
+            "name": "rabbitmq",
+            "path": "etc/helm/cmibills/charts/rabbitmq"
+          },
+          "reconciliation": {
+            "name": "reconciliation",
+            "path": "etc/helm/cmibills/charts/reconciliation",
+            "metadata": {
+              "projectPath": "../../services/reconciliation/CMIBills.Reconciliation/CMIBills.Reconciliation.csproj",
+              "imageName": "cmibills/reconciliation",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-reconciliation$"
+            ]
+          },
+          "redis": {
+            "name": "redis",
+            "path": "etc/helm/cmibills/charts/redis"
+          },
+          "saas": {
+            "name": "saas",
+            "path": "etc/helm/cmibills/charts/saas",
+            "metadata": {
+              "projectPath": "../../services/saas/CMIBills.SaasService/CMIBills.SaasService.csproj",
+              "imageName": "cmibills/saas",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-saas$"
+            ]
+          },
+          "web": {
+            "name": "web",
+            "path": "etc/helm/cmibills/charts/web",
+            "metadata": {
+              "projectPath": "../../apps/web/CMIBills.Web/CMIBills.Web.csproj",
+              "imageName": "cmibills/web",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-web$"
+            ]
+          },
+          "webgateway": {
+            "name": "webgateway",
+            "path": "etc/helm/cmibills/charts/webgateway",
+            "metadata": {
+              "projectPath": "../../gateways/web/CMIBills.WebGateway/CMIBills.WebGateway.csproj",
+              "imageName": "cmibills/webgateway",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-webgateway$"
+            ]
+          },
+          "webpublic": {
+            "name": "webpublic",
+            "path": "etc/helm/cmibills/charts/webpublic",
+            "metadata": {
+              "projectPath": "../../apps/public/CMIBills.Web.Public/CMIBills.Web.Public.csproj",
+              "imageName": "cmibills/webpublic",
+              "projectType": "dotnet"
+            },
+            "services": [
+              ".*-webpublic"
+            ]
+          }
+        },
+        "metadata": {}
+      }
+    }
+  },
+  "options": {
+    "httpRequests": {
+      "ignoredUrls": []
+    }
+  },
+  "creatingStudioConfiguration": {
+    "template": "microservice",
+    "createdAbpStudioVersion": "1.0.1",
+    "uiFramework": "mvc",
+    "runInstallLibs": "true",
+    "useLocalReferences": "false",
+    "multiTenancy": "true",
+    "includeTests": "true",
+    "dynamicLocalization": "true",
+    "kubernetesConfiguration": "true",
+    "grafanaDashboard": "true",
+    "databaseProvider": "ef",
+    "databaseManagementSystem": "postgresql",
+    "theme": "leptonx",
+    "themeStyle": "system",
+    "themeMenuPlacement": "side",
+    "mobileFramework": "none",
+    "publicWebsite": "true",
+    "optionalModules": "GDPR FileManagement TextTemplateManagement AuditLogging OpenIddictAdmin",
+    "socialLogin": "false",
+    "selectedLanguages": [
+      "Français",
+      "English",
+      "العربية"
+    ],
+    "defaultLanguage": "Français",
+    "createCommand": "abp new CMIBills -t microservice --ui-framework mvc --database-provider ef --database-management-system postgresql --theme leptonx --skip-migrator  --public-website --without-cms-kit --dont-run-bundling --no-social-logins -no-language-management -file-management"
+  }
+}

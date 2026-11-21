@@ -1,0 +1,75 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Creances.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Creances.Web.Pages.Bills
+@using CMIBills.Creances.Bills;
+@using System.Globalization
+@inject IHtmlLocalizer<CreancesResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/Bills/CreateModal" autocomplete="off">
+    <abp-modal id="BillCreateModal">
+        <abp-modal-header title="@L["NewBill"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+                
+                    
+                    
+
+            <abp-input asp-for="Bill.BillerId"    />
+
+
+            <abp-input asp-for="Bill.Reference"    />
+
+
+            <abp-input asp-for="Bill.ExternalReference"    />
+
+
+            <abp-input asp-for="Bill.Name"    />
+
+
+            <abp-input asp-for="Bill.Description"    />
+
+
+            <abp-input asp-for="Bill.Category"    />
+
+
+            <abp-input asp-for="Bill.Currency"    />
+
+
+            <abp-input asp-for="Bill.Priority"    />
+
+
+            <abp-input asp-for="Bill.Status"    />
+
+
+            <abp-input asp-for="Bill.FtouratiId"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Bill.SyncDate" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+
+            <abp-input asp-for="Bill.IsActive"    />
+
+
+            <abp-input asp-for="Bill.Notes"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

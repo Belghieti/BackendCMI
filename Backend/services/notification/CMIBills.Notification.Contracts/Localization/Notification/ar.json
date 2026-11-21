@@ -1,0 +1,9 @@
+{
+  "Culture": "ar",
+  "Texts": {
+    "Permission:Notification": "الإشعارات",
+    "Permission:Notification.Send": "إرسال الإشعارات",
+    "Permission:Notification.Settings": "إدارة إعدادات الإشعارات",
+    "Permission:Notification.Admin": "إدارة الإشعارات"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "packages": {
+    "CMIBills.PublicGateway": {
+      "path": "CMIBills.PublicGateway/CMIBills.PublicGateway.abppkg"
+    }
+  }
+}

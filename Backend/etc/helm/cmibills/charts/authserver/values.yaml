@@ -1,0 +1,4 @@
+image:
+  repository: "cmibills/authserver"
+  tag: "latest"
+  pullPolicy: IfNotPresent
