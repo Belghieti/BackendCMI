@@ -1,0 +1,255 @@
+@startuml
+!define ICONURL https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/font-awesome-5
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseFontSize 11
+skinparam usecaseBorderThickness 1
+skinparam defaultFontName Arial
+
+title Diagramme de Cas d'Utilisation - Application CMI Bills
+
+' ==================== ACTEURS ====================
+actor "Utilisateur TPE\n(Commerçant/Agent)" as userTPE
+actor "Application\nMonétique" as monetic
+actor "Backend\nCMI Bills" as backend
+actor "Plateforme\nFatourati" as fatourati
+actor "Client\nFinal" as client
+actor "Administrateur\n(Backoffice)" as admin
+actor "Firebase\nCloud Messaging" as firebase
+actor "Salesforce" as salesforce
+actor "Keycloak\n(IAM)" as keycloak
+
+' ==================== PACKAGES ====================
+
+' --- 1. RÉFÉRENCEMENT TPE ---
+package "1. Référencement du TPE" as refpkg {
+  usecase "UC-REF-001\nLancement initial\nCMI Bills" as ref1
+  usecase "UC-REF-002\nRécupération\nN° PDV / Code Logique" as ref2
+  usecase "UC-REF-003\nGénération données\nsécurité (RSA)" as ref3
+  usecase "UC-REF-004\nTransmission données\nréférencement" as ref4
+  usecase "UC-REF-005\nGénération token\nde session" as ref5
+  usecase "UC-REF-006\nVérification token\npar backend" as ref6
+  usecase "UC-REF-007\nLimitation tentatives\nréférencement" as ref7
+  usecase "UC-REF-008\nMAJ automatique\nchangement PDV" as ref8
+}
+
+' --- 2. PAIEMENT EXTRACTIBLE ---
+package "2. Paiement Extractible\n(Fatourati)" as extpkg {
+  usecase "UC-EXT-001\nAccès module\nPayer une facture" as ext1
+  usecase "UC-EXT-002\nIdentification créance\n(saisie/scan/auto)" as ext2
+  usecase "UC-EXT-003\nAffichage détail\net choix créancier" as ext3
+  usecase "UC-EXT-004\nAffichage moyens\nde paiement" as ext4
+  usecase "UC-EXT-005\nExécution paiement\nvia App2App" as ext5
+  usecase "UC-EXT-006\nTraitement du\nrésultat transaction" as ext6
+  usecase "UC-EXT-007\nImpression du\nticket" as ext7
+  usecase "UC-EXT-008\nEnvoi confirmation\nà Fatourati" as ext8
+  usecase "UC-EXT-009\nRetour écran\nprincipal" as ext9
+}
+
+' --- 3. PAIEMENT DÉCLARATIF ---
+package "3. Paiement Déclaratif" as declpkg {
+  usecase "UC-DECL-001\nAccès module\nDéclarer créance" as decl1
+  usecase "UC-DECL-002\nAuthentification\nutilisateur" as decl2
+  usecase "UC-DECL-003\nSaisie informations\ncréance" as decl3
+  usecase "UC-DECL-004\nValidation et choix\nmoyen paiement" as decl4
+  usecase "UC-DECL-005\nExécution paiement" as decl5
+  usecase "UC-DECL-006\nTraitement résultat\net impression" as decl6
+}
+
+' --- 4. MODE PUSH ---
+package "4. Paiement Mode Push\n(SI Commerçant)" as pushpkg {
+  usecase "UC-PUSH-001\nRéception demande\npaiement via Push" as push1
+  usecase "UC-PUSH-002\nAffichage moyen\nde paiement" as push2
+  usecase "UC-PUSH-003\nExécution paiement\nApp2App / QR" as push3
+  usecase "UC-PUSH-004\nTraitement résultat\ntransaction" as push4
+  usecase "UC-PUSH-005\nRetour état\nd'attente" as push5
+}
+
+' --- 5. MOYENS DE PAIEMENT ---
+package "5. Moyens de Paiement" as paypkg {
+  usecase "UC-PAY-001\nPaiement carte\nbancaire/MarocPay" as pay1
+  usecase "UC-PAY-002\nPaiement en\nespèces" as pay2
+  usecase "UC-PAY-003\nPaiement via\nFatourati QR/Réf" as pay3
+}
+
+' --- 6. IMPRESSION ---
+package "6. Impression" as printpkg {
+  usecase "UC-PRINT-001\nImpression ticket\nmétier" as print1
+  usecase "UC-PRINT-002\nImpression duplicata\ndepuis historique" as print2
+}
+
+' --- 7. MENU PRINCIPAL ---
+package "7. Menu Principal" as menupkg {
+  usecase "UC-MENU-001\nAffichage menu\npersonnalisé" as menu1
+  usecase "UC-MENU-002\nAccès Payer\nune facture" as menu2
+  usecase "UC-MENU-003\nAccès Déclarer\nune créance" as menu3
+  usecase "UC-MENU-004\nAccès scan QR\n/ code-barres" as menu4
+  usecase "UC-MENU-005\nDernière créance\nen attente" as menu5
+}
+
+' --- 9. RÉCLAMATION ---
+package "9. Réclamation\n(Salesforce)" as savpkg {
+  usecase "UC-SAV-001\nCréation d'une\nréclamation" as sav1
+  usecase "UC-SAV-002\nConsultation statut\nréclamation" as sav2
+}
+
+' --- 10. NOTIFICATIONS PUSH ---
+package "10. Notifications Push" as notifpkg {
+  usecase "UC-NOTIF-001\nRéception notif\ntextuelle" as notif1
+  usecase "UC-NOTIF-002\nRéception notif\navec image" as notif2
+  usecase "UC-NOTIF-003\nOuverture lien\nvia notification" as notif3
+  usecase "UC-NOTIF-004\nAffichage différé\n(contexte sensible)" as notif4
+}
+
+' --- 12. REMBOURSEMENT ---
+package "12. Remboursement" as rmbpkg {
+  usecase "UC-RMB-001\nAffichage remboursement\n(hors CMI Bills)" as rmb1
+}
+
+' --- 13. ANNULATION ---
+package "13. Annulation" as canpkg {
+  usecase "UC-CAN-001\nAccès fonctionnalité\nannulation" as can1
+  usecase "UC-CAN-002\nVérification conditions\nannulation" as can2
+  usecase "UC-CAN-003\nExécution demande\nannulation" as can3
+  usecase "UC-CAN-004\nAnnulations incomplètes\n(réconciliation)" as can4
+}
+
+' --- 14. HISTORIQUE ---
+package "14. Historique" as hispkg {
+  usecase "UC-HIS-001\nAccès menu\nHistorique" as his1
+  usecase "UC-HIS-002\nConsultation détail\ntransaction" as his2
+  usecase "UC-HIS-003\nFiltrage et recherche\ndans historique" as his3
+  usecase "UC-HIS-004\nImpression duplicata\ndepuis historique" as his4
+  usecase "UC-HIS-005\nAccès annulation\ndepuis historique" as his5
+}
+
+' --- 15. AUTHENTIFICATION ---
+package "15. Authentification\n& Sécurité" as authpkg {
+  usecase "UC-AUTH-001\nAuthentification\nlogin/password" as auth1
+  usecase "UC-AUTH-002\nExpiration session\n(inactivité)" as auth2
+  usecase "UC-AUTH-003\nGestion rôles\nvia Keycloak" as auth3
+}
+
+' ==================== RELATIONS ====================
+
+' --- Référencement TPE ---
+userTPE --> ref1
+ref1 .> ref2 : <<include>>
+ref2 .> monetic : <<uses>>
+ref2 .> ref3 : <<include>>
+ref3 .> ref4 : <<include>>
+ref4 .> backend
+ref4 .> ref5 : <<include>>
+backend --> ref6
+backend --> ref7
+userTPE --> ref8
+ref8 .> monetic : <<uses>>
+
+' --- Paiement Extractible ---
+userTPE --> ext1
+ext1 .> ext2 : <<include>>
+ext2 .> fatourati : <<uses>>
+ext2 .> ext3 : <<include>>
+ext3 .> ext4 : <<include>>
+ext4 .> ext5 : <<include>>
+ext5 .> monetic : <<uses>>
+ext5 .> ext6 : <<include>>
+ext6 .> ext7 : <<extend>>
+ext6 .> ext8 : <<include>>
+ext8 .> fatourati
+ext6 .> ext9 : <<include>>
+
+' --- Paiement Déclaratif ---
+userTPE --> decl1
+decl1 .> decl2 : <<include>>
+decl2 .> keycloak : <<uses>>
+decl2 .> decl3 : <<include>>
+decl3 .> decl4 : <<include>>
+decl4 .> decl5 : <<include>>
+decl5 .> monetic : <<uses>>
+decl5 .> decl6 : <<include>>
+
+' --- Mode Push ---
+backend --> push1
+push1 .> firebase : <<uses>>
+push1 .> push2 : <<include>>
+push2 .> push3 : <<include>>
+push3 .> monetic : <<uses>>
+push3 .> push4 : <<include>>
+push4 .> push5 : <<include>>
+
+' --- Moyens de Paiement ---
+userTPE --> pay1
+pay1 .> monetic : <<uses>>
+userTPE --> pay2
+userTPE --> pay3
+pay3 .> fatourati : <<uses>>
+pay3 .> client
+
+' --- Impression ---
+userTPE --> print1
+userTPE --> print2
+
+' --- Menu Principal ---
+userTPE --> menu1
+userTPE --> menu2
+userTPE --> menu3
+userTPE --> menu4
+userTPE --> menu5
+menu1 .> menu2 : <<include>>
+menu1 .> menu3 : <<include>>
+menu1 .> menu4 : <<include>>
+menu1 .> menu5 : <<include>>
+
+' --- Notifications ---
+backend --> notif1
+notif1 .> firebase : <<uses>>
+backend --> notif2
+notif2 .> firebase : <<uses>>
+userTPE --> notif3
+backend --> notif4
+
+' --- Réclamation ---
+userTPE --> sav1
+sav1 .> salesforce : <<uses>>
+userTPE --> sav2
+sav2 .> salesforce : <<uses>>
+
+' --- Remboursement ---
+backend --> rmb1
+rmb1 .> fatourati : <<uses>>
+
+' --- Annulation ---
+userTPE --> can1
+can1 .> can2 : <<include>>
+can2 .> can3 : <<include>>
+can3 .> fatourati : <<uses>>
+can3 .> monetic : <<uses>>
+backend --> can4
+
+' --- Historique ---
+userTPE --> his1
+his1 .> his2 : <<include>>
+his2 .> his3 : <<extend>>
+his2 .> his4 : <<extend>>
+his2 .> his5 : <<extend>>
+his5 .> can1 : <<include>>
+
+' --- Authentification ---
+userTPE --> auth1
+auth1 .> keycloak : <<uses>>
+auth1 .> auth2 : <<include>>
+admin --> auth3
+auth3 .> keycloak : <<uses>>
+
+' --- Sécurité (transversale) ---
+note right of authpkg
+  **RG-SEC-001** : Aucune donnée sensible stockée sur TPE
+  **RG-SEC-002** : Communications chiffrées TLS 1.2+
+  **RG-SEC-003** : Jeton de session expire (1h)
+  **RG-SEC-004** : Auth par empreinte + RSA
+end note
+
+@enduml

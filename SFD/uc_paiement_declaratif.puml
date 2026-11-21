@@ -1,0 +1,69 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName Arial
+
+title
+  <size:18><b>Diagramme Use Case - Paiement Declaratif</b></size>
+  <size:14>CMI Bills - Declaration et paiement d'une creance saisie manuellement</size>
+end title
+
+left to right direction
+
+actor "Utilisateur TPE\n(Commercant/Agent)" as userTPE
+actor "Application\nMonetique" as monetic
+actor "Keycloak\n(IAM)" as keycloak
+actor "Backend\nCMI Bills" as backend
+
+usecase "UC-DECL-001\nAcces module\nDeclarer une creance" as decl1
+usecase "UC-DECL-002\nAuthentification\nutilisateur" as decl2
+usecase "UC-DECL-003\nSaisie informations\ncreance" as decl3
+usecase "UC-DECL-004\nValidation et choix\nmoyen de paiement" as decl4
+usecase "UC-DECL-005\nExecution du\npaiement" as decl5
+usecase "UC-DECL-006\nTraitement resultat\net impression" as decl6
+
+usecase "Carte bancaire\n/ MarocPay" as pay1
+usecase "Especes" as pay2
+usecase "QR Fatourati\n/ Reference" as pay3
+
+userTPE --> decl1
+decl1 .> decl2 : <<include>>
+decl2 .> keycloak : Verification
+decl2 .> decl3 : <<include>>
+decl3 .> decl4 : <<include>>
+decl4 .> decl5 : <<include>>
+decl5 .> monetic : Appel App2App
+decl5 .> decl6 : <<include>>
+
+decl4 .> pay1 : propose
+decl4 .> pay2 : propose
+decl4 .> pay3 : propose
+pay1 .> monetic : App2App
+
+note right of decl2
+  Session persistante
+  avec delai parametrable
+  (15 a 60 min)
+  Affichage nom titulaire
+end note
+
+note right of decl3
+  Champs obligatoires :
+  - Creancier
+  - Reference unique
+  - Montant
+  - Date echeance
+  Champs dynamiques
+  selon profil
+end note
+
+note right of decl6
+  **RG-DECL-001**: Authentification
+  obligatoire login/password
+  **RG-DECL-002**: Session persistante
+  avec delai parametrable
+  **RG-DECL-003**: Affichage nom
+  titulaire de session
+end note
+
+@enduml

@@ -1,0 +1,3564 @@
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+CMI BILLS
+Spécifications fonctionnelles détaillées
+Application Mobile
+
+Versions du document
+N° de la version
+
+Date
+
+V 1.0
+
+19/05/2025
+
+Auteur de la
+modification
+M. ALI OUALLA
+B3G
+
+1
+
+Nature de la
+modification
+Version initiale
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Introduction ................................................................................................................................ 3
+1.1
+
+Objectif du projet : ............................................................................................. 3
+
+1.2
+
+Objectif du document : ....................................................................................... 3
+
+1.
+
+Architecture générale .......................................................................................................... 4
+
+2.
+
+Fonctionnalités détaillées .................................................................................................... 6
+2.1 Référencement du TPE ..................................................................................................... 6
+2.1.1
+
+Liste des Uses cases ........................................................................................... 6
+
+2.1.2 Règles de gestion ..................................................................................................... 15
+2.2
+
+Paiement d’une créance extractible .................................................................. 16
+
+2.2.1
+
+Liste des Uses cases ......................................................................................... 16
+
+2.2.2
+
+Règles de gestion .................................................................................................. 26
+
+2.3
+
+Paiement d’une créance déclarative ................................................................. 27
+
+2.3.1
+
+Règles de gestion .................................................................................................. 34
+
+2.4
+
+Paiement via SI commerçant : Mode Push....................................................... 35
+
+2.4.1 Liste Use cases ............................................................................................................ 35
+2.4.2 Règles de gestion ..................................................................................................... 41
+2.5
+
+Moyens de paiement supportés ................................................................................ 42
+
+2.5.2 Règles de gestion ........................................................................................................ 46
+2.6
+
+Impression ................................................................................................................ 47
+
+2.6.2 Règles de gestion ..................................................................................................... 50
+2.7
+
+Menu principal ......................................................................................................... 51
+
+2.7.2 Règles de gestion ..................................................................................................... 57
+2.8
+2.9
+
+Sécurité ............................................................................................................. 58
+Réclamation .............................................................................................................. 59
+
+2.9.2 Règles de gestion ..................................................................................................... 61
+2.10
+
+Notifications push .................................................................................................... 62
+2.11
+
+Réconciliation................................................................................................... 67
+
+2.12
+
+Remboursement ........................................................................................................ 68
+
+2.13
+
+Annulation des transaction ....................................................................................... 69
+
+2.13.2 Règles de gestion ................................................................................................... 74
+2.14
+
+Annulation des transactions ..................................................................................... 75
+
+2.15
+
+Authentification ........................................................................................................ 80
+
+2.15.2 Règles de gestion ................................................................................................... 84
+3.
+
+Annexes............................................................................................................................. 85
+2
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Introduction
+1.1 Objectif du projet :
+L’application CMI Bills est une application mobile installée sur les TPE Android standards
+(Newland, Nexgo), permettant de gérer :
+• Les créances extractibles (via Fatourati ou QR/Code-barres)
+• Les créances déclaratives (avec génération manuelle ou automatique de référence)
+• Les paiements via App2App avec l'application monétique du CMI (carte, MarocPay)
+• Les paiements par token ou QR Fatourati
+• L'impression des tickets et la gestion des duplicatas
+• La remontée d’historique et les réconciliations
+1.2 Objectif du document :
+Ce document a pour objectif de détailler l’ensemble des spécifications fonctionnelles de
+l’application CMI Bills, qui sera installée sur les TPE Android du CMI pour permettre la
+gestion et le paiement des créances via différents moyens de paiement. Il servira de référence
+aux équipes de développement, de test et aux parties prenantes métier.
+
+3
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+1. Architecture générale
+
+Architecture technique
+
+Architecture fontionnelle >> CMI BILLS
+
+4
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+CMI BILLS >> Backend
+
+5
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2. Fonctionnalités détaillées
+2.1 Référencement du TPE
+
+2.1.1
+Référence
+
+Liste des Uses cases
+Titre
+
+UC-REF-001
+UC-REF-002
+UC-REF-003
+
+Lancement initial de CMI Bills
+Récupération du Numéro PDV et du Code Logique
+Génération des données de sécurité
+
+UC-REF-004
+UC-REF-005
+UC-REF-006
+UC-REF-007
+UC-REF-008
+
+Transmission des données de référencement au backend CMI
+Bills
+Génération du token de session
+Vérification du token de session par le backend
+Limitation des tentatives de référencement
+Mise à jour automatique en cas de changement de PDV
+
+6
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-REF-001
+Titre
+Lancement initial de CMI Bills
+Acteur
+principal
+Préconditions
+
+TPE (Utilisateur / Terminal)
+L’application CMI Bills est installée sur le TPE
+
+Déclencheur Première ouverture de l’application CMI Bills sur un TPE
+
+Scénario
+principal
+
+L'utilisateur ouvre CMI Bills. L’application détecte l’absence de
+référencement et initie automatiquement le processus App2App pour
+obtenir les identifiants du point de vente.
+
+Exceptions / Application monétique absente, App2App non disponible, données
+Erreurs
+manquantes
+Résultat
+attendu
+
+Passage à l’étape de récupération des identifiants PDV et Code Logique
+
+7
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-REF-002
+Titre
+Récupération du Numéro PDV et du Code Logique via App2App
+Acteur
+principal
+
+TPE (application CMI Bills)
+
+Préconditions
+
+L’application monétique est fonctionnelle et le TPE supporte App2App
+
+Déclencheur Appel App2App lancé depuis CMI Bills à l’ouverture
+
+Scénario
+principal
+
+L’application monétique retourne les données d’identification (Numéro de
+PDV et Code Logique). CMI Bills les stocke temporairement pour la suite du
+processus.
+
+Exceptions / Données non disponibles, mauvaise réponse, timeout, App2App non
+Erreurs
+supporté
+Résultat
+attendu
+
+Informations récupérées et prêtes à être utilisées pour le référencement
+
+8
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID
+
+UC-REF-003
+
+Titre
+Acteur
+principal
+
+Génération des données de sécurité sur le TPE
+TPE (application CMI Bills)
+
+Préconditions
+
+Le Numéro PDV et le Code Logique ont été récupérés
+
+Déclencheur Lancement du processus de sécurisation après récupération des données
+Scénario
+principal
+
+Le TPE génère localement une paire de clés RSA (publique/privée), identifie
+ses infos matérielles (serial, MAC) et génère un token Firebase.
+
+Exceptions / Échec de génération de clé, environnement matériel restreint, problème
+Erreurs
+avec le service Firebase
+Résultat
+attendu
+
+Données de sécurité prêtes pour l’envoi au backend (clé publique, token,
+identifiants du TPE)
+
+9
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID
+
+UC-REF-004
+
+Titre
+
+Transmission des données de référencement au backend CMI Bills
+
+Acteur
+principal
+
+TPE (application CMI Bills) / Backend CMI Bills
+
+Préconditions
+
+Données préparées côté TPE : Num PDV, Code Logique, Serial Number, Clé
+publique, Token Firebase
+
+Déclencheur Fin de la phase locale de préparation
+Scénario
+principal
+
+L’application envoie via API sécurisée l’ensemble des données nécessaires
+au backend. Le backend vérifie la cohérence des données, valide le TPE et
+prépare la réponse de référencement.
+
+Exceptions / API backend inaccessible, données invalides ou incohérentes, TPE non
+Erreurs
+reconnu, erreur d’identification
+Résultat
+attendu
+
+Le backend retourne une clé publique signée, un identifiant temporaire, et
+une date d’expiration
+
+10
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID
+
+UC-REF-005
+
+Titre
+Acteur
+principal
+
+Génération du token de session
+TPE (application CMI Bills)
+
+Préconditions
+
+Le backend a retourné la clé publique signée, un identifiant temporaire et
+une date d’expiration
+
+Déclencheur Réception des données de référencement depuis le backend
+Scénario
+principal
+
+Le TPE concatène les éléments reçus (Num PDV, Code Logique, ID
+temporaire, Serial Number, Clé publique) et signe le tout localement avec la
+clé privée pour générer un token de session.
+
+Exceptions / Échec de signature, clé privée indisponible, stockage non sécurisé
+Erreurs
+Résultat
+attendu
+
+Token de session signé généré localement, prêt à être utilisé pour les
+échanges sécurisés
+
+11
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-REF-006
+Titre
+Vérification du token de session par le backend
+Acteur
+principal
+
+Backend CMI Bills
+
+Préconditions
+
+Un token de session signé a été généré localement par le TPE
+
+Déclencheur Une requête sécurisée est envoyée par CMI Bills au backend avec le token
+
+Scénario
+principal
+
+Le backend utilise la clé publique enregistrée pour vérifier la signature du
+token. Il contrôle l’intégrité, la validité temporelle de l’identifiant
+temporaire, et la cohérence des données.
+
+Exceptions / Token expiré, signature invalide, clé publique incorrecte, identifiant
+Erreurs
+temporaire invalide
+Résultat
+attendu
+
+Session autorisée si la vérification est réussie, sinon rejetée avec message
+d’erreur
+
+12
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-REF-007
+Titre
+Limitation des tentatives de référencement
+Acteur
+principal
+
+Backend CMI Bills
+
+Préconditions
+
+Une tentative de référencement est initiée depuis un TPE déjà connu
+
+Déclencheur Nouvelle tentative de référencement détectée dans la même journée
+
+Scénario
+principal
+
+Le backend vérifie si le nombre maximum de tentatives journalières
+autorisées pour le TPE (ex : 2) est dépassé. En cas de dépassement, la
+tentative est bloquée et un message est retourné.
+
+Exceptions / Mauvais horodatage, incohérence entre l’heure serveur et le TPE,
+Erreurs
+configuration incorrecte du quota
+Résultat
+attendu
+
+Tentative acceptée si sous quota, sinon rejetée avec message d’information
+sur le TPE
+
+13
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-REF-008
+Titre
+
+Mise à jour automatique en cas de changement de Num PDV ou Code
+Logique
+
+Acteur
+principal
+
+TPE (application CMI Bills) / Application monétique
+
+Préconditions
+
+Le TPE est déjà référencé et a une configuration active
+
+Comparaison périodique ou manuelle des informations PDV obtenues via
+Déclencheur App2App avec celles déjà enregistrées
+
+Scénario
+principal
+
+CMI Bills appelle l’application monétique via App2App pour relire les infos
+PDV. Si une différence est détectée, CMI Bills déclenche un RAZ RAM :
+suppression du fichier de référencement local et relance du processus de
+référencement.
+
+Exceptions / App2App indisponible, suppression locale échouée, détection incorrecte du
+Erreurs
+changement
+Résultat
+attendu
+
+Données locales supprimées, processus de référencement automatiquement
+redémarré à la prochaine ouverture
+
+14
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.1.2 Règles de gestion
+Référence
+RG-REF-001
+RG-REF-002
+RG-REF-003
+RG-REF-004
+
+Description
+Récupération automatique du Num PDV et Code Logique via App2App à
+la 1ère ouverture
+Limiter à 2 tentatives de référencement par jour et par TPE (paramétrable)
+Génération de token via signature RSA avec clé privée locale
+Vérification par backend via clé publique enregistrée lors de l’enrôlement
+
+15
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.2 Paiement d’une créance extractible
+
+2.2.1
+Référence
+
+Liste des Uses cases
+Titre
+
+UC-EXT-001
+UC-EXT-002
+UC-EXT-003
+
+Accès au module « Payer une facture »
+Identification et extraction de la créance
+Affichage du détail de la créance et sélection du créancier
+
+UC-EXT-004
+UC-EXT-005
+UC-EXT-006
+UC-EXT-007
+UC-EXT-008
+UC-EXT-009
+
+Affichage des moyens de paiement disponibles
+Exécution du paiement via App2App ou autre canal
+Traitement du résultat (succès, refus, échec)
+Impression du ticket selon configuration
+Envoi de la confirmation à Fatourati
+Retour automatique à l’écran principal
+
+16
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-001
+Titre
+
+Accès au module « Payer une facture » pour une créance
+extractible
+
+Acteur
+principal
+
+Utilisateur du TPE (commerçant ou agent)
+
+Préconditions
+
+L’application CMI Bills est référencée, session active
+
+Déclencheur Sélection du menu « Payer une facture » dans l’écran principal
+Scénario
+principal
+
+L’application affiche les options d’identification de la créance :
+saisie manuelle, scan QR/code-barres, ou récupération
+automatique de la dernière créance en attente.
+
+Exceptions /
+Erreurs
+Aucune créance trouvée, données incorrectes, QR non reconnu
+Résultat
+attendu
+
+Passage à l’écran de détail de la créance à payer
+
+17
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-002
+Titre
+
+Identification et extraction de la créance via saisie manuelle, scan
+ou récupération automatique
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Module « Payer une facture » lancé
+
+Déclencheur Sélection d’un mode d’identification de créance
+L’utilisateur choisit entre :- saisir manuellement la référencescanner un QR code / code-barres- récupérer automatiquement la
+Scénario
+dernière créance en attente. L’application interroge la plateforme
+principal
+Fatourati avec les informations obtenues.
+Exceptions / Créance non trouvée, format de référence invalide, QR non lisible,
+Erreurs
+timeout de la plateforme Fatourati
+Résultat
+attendu
+
+Créance extraite avec succès et informations prêtes à être
+affichées
+
+18
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-003
+Titre
+
+Affichage du détail de la créance et sélection du créancier (si multicréancier)
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Une créance a été extraite avec succès depuis Fatourati
+
+Déclencheur Réception des données de la créance
+
+Scénario
+principal
+
+L’application affiche les informations suivantes : créancier,
+référence, montant, échéance, etc.Si plusieurs créanciers sont
+configurés pour le TPE, une liste s’affiche pour permettre à
+l’utilisateur de choisir le bon créancier.
+
+Exceptions / Informations incomplètes ou incohérentes, aucun créancier actif,
+Erreurs
+erreur d’affichage
+Résultat
+attendu
+
+Détail complet affiché à l’écran et créancier sélectionné si
+nécessaire
+
+19
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-004
+Titre
+
+Affichage des moyens de paiement disponibles selon le profil
+commerçant
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Créance extraite et validée, créancier sélectionné
+
+Déclencheur Affichage du détail de la créance validée
+Scénario
+principal
+
+L’application récupère le profil commerçant et affiche les moyens
+de paiement activés : carte bancaire, MarocPay, QR Fatourati, etc.
+
+Exceptions /
+Erreurs
+Aucun moyen de paiement disponible, configuration incorrecte
+Résultat
+attendu
+
+Liste des moyens de paiement présentée à l’utilisateur pour
+sélection
+
+20
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-005
+Titre
+
+Exécution du paiement via App2App ou autre canal selon le moyen
+sélectionné
+
+Acteur
+principal
+
+TPE (CMI Bills + application monétique)
+
+Préconditions
+
+Moyen de paiement sélectionné par l’utilisateur
+
+Déclencheur Confirmation de l’utilisateur pour lancer le paiement
+
+Scénario
+principal
+
+L’application déclenche un appel App2App vers l’application
+monétique en transmettant le montant et la référence. Le
+paiement est traité sur l’app monétique, puis le résultat est
+renvoyé à CMI Bills.
+
+Exceptions / App monétique non disponible, erreur technique dans l’échange
+Erreurs
+App2App, paiement refusé ou abandonné
+Résultat
+attendu
+
+Résultat du paiement reçu par CMI Bills (succès ou échec), prêt à
+être traité visuellement et techniquement
+
+21
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-006
+Titre
+Traitement du résultat de la transaction
+Acteur
+principal
+
+CMI Bills
+
+Préconditions
+
+Résultat du paiement reçu depuis l’application monétique
+
+Déclencheur Fin de la transaction dans l’application monétique
+Si le paiement est accepté : CMI Bills affiche une confirmation,
+imprime un ticket (selon config), passe au reporting.
+Scénario
+principal
+
+Si refus ou erreur : un message est affiché à l’utilisateur, avec
+possibilité de relancer.
+
+Exceptions /
+Erreurs
+Perte de communication, retour vide, statut ambigu
+Résultat
+attendu
+
+Affichage clair du résultat au commerçant, état enregistré
+localement
+
+22
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-007
+Titre
+Impression du ticket de paiement selon les paramètres configurés
+Acteur
+principal
+
+TPE (module impression de CMI Bills ou de l’application
+monétique)
+
+Préconditions
+
+Paiement traité avec succès
+
+Déclencheur Réception d’un résultat positif de la transaction
+Scénario
+principal
+
+Si l’impression est active dans l’application monétique, seul ce
+ticket est édité. Si désactivée, CMI Bills imprime un ticket métier
+avec infos monétiques intégrées.
+
+Exceptions / Imprimante indisponible, double impression interdite, absence de
+Erreurs
+papier
+Résultat
+attendu
+
+Ticket imprimé ou sauvegardé, duplicata accessible via le menu
+historique
+
+23
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-008
+Titre
+Envoi de la confirmation de paiement à la plateforme Fatourati
+Acteur
+principal
+
+CMI Bills / Backend
+
+Préconditions
+
+Paiement validé
+
+Déclencheur Réception d’un statut “paiement accepté”
+Scénario
+principal
+
+L’application envoie un message de confirmation via API à
+Fatourati avec les détails de la transaction.
+
+Exceptions /
+Erreurs
+API Fatourati indisponible, timeout, échec d’enregistrement
+Résultat
+attendu
+
+Statut confirmé chez Fatourati et transaction marquée comme
+“finalisée”
+
+24
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-EXT-009
+Titre
+Retour automatique à l’écran principal ou historique
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Fin du processus de paiement (réussi ou non)
+
+Aucune action de l’utilisateur après un délai d’inactivité, ou
+Déclencheur validation manuelle
+Scénario
+principal
+
+Après impression ou affichage du résultat, l’application retourne
+automatiquement à l’accueil (ou à l’écran d’attente dans certains
+contextes).
+
+Exceptions /
+Erreurs
+Échec de navigation, application figée, timeout non pris en compte
+Résultat
+attendu
+
+Application prête pour une nouvelle transaction, écran d’accueil
+réaffiché
+
+25
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.2.2 Règles de gestion
+
+Référence
+RG-EXT-001
+RG-EXT-002
+RG-EXT-003
+
+Description
+Créance récupérée via scan, saisie manuelle ou appel du dernier impayé
+Affichage obligatoire du détail + liste des créanciers si multi-PDV activé
+Affichage des moyens de paiement disponibles selon le profil du
+commerçant
+
+26
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.3 Paiement d’une créance déclarative
+
+2.3.1 Liste de use cases
+Référence
+
+Titre
+
+UC-DECL-001
+UC-DECL-002
+UC-DECL-003
+
+Accès au module « Déclarer une créance »
+Authentification de l’utilisateur
+Saisie des informations de la créance
+
+UC-DECL-004
+
+Validation de la créance et affichage des moyens de paiement
+
+UC-DECL-005
+UC-DECL-006
+
+Exécution du paiement
+Traitement du résultat et impression du ticket
+
+27
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-001
+Titre
+Accès au module « Déclarer une créance »
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Application référencée et fonctionnelle
+
+Déclencheur Sélection du menu « Déclarer une créance » depuis l’écran d’accueil
+Scénario
+principal
+
+L’utilisateur accède au module de déclaration. L’application vérifie si une
+session est déjà active. Si ce n’est pas le cas, une authentification est requise.
+
+Exceptions /
+Erreurs
+Application non connectée, problème de configuration, profil non autorisé
+Résultat
+attendu
+
+Passage au formulaire de déclaration après vérification de session
+
+28
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-002
+Titre
+
+Authentification obligatoire de l’utilisateur pour accéder à la déclaration
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Aucune session utilisateur active
+
+Déclencheur Lancement du module de déclaration
+Scénario
+principal
+
+L’application demande un identifiant (login) et un mot de passe. En cas de
+succès, une session est créée et maintenue.
+
+Exceptions /
+Erreurs
+Mot de passe erroné, login inconnu, session expirée, backend injoignable
+Résultat
+attendu
+
+Utilisateur authentifié, accès au formulaire de déclaration
+
+29
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-003
+Titre
+Saisie manuelle des informations liées à la créance à déclarer
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Utilisateur authentifié
+
+Déclencheur Affichage du formulaire de déclaration
+Scénario
+principal
+
+L’utilisateur renseigne les champs requis : créancier, référence, montant,
+date, etc. Selon le profil, des champs dynamiques peuvent apparaître.
+
+Exceptions /
+Erreurs
+Saisie invalide, champs obligatoires manquants, incohérence des formats
+Résultat
+attendu
+
+Données valides, prêtes à être confirmées
+
+30
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-004
+Titre
+
+Validation de la déclaration et proposition des moyens de paiement
+disponibles
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Formulaire de déclaration complété
+
+Déclencheur L’utilisateur appuie sur « Valider »
+Scénario
+principal
+
+CMI Bills vérifie les données et affiche les moyens de paiement configurés
+pour le commerçant : carte, MarocPay, QR Fatourati, etc.
+
+Exceptions /
+Erreurs
+Validation bloquée, aucun moyen de paiement actif, incohérence de profil
+Résultat
+attendu
+
+Liste des moyens de paiement présentée à l’écran
+
+31
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-005
+Titre
+Exécution du paiement suite à une déclaration
+Acteur
+principal
+
+Application CMI Bills / App monétique
+
+Préconditions
+
+Moyen de paiement sélectionné par l’utilisateur
+
+Déclencheur Confirmation de paiement
+Scénario
+principal
+
+L’application déclenche un App2App vers l’application monétique ou affiche
+un QR/token si le mode de paiement est alternatif.
+
+Exceptions /
+Erreurs
+Paiement refusé, timeout, mauvaise interaction App2App
+Résultat
+attendu
+
+Réception du résultat de la transaction
+
+32
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-DECL-006
+Titre
+Traitement du résultat du paiement et impression si activée
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Paiement traité
+
+Déclencheur Réception du résultat du paiement
+Scénario
+principal
+
+Si paiement accepté : affichage de la confirmation, impression du ticket
+métier et/ou monétique selon les configurations.
+
+Exceptions /
+Erreurs
+Erreur d’impression, refus silencieux, statut non compris
+Résultat
+attendu
+
+Résultat affiché, reçu imprimé ou stocké, retour possible au menu ou à
+l’historique
+
+33
+
+2.3.1
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Règles de gestion
+
+Référence
+Description
+RG-DECL-001 Authentification obligatoire par login/password avant saisie
+RG-DECL-002 Session persistante avec délai paramétrable
+Affichage du nom du titulaire de session et gestion de templates
+RG-DECL-003
+personnalisés
+
+34
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.4 Paiement via SI commerçant : Mode Push
+
+2.4.1 Liste Use cases
+Référence
+
+Titre
+
+UC-PAY-001
+UC-PUSH-001
+UC-PUSH-002
+
+Paiement par carte bancaire ou Wallet Maroc Pay via App2App
+Réception d’une demande de paiement via Push
+Affichage du moyen de paiement
+
+UC-PUSH-003
+UC-PUSH-004
+UC-PUSH-005
+
+Exécution du paiement via App2App ou QR
+Traitement du résultat du paiement
+Retour automatique à l’état d’attente
+
+35
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PUSH-001
+Titre
+
+Réception d’une demande de paiement envoyée par le SI commerçant via
+notification Push
+
+Acteur
+principal
+
+TPE (Application CMI Bills)
+
+Préconditions
+
+TPE référencé et connecté à Firebase, CMI Bills en veille
+
+Le backend CMI envoie une notification Push contenant les données de la
+Déclencheur créance
+Scénario
+principal
+
+CMI Bills reçoit la notification, extrait les données (référence, montant,
+créancier…) et affiche l’écran de paiement correspondant
+
+Exceptions /
+Erreurs
+Push non reçu, perte de connectivité, erreur de format
+Résultat
+attendu
+
+Créance affichée automatiquement sur le TPE, prête à être payée
+
+36
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PUSH-002
+Titre
+
+Affichage du ou des moyens de paiement disponibles pour la créance
+pushée
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Créance reçue et analysée
+
+Déclencheur Affichage de l’écran de paiement
+Scénario
+principal
+
+Si un seul moyen de paiement est activé (ex : carte), l’appel App2App est
+automatique. Sinon, l’utilisateur choisit le mode souhaité.
+
+Exceptions /
+Erreurs
+Aucun moyen configuré, configuration invalide
+Résultat
+attendu
+
+Paiement lancé automatiquement ou affichage de la liste des moyens
+disponibles
+
+37
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PUSH-003
+Titre
+
+Exécution du paiement via App2App ou affichage de QR selon le mode
+sélectionné
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Moyen de paiement sélectionné automatiquement ou manuellement
+
+Déclencheur Lancement du paiement
+Scénario
+principal
+
+Appel App2App vers l’application monétique ou affichage d’un QR Fatourati
+si applicable
+
+Exceptions /
+Erreurs
+App monétique non installée, QR non généré, retour vide
+Résultat
+attendu
+
+Résultat de la transaction reçu (succès, refus ou erreur)
+
+38
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PUSH-004
+Titre
+Traitement du résultat du paiement initié via notification Push
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Résultat de paiement reçu
+
+Déclencheur Fin de la transaction
+Scénario
+principal
+
+Si succès : afficher confirmation, imprimer le ticket, notifier le backend. Si
+échec : afficher erreur, proposer relance.
+
+Exceptions /
+Erreurs
+Timeout App2App, données corrompues, absence de retour
+Résultat
+attendu
+
+Résultat traité, ticket imprimé si activé, retour à l’état d’attente ou au menu
+
+39
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PUSH-005
+Titre
+
+Retour automatique à l’écran principal ou d’attente après traitement de la
+demande
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Fin du processus de paiement (succès ou échec)
+
+Déclencheur Inactivité utilisateur ou validation de fin
+Scénario
+principal
+
+L’application revient automatiquement à l’écran d’attente de push après un
+délai d’inactivité (ex : 15 sec) ou après validation.
+
+Exceptions /
+Erreurs
+Navigation bloquée, timeout non déclenché
+Résultat
+attendu
+
+Application prête à recevoir une nouvelle notification push
+
+40
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.4.2 Règles de gestion
+Référence
+RG-PUSH-001
+RG-PUSH-002
+RG-PUSH-003
+RG-PUSH-004
+RG-PUSH-005
+RG-PUSH-006
+
+Description
+Si seul le paiement par carte est actif : appel direct App2App sans
+affichage
+Affichage des moyens de paiement uniquement si plusieurs actifs
+L’écran revient automatiquement en écoute push après 15 secondes
+d’inactivité
+En cas d’échec de réception de la notification push, afficher un message
+"Aucune demande de paiement reçue" avec option de relance de la
+vérification manuelle.
+Si le terminal ne parvient pas à se connecter à Firebase, un message
+d'erreur "Connexion au serveur impossible. Vérifiez la connectivité." est
+affiché.
+Prévoir un log automatique en backend en cas de rejet ou absence de
+réception push pendant plus de 30 secondes.
+
+41
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.5 Moyens de paiement supportés
+2.5.1
+Référence
+UC-PAY-001
+UC-PAY-002
+UC-PAY-003
+
+Liste des use cases
+Titre
+Paiement par carte bancaire ou Wallet Maroc Pay via App2App
+Paiement d’une créance en espèces
+Paiement via Fatourati (QR Code ou Référence)
+
+42
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PAY-001
+Titre
+Paiement par carte bancaire ou Wallet Maroc Pay via App2App
+Acteur
+principal
+
+Utilisateur du TPE / Application CMI Bills + Application Monétique
+
+Préconditions
+
+Moyens activés dans le profil commerçant, application monétique installée
+et fonctionnelle
+
+Déclencheur Sélection du mode de paiement carte ou MarocPay
+Scénario
+principal
+
+L’application CMI Bills appelle l’application monétique via App2App avec les
+infos de paiement. Le client insère ou approche sa carte, ou scanne via son
+Wallet Maroc Pay.
+
+Exceptions / App monétique non disponible, carte invalide, transaction refusée, timeout
+Erreurs
+App2App
+Résultat
+attendu
+
+Transaction traitée avec retour du statut à CMI Bills (succès, refus, erreur)
+
+43
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PAY-002
+Titre
+Paiement d’une créance en espèces
+Acteur
+principal
+
+Utilisateur du TPE / Commerçant
+
+Préconditions
+
+Mode cash activé dans le profil commerçant
+
+Déclencheur Sélection du mode de paiement en espèces
+
+Scénario
+principal
+
+L’utilisateur sélectionne « Espèces ». Deux cas peuvent s’appliquer : avec ou
+sans garantie CMI.
+– Si garantie : CMI vérifie la couverture du commerçant.
+– Sinon, un simple reçu est imprimé.
+
+Exceptions / Montant non couvert (mode garanti), données incomplètes, configuration
+Erreurs
+incomplète
+Résultat
+attendu
+
+La transaction est validée localement, ticket imprimé, historique mis à jour
+
+44
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PAY-003
+Titre
+Paiement d’une créance via Fatourati (QR ou Référence)
+Acteur
+principal
+
+Utilisateur du TPE / Application CMI Bills / Client final
+
+Préconditions
+
+Moyens Fatourati activés pour le créancier via l’agrégateur CMI
+
+Déclencheur Sélection du mode de paiement « M-Banking » ou « Autres canaux »
+CMI Bills interroge Fatourati pour générer :
+– une référence unique de paiement
+
+Scénario
+principal
+
+– un QR code dynamique. Ces éléments sont affichés à l’écran. Le client
+utilise une app tierce (ex : CIH Mobile) pour effectuer le paiement. L’écran
+propose un bouton « Vérifier » pour déclencher une interrogation du statut
+du paiement.
+
+Exceptions / Référence non générée, QR non affiché, appel API de statut en échec,
+Erreurs
+absence de retour
+Résultat
+attendu
+
+Paiement en attente ou confirmé. Mise à jour du statut manuellement ou
+via batch
+
+45
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.5.2 Règles de gestion
+Moyen
+Carte
+bancaire
+MarocPay
+QR
+Fatourati
+
+Statut
+
+Cash
+
+Stand-by
+
+Actif
+Actif
+Actif
+
+Règle associée
+Appel App2App classique ou SoftPOS selon
+modèle TPE
+Doit être distingué dans le retour App2App
+Affiché uniquement si agrégateur actif pour le
+créancier
+Prévu pour phase 2, deux types : avec ou sans
+garantie CMI
+
+46
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.6 Impression
+2.6.1
+Référence
+UC-PRINT-001
+UC-PRINT-002
+
+Liste des use cases
+Titre
+Impression du ticket métier par CMI Bills
+Impression d’un duplicata via l’historique
+
+47
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID
+
+UC-PRINT-001
+
+Titre
+Acteur
+principal
+
+Impression du ticket métier après une transaction réussie
+Application CMI Bills
+
+Préconditions
+
+Paiement effectué avec succès, configuration d’impression activée côté
+CMI Bills
+
+Déclencheur Réception du résultat de paiement positif
+Scénario
+principal
+
+L’application CMI Bills imprime un ticket contenant : les infos créance
+(référence, montant, créancier), le moyen de paiement, la date,
+l’identifiant transaction.
+
+Exceptions / Absence de rouleau, imprimante non fonctionnelle, mémoire pleine
+Erreurs
+Résultat
+attendu
+
+Ticket imprimé ou message d’erreur utilisateur clair
+
+48
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-PRINT-002
+Titre
+Impression d’un duplicata de ticket depuis le menu historique
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Une transaction réussie figure dans l’historique, imprimante opérationnelle
+
+Déclencheur L’utilisateur sélectionne une transaction et choisit « Imprimer duplicata »
+Scénario
+principal
+
+L’application extrait les infos de la transaction et imprime un duplicata avec
+la mention « duplicata »
+
+Exceptions / Ticket introuvable, erreur de mémoire, nombre de duplicatas limité
+Erreurs
+(optionnel)
+Résultat
+attendu
+
+Ticket duplicata imprimé avec identifiants clairs
+
+49
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.6.2 Règles de gestion
+Référence
+RG-PRINT-001
+RG-PRINT-002
+
+Description
+Impression CMI Bills seule
+L’impression des duplicatas est disponible via menu historique
+
+50
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.7 Menu principal
+2.7.1
+Référence
+UC-MENU-001
+UC-MENU-002
+UC-MENU-003
+UC-MENU-004
+UC-MENU-005
+
+List des use cases
+Titre
+Affichage du menu principal personnalisé
+Accès à la fonctionnalité « Payer une facture »
+Accès à la fonctionnalité « Déclarer une créance »
+Accès au scan QR / code-barres
+Affichage de la dernière créance en attente
+
+51
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-MENU-001
+Titre
+Affichage du menu principal personnalisé selon le profil utilisateur
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+TPE référencé, session démarrée
+
+Déclencheur Lancement ou retour à l’écran d’accueil
+Le menu affiche uniquement les options autorisées pour le commerçant :
+– Payer une facture
+– Déclarer une créance
+– Scanner un QR
+– Voir la dernière créance
+Scénario
+principal
+– Historique, duplicata, etc.
+Exceptions /
+Erreurs
+Aucune option active, erreur dans le profil, absence de données locales
+Résultat
+attendu
+
+Interface claire, personnalisée, prête pour l’action
+
+52
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-MENU-002
+Titre
+Navigation vers le module de paiement d’une créance extractible
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Menu principal affiché, profil autorisé
+
+Déclencheur Sélection de l’option « Payer une facture »
+Scénario
+principal
+
+L’application affiche les modes de récupération de créance (saisie, scan,
+dernière créance)
+
+Exceptions /
+Erreurs
+Erreur de redirection, données manquantes dans le menu
+Résultat
+attendu
+
+Entrée dans le flux de paiement extractible
+
+53
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-MENU-003
+Titre
+
+Navigation vers le module de déclaration d’une créance
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Option active dans le profil commerçant
+
+Déclencheur Sélection de l’option « Déclarer une créance »
+Scénario
+principal
+
+Affichage du formulaire de saisie après authentification utilisateur
+
+Exceptions /
+Erreurs
+Fonction désactivée dans le profil, erreur de redirection
+Résultat
+attendu
+
+Entrée dans le flux de paiement déclaratif
+
+54
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-MENU-004
+Titre
+Accès direct au scan d’un QR Code ou code-barres
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Fonction scan activée, caméra disponible sur le TPE
+
+Déclencheur Sélection de l’option « Scanner un QR »
+Scénario
+principal
+
+Ouverture directe de l’appareil photo pour capter le QR ou code-barres et
+lancer la recherche de créance
+
+Exceptions /
+Erreurs
+Scan impossible, QR invalide, mauvaise luminosité
+Résultat
+attendu
+
+Extraction de la créance et basculement vers l’affichage détail
+
+55
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-MENU-005
+Titre
+Affichage de la dernière créance non payée liée au TPE
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Option activée dans le profil commerçant, une créance en attente est
+disponible
+
+Déclencheur Sélection de l’option « Voir dernière créance »
+Scénario
+principal
+
+L’application interroge le backend ou Fatourati pour récupérer la dernière
+créance en attente
+
+Exceptions /
+Erreurs
+Aucune créance disponible, erreur de communication
+Résultat
+attendu
+
+Détail de la créance affiché à l’écran, possibilité de paiement
+
+Le menu principal est paramètrable par PDV.
+
+56
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.7.2 Règles de gestion
+Fonction
+Payer une
+facture
+Déclarer une
+créance
+Scanner un QR
+Voir dernière
+créance
+
+Condition d'affichage
+Toujours affichée
+Affichée si profil le permet
+Toujours affichée
+Si paramétrée dans le profil commerçant
+
+57
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.8 Sécurité
+La sécurité de l'application CMI Bills repose sur une architecture robuste combinant
+authentification forte, chiffrement de bout en bout et contrôle des accès. Chaque terminal
+(TPE) est identifié de manière unique à l’aide d’une empreinte matérielle (numéro de série,
+adresse MAC) et génère localement une paire de clés RSA pour sécuriser les échanges. Les
+tokens de session sont signés côté TPE à l’aide de la clé privée et vérifiés par le backend à
+l’aide de la clé publique enregistrée. Aucune donnée sensible n’est stockée localement sur le
+TPE. Tous les échanges réseau sont chiffrés via TLS 1.2+.
+En complément, l’application met en œuvre des politiques de sécurité applicative strictes :
+obfuscation du code, détection de rooting/jailbreak, gestion des expirations de session et
+journalisation des événements critiques. L’authentification utilisateur est obligatoire pour
+accéder aux modules sensibles tels que la déclaration, l’annulation ou l’historique des
+opérations, avec possibilité de gestion des habilitations via Keycloak. Les logs sont collectés,
+signés et transmis via des outils de monitoring centralisé (ELK) pour assurer traçabilité,
+auditabilité et alerting en cas de comportement suspect.
+Référence
+RG-SEC-001
+RG-SEC-002
+RG-SEC-003
+RG-SEC-004
+
+Description
+Aucune donnée sensible n’est stockée sur le TPE
+Toutes les communications sont chiffrées TLS 1.2+
+Jeton de session expirant (durée 1h, paramétrable)
+Authentification par empreinte matérielle + signature RSA
+
+58
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.9 Réclamation
+2.9.1
+
+Liste des Use cases
+
+Référence
+UC-SAV-001
+UC-SAV-002
+
+Titre
+Création d’une réclamation depuis le TPE
+Consultation du statut d’une réclamation
+
+Use Case ID UC-SAV-001
+Titre
+Création d’une réclamation depuis le TPE
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Transaction finalisée ou problème identifié sur le TPE
+
+L’utilisateur sélectionne « Réclamation » depuis un menu ou à la fin d’une
+Déclencheur transaction
+Scénario
+principal
+
+L’utilisateur sélectionne une transaction ou un motif. Il saisit un message
+facultatif. L’application envoie les données (TID, référence, motif) via l’API
+Salesforce.
+
+Exceptions /
+Erreurs
+API indisponible, données incomplètes, refus d'enregistrement
+Résultat
+attendu
+
+Réclamation enregistrée dans Salesforce avec accusé de réception visible sur
+le TPE
+
+59
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-SAV-002
+Titre
+Consultation du statut d’une réclamation
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Réclamation préalablement créée
+
+Déclencheur L’utilisateur sélectionne « Suivi réclamation » dans le menu
+Scénario
+principal
+
+L’application interroge l’API Salesforce avec l’identifiant de la réclamation ou
+la référence transactionnelle.
+
+Exceptions /
+Erreurs
+Réclamation introuvable, API injoignable, identifiant incorrect
+Résultat
+attendu
+
+Statut actuel de la réclamation affiché (ex. : En cours, Traitée, Fermée)
+
+60
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.9.2 Règles de gestion
+
+Référence
+RG-SAV-001
+RG-SAV-002
+
+Description
+API Salesforce pour création et suivi des réclamations
+Le Terminal ID et numéro de créance sont obligatoires pour ouvrir un
+ticket
+
+61
+
+2.10
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Notifications push
+
+2.10.1 Liste des Use cases
+Référence
+UC-NOTIF-001
+UC-NOTIF-002
+UC-NOTIF-003
+UC-NOTIF-004
+
+Titre
+Réception d’une notification textuelle
+Réception d’une notification avec image
+Ouverture d’un lien via une notification
+Affichage différé d’une notification selon le contexte
+
+62
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-NOTIF-001
+Titre
+Réception et affichage d’une notification textuelle d’information
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Le TPE est connecté à internet et inscrit à Firebase
+
+Déclencheur Envoi d’une notification textuelle depuis le backend CMI
+Scénario
+principal
+
+La notification est reçue via Firebase, stockée localement si l’application est
+en tâche de fond, puis affichée à l’écran ou dans un centre de notifications
+intégré.
+
+Exceptions /
+Erreurs
+TPE non connecté, Firebase désactivé, format de message invalide
+Résultat
+attendu
+
+Message d’information affiché clairement à l’utilisateur
+
+63
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-NOTIF-002
+Titre
+
+Réception et affichage d’une notification contenant une image (ex :
+bannière, annonce)
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Notification envoyée depuis Firebase avec un lien image valide
+
+Déclencheur Envoi par le CMI d’une campagne d’affichage
+Scénario
+principal
+
+L’application télécharge l’image (si taille autorisée), puis affiche la
+notification en grand ou bandeau selon le design configuré
+
+Exceptions / Image non accessible, timeout de téléchargement, affichage incompatible
+Erreurs
+avec le modèle de TPE
+Résultat
+attendu
+
+Image affichée dans l’interface notification ou accueil temporaire
+
+64
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-NOTIF-003
+Titre
+Réception d’une notification contenant un lien externe
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Lien de type HTTP/S valide fourni dans la payload de la notification
+
+Déclencheur L’utilisateur clique sur la notification
+Scénario
+principal
+
+L’application ouvre une WebView ou le navigateur natif si autorisé pour
+consulter le lien
+
+Exceptions /
+Erreurs
+URL invalide, WebView désactivée, connexion internet absente
+Résultat
+attendu
+
+Lien ouvert avec succès
+
+65
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-NOTIF-004
+Titre
+
+Affichage différé d’une notification pour ne pas interrompre une opération
+critique
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Une opération de paiement ou d’enrôlement est en cours
+
+Déclencheur Réception d’une notification pendant une opération sensible
+Scénario
+principal
+
+La notification est reçue mais mise en attente. Elle est stockée et ne sera
+affichée qu’au retour à l’écran principal
+
+Exceptions /
+Erreurs
+File d’attente pleine, notification supprimée avant affichage
+Résultat
+attendu
+
+Affichage propre post-opération sans interruption utilisateur
+
+Type
+Texte
+Image
+
+Supporté
+Oui
+Oui
+
+Lien vidéo
+
+En étude
+
+Commentaire
+Par Firebase
+Par Firebase
+Nécessite test de compatibilité et
+UX
+66
+
+2.11
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Réconciliation
+
+Les processus de réconciliation garantie l’intégrité des transactions traitées via l’application
+CMI Bills en assurant leur rapprochement quotidien avec les données de la plateforme
+Fatourati.
+
+Tables utilisées
+Nom de la table
+transactions_online
+
+Description
+Transactions actives, en attente de réconciliation
+Transactions réconciliées avec Fatourati, déplacées depuis la table
+transactions_historic
+online
+Transactions archivées après un délai défini (configurable par le
+transactions_archive
+CMI)
+recap_reconciliations Résumés des réconciliations quotidiennes (batch)
+detail_reconciliations Détails ligne à ligne de chaque réconciliation
+
+Processus de réconciliation
+•
+
+Un batch planifié, lancé quotidiennement par le CMI, compare les données entre
+CMIBills et Fatourati.
+
+•
+
+Ce batch met à jour un flag de statut (RECONCILED = true/false) dans
+transactions_online.
+
+•
+
+Les transactions réconciliées sont transférées automatiquement dans
+transactions_historic via une procédure stockée.
+
+•
+
+Une vue matérialisée permet de consulter l’ensemble des transactions (réconciliées
+ou non).
+
+Visualisation dans le Backoffice
+•
+
+Un menu dédié dans le BO CMIBills permettra :
+o
+
+La consultation des remises / réconciliations.
+
+o
+
+La recherche multi-critères (date, TPE, commerçant, statut...).
+
+o
+
+La consultation des remboursements insérés par API
+
+67
+
+2.12
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Remboursement
+
+2.12.1 Use case
+Référence
+UC-RMB-001
+
+Titre
+Affichage d’un remboursement initié hors CMI Bills
+
+Use Case ID UC-RMB-001
+Titre
+
+Affichage d’un remboursement effectué via Fatourati ou passerelle
+agrégateur
+
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Un remboursement a été déclenché depuis Fatourati ou une autre
+plateforme connectée
+
+Déclencheur Réconciliation quotidienne ou appel de l’API de mise à jour des statuts
+
+Scénario
+principal
+
+Lors du batch de réconciliation, une transaction de remboursement est
+détectée. CMI Bills l’insère dans la base avec un statut dédié. Elle apparaît
+dans le back office commerçant et peut être consultée dans l’historique du
+TPE.
+
+Exceptions / API de statut inaccessible, transaction non retrouvée, information partielle
+Erreurs
+ou incohérente
+Résultat
+attendu
+
+Le commerçant peut visualiser le remboursement associé à une transaction
+initiale, avec son montant, sa date, son origine et son statut
+
+•
+
+Les remboursements sont opérés hors CMI Bills, mais doivent apparaître dans le BO.
+
+•
+
+Une API permettra au batch de réconciliation du CMI d’insérer ces remboursements
+dans transactions_online.
+
+68
+
+2.13
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Annulation des transaction
+
+2.13.1 Liste des Use cases
+Référence
+UC-CAN-001
+UC-CAN-002
+UC-CAN-003
+UC-CAN-004
+
+Titre
+Accès à la fonctionnalité d’annulation
+Vérification des conditions d’annulation
+Exécution de la demande d’annulation
+Gestion des annulations incomplètes via la réconciliation
+
+69
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-CAN-001
+Titre
+Accès à la fonctionnalité d’annulation d’une transaction
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+L’utilisateur est authentifié, la transaction est visible dans l’historique
+
+Déclencheur Sélection d’une transaction dans le menu « Historique »
+Scénario
+principal
+
+L’utilisateur navigue dans le journal des transactions, sélectionne celle à
+annuler et accède au bouton « Annuler »
+
+Exceptions /
+Erreurs
+Authentification absente, utilisateur non habilité, transaction non annulable
+Résultat
+attendu
+
+Formulaire d’annulation affiché si toutes les conditions sont remplies
+
+70
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-CAN-002
+Titre
+Vérification des critères de validité d’une annulation
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Demande d’annulation déclenchée
+
+Déclencheur Clic utilisateur sur « Annuler la transaction »
+L’application vérifie :
+– Que la date de la transaction = jour J
+– Que la transaction n’est pas encore réconciliée
+– Que le statut est PAID ou AUTHORIZED
+Scénario
+principal
+
+– Que la transaction est marquée comme annulable par Fatourati
+
+Exceptions / Transaction déjà réconciliée, date dépassée, statut interdit, refus
+Erreurs
+d’annulation par Fatourati
+Résultat
+attendu
+
+Autorisation d’annulation ou message bloquant explicite
+
+71
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-CAN-003
+Titre
+Exécution de l’annulation auprès des systèmes concernés
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Conditions d’annulation validées
+
+Déclencheur Validation utilisateur
+L’application :
+1. Envoie la demande d’annulation à Fatourati
+Scénario
+principal
+
+2. Si acceptée, déclenche un App2App vers l’application monétique pour
+annuler la transaction côté carte
+
+Exceptions /
+Erreurs
+Timeout App2App, Fatourati refuse, transaction absente, rollback incomplet
+Résultat
+attendu
+
+Annulation confirmée, statut mis à jour dans le journal, ticket d’annulation
+imprimé si activé
+
+72
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-CAN-004
+Titre
+
+Récupération d’une annulation partielle ou échouée lors de la réconciliation
+de fin de journée
+
+Acteur
+principal
+
+Backend CMI Bills
+
+Préconditions
+
+Annulation non confirmée en temps réel
+
+Déclencheur Lancement du batch de réconciliation
+Scénario
+principal
+
+Lors du traitement batch, si une transaction est marquée comme annulée
+localement mais non confirmée par Fatourati, un traitement correctif est
+appliqué
+
+Exceptions /
+Erreurs
+Réconciliation impossible, statut bloqué
+Résultat
+attendu
+
+Statut final d’annulation mis à jour de manière asynchrone
+
+73
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.13.2 Règles de gestion
+Référence
+RG-ANN-001
+RG-ANN-002
+RG-ANN-003
+RG-ANN-004
+RG-ANN-005
+RG-ANN-006
+
+Description
+Authentification obligatoire via TPE
+L’utilisateur doit être habilité
+Annulation possible uniquement le jour J
+Le statut de la transaction doit être PAID ou AUTHORIZED
+La transaction ne doit pas être réconciliée
+Éligibilité : La transaction doit être annulable selon Fatourati
+
+En cas de timeout App2App ou Fatourati, l’annulation est assainie en fin de journée via le
+batch.
+
+74
+
+2.14
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Annulation des transactions
+
+2.14.1 Liste des Use cases
+Référence
+UC-HIS-001
+UC-HIS-002
+UC-HIS-003
+UC-HIS-004
+UC-HIS-005
+
+Titre
+Accès au menu Historique
+Consultation détaillée d’une transaction
+Filtrage ou recherche dans l’historique
+Impression d’un duplicata depuis l’historique
+Accès à l’annulation depuis l’historique
+
+Use Case ID UC-HIS-001
+Titre
+Accès au menu « Historique des transactions »
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Application CMI Bills active, session utilisateur authentifiée (si requis)
+
+Déclencheur L’utilisateur sélectionne « Historique » depuis le menu principal
+Scénario
+principal
+
+L’application affiche la liste des transactions traitées (déclaratives ou
+extractibles), avec les statuts et les dates
+
+Exceptions /
+Erreurs
+Absence de transactions, base locale vide, utilisateur non autorisé
+Résultat
+attendu
+
+Liste claire et filtrable des transactions disponibles
+
+75
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-HIS-002
+Titre
+Consultation des détails d’une transaction passée
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Transaction existante dans l’historique
+
+Déclencheur Sélection d’une ligne dans la liste de l’historique
+Scénario
+principal
+
+L’application affiche les informations complètes de la transaction : date,
+créancier, montant, moyen de paiement, statut, identifiants techniques
+
+Exceptions /
+Erreurs
+Données corrompues, entrée invalide
+Résultat
+attendu
+
+Affichage du détail de la transaction
+
+76
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-HIS-003
+Titre
+Filtrage et recherche dans l’historique des transactions
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Historique non vide
+
+L’utilisateur accède au champ de recherche ou sélectionne un filtre (date,
+Déclencheur type, statut)
+Scénario
+principal
+
+L’application affiche uniquement les transactions correspondant aux critères
+saisis
+
+Exceptions /
+Erreurs
+Aucun résultat trouvé
+Résultat
+attendu
+
+Affichage dynamique des résultats filtrés
+
+77
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-HIS-004
+Titre
+Impression d’un duplicata de ticket depuis l’historique
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Transaction en statut imprimable (réussie), imprimante fonctionnelle
+
+Déclencheur L’utilisateur sélectionne une transaction et choisit « Imprimer duplicata »
+Scénario
+principal
+
+CMI Bills réimprime le ticket avec la mention « Duplicata », en incluant les
+éléments essentiels de la transaction
+
+Exceptions / Ticket indisponible, erreur d’impression, duplicata déjà généré (si limitation
+Erreurs
+configurée)
+Résultat
+attendu
+
+Duplicata imprimé avec succès
+
+78
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-HIS-005
+Titre
+Déclenchement d’une demande d’annulation depuis une ligne d’historique
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Transaction en statut éligible à l’annulation
+
+Déclencheur Sélection d’une ligne dans l’historique et clic sur « Annuler »
+Scénario
+principal
+
+Le système effectue les contrôles liés à l’annulation (jour J, non réconciliée,
+etc.) avant d’initier la demande
+
+Exceptions /
+Erreurs
+Transaction déjà réconciliée, non autorisée, utilisateur non habilité
+Résultat
+attendu
+
+Soit déclenchement du processus d’annulation, soit message de refus
+
+79
+
+2.15
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Authentification
+
+2.15.1 Liste des Use cases
+Référence
+UC-AUTH-001
+UC-AUTH-002
+UC-AUTH-003
+
+Titre
+Authentification manuelle de l’utilisateur
+Expiration automatique de session
+Gestion des rôles et habilitations via Keycloak
+
+80
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-AUTH-001
+Titre
+
+Authentification manuelle de l’utilisateur pour accéder aux fonctions
+protégées
+
+Acteur
+principal
+
+Utilisateur du TPE
+
+Préconditions
+
+Fonctionnalité protégée déclenchée (ex. déclaration, historique, annulation)
+
+Déclencheur L’utilisateur tente d’accéder à une fonctionnalité nécessitant une session
+Scénario
+principal
+
+L’application demande un login et un mot de passe. Les identifiants sont
+vérifiés via le backend Keycloak. En cas de succès, une session est ouverte.
+
+Exceptions /
+Erreurs
+Login/mot de passe incorrect, utilisateur désactivé, backend indisponible
+Résultat
+attendu
+
+Session utilisateur valide avec accès autorisé
+
+81
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-AUTH-002
+Titre
+Expiration de la session utilisateur après inactivité
+Acteur
+principal
+
+Application CMI Bills
+
+Préconditions
+
+Session utilisateur active
+
+Déclencheur Inactivité dépassant la durée configurée (ex. 15 minutes)
+Scénario
+principal
+
+Après une période d’inactivité, l’application clôture automatiquement la
+session pour des raisons de sécurité
+
+Exceptions /
+Erreurs
+Données non enregistrées avant expiration, perte de contexte
+Résultat
+attendu
+
+Retour à l’écran de login, nécessité de se reconnecter
+
+82
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+Use Case ID UC-AUTH-003
+Titre
+
+Attribution de rôles et de droits aux utilisateurs via le système d’identités
+Keycloak
+
+Acteur
+principal
+
+Administrateur (via backoffice)
+
+Préconditions
+
+Utilisateurs préalablement créés
+
+Déclencheur Ajout ou modification d’un utilisateur
+Scénario
+principal
+
+L’administrateur attribue des rôles (ex. lecture seule, annulation,
+déclaration...) à un utilisateur. Ces droits sont synchronisés avec le TPE à la
+connexion.
+
+Exceptions /
+Erreurs
+Mauvaise attribution, conflit de rôles, absence de synchronisation
+Résultat
+attendu
+
+Accès restreint aux fonctionnalités selon les habilitations définies
+
+83
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+2.15.2 Règles de gestion
+Référence
+RG-AUTH-001
+RG-AUTH-002
+RG-AUTH-003
+RG-AUTH-004
+RG-AUTH-005
+RG-AUTH-006
+RG-AUTH-007
+
+Description
+L’authentification est obligatoire pour accéder aux modules sensibles
+(déclaration de créance, historique, annulation, duplicata, paramètres).
+L’authentification se fait par login + mot de passe, vérifiés via l’instance
+Keycloak configurée (interne ou commerçant).
+Une session utilisateur est créée après authentification et reste valide
+pendant une durée paramétrable (ex. 15 à 60 minutes).
+La déconnexion automatique intervient après dépassement du délai
+d’inactivité, avec retour à l’écran de connexion.
+La session en cours doit afficher le nom ou identifiant utilisateur en
+haut ou dans le menu pour transparence.
+Chaque TPE est lié à un profil commerçant qui définit les droits par
+fonctionnalité pour les utilisateurs (ex. voir/éditer/annuler).
+Le système doit permettre à un TPE d’utiliser plusieurs comptes
+utilisateur, chacun avec des droits et une traçabilité propres.
+
+RG-AUTH-008
+
+En cas de 3 échecs consécutifs de connexion, un blocage temporaire
+de l’authentification (ex. 5 min) est appliqué pour sécurité.
+
+RG-AUTH-009
+
+L’application doit journaliser toutes les connexions, déconnexions, et
+tentatives échouées dans les logs fonctionnels du TPE.
+
+RG-AUTH-010
+
+En mode offline (pas de réseau), seuls les utilisateurs avec un cache
+local actif validé récemment peuvent se connecter, pour garantir la
+sécurité.
+
+84
+
+CMI
+
+Version 1.0
+
+Auteur : M. ALI OUALLA
+
+CMI BILLS
+
+Date de création : 19/05/2025
+
+Date de MAJ : 19/05/2025
+
+3. Annexes
+CMI_BILLS_UX.PDF
+CmiBillsArchitecture&SpecsAPIs.v20250515.pdf
+
+85
+
+

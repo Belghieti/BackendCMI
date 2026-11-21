@@ -1,0 +1,58 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName Arial
+
+title
+  <size:18><b>Diagramme Use Case - Paiement Mode Push</b></size>
+  <size:14>CMI Bills - Paiement via SI Commercant (Notification Push)</size>
+end title
+
+left to right direction
+
+actor "Backend\nCMI Bills" as backend
+actor "Firebase\nCloud Messaging" as firebase
+actor "Application\nMonetique" as monetic
+actor "Client\nFinal" as client
+
+usecase "UC-PUSH-001\nReception demande\npaiement via Push" as push1
+usecase "UC-PUSH-002\nAffichage moyen\nde paiement" as push2
+usecase "UC-PUSH-003\nExecution paiement\nApp2App / QR" as push3
+usecase "UC-PUSH-004\nTraitement resultat\net impression" as push4
+usecase "UC-PUSH-005\nRetour etat\nd'attente" as push5
+
+usecase "Carte bancaire\n/ MarocPay" as pay1
+usecase "Fatourati\nQR / Reference" as pay3
+usecase "Especes" as pay2
+
+backend --> push1 : Envoi creance
+push1 .> firebase : FCM
+push1 .> push2 : <<include>>
+push2 .> push3 : <<include>>
+
+push3 .> pay1 : choix
+push3 .> pay3 : choix
+push3 .> pay2 : choix
+
+pay1 .> monetic : Appel App2App
+pay3 .> client : Paiement app tiers
+
+push3 .> push4 : <<include>>
+push4 .> push5 : <<include>>
+
+note right of push5
+  **RG-PUSH-001**: Si carte seul actif
+  => App2App direct sans affichage
+  **RG-PUSH-002**: Liste des moyens
+  si plusieurs actifs
+  **RG-PUSH-003**: Retour ecoute push
+  apres 15s inactivite
+  **RG-PUSH-004**: Message si echec
+  reception push
+  **RG-PUSH-005**: Message erreur
+  si Firebase indisponible
+  **RG-PUSH-006**: Log backend si
+  push non recu > 30s
+end note
+
+@enduml

@@ -1,0 +1,74 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName Arial
+
+title
+  <size:18><b>Diagramme Use Case - Paiement Extractible</b></size>
+  <size:14>CMI Bills - Paiement via Fatourati (QR/Code-barres/Reference)</size>
+end title
+
+left to right direction
+
+actor "Utilisateur TPE\n(Commercant/Agent)" as userTPE
+actor "Plateforme\nFatourati" as fatourati
+actor "Application\nMonetique" as monetic
+actor "Client\nFinal" as client
+
+usecase "UC-EXT-001\nAcces module\nPayer une facture" as ext1
+usecase "UC-EXT-002\nIdentification creance\n(saisie/scan/auto)" as ext2
+usecase "UC-EXT-003\nAffichage detail\net choix creancier" as ext3
+usecase "UC-EXT-004\nAffichage moyens\nde paiement" as ext4
+usecase "UC-EXT-005\nExecution paiement\nvia App2App" as ext5
+usecase "UC-EXT-006\nTraitement du\nresultat transaction" as ext6
+usecase "UC-EXT-007\nImpression du\nticket" as ext7
+usecase "UC-EXT-008\nEnvoi confirmation\nFatourati" as ext8
+usecase "UC-EXT-009\nRetour ecran\nprincipal" as ext9
+
+usecase "Carte bancaire\n/ MarocPay" as pay1
+usecase "Especes" as pay2
+usecase "QR Fatourati" as pay3
+
+userTPE --> ext1
+ext1 .> ext2 : <<include>>
+ext2 .> fatourati : API
+ext2 .> ext3 : <<include>>
+ext3 .> ext4 : <<include>>
+ext4 .> ext5 : <<include>>
+
+ext5 .> monetic : Appel App2App
+ext5 .> ext6 : <<include>>
+ext6 .> ext7 : <<extend>>
+ext6 .> ext8 : <<include>>
+ext8 .> fatourati : Confirmation
+ext6 .> ext9 : <<include>>
+
+ext4 .> pay1 : propose
+ext4 .> pay2 : propose
+ext4 .> pay3 : propose
+pay1 .> monetic : App2App
+pay3 .> client : Paiement app tiers
+
+note right of ext2
+  Modes de recuperation :
+  - Saisie manuelle reference
+  - Scan QR / code-barres
+  - Derniere creance en attente
+end note
+
+note right of ext5
+  Donnees transmises :
+  Montant + Reference
+  + Identifiant transaction
+end note
+
+note right of ext8
+  **RG-EXT-001**: Creance via scan,
+  saisie ou dernier impaye
+  **RG-EXT-002**: Affichage obligatoire
+  detail + liste creanciers
+  **RG-EXT-003**: Moyens de paiement
+  selon profil commercant
+end note
+
+@enduml

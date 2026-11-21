@@ -1,0 +1,60 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName Arial
+
+title
+  <size:18><b>Diagramme Use Case - Referencement du TPE</b></size>
+  <size:14>CMI Bills - Enrolement et Securisation du Terminal</size>
+end title
+
+left to right direction
+
+actor "Utilisateur TPE\n(Commercant/Agent)" as userTPE
+actor "Application\nMonetique" as monetic
+actor "Backend\nCMI Bills" as backend
+
+usecase "UC-REF-001\nLancement initial" as ref1
+usecase "UC-REF-002\nRecuperation N° PDV\n& Code Logique" as ref2
+usecase "UC-REF-003\nGeneration donnees\nsecurite (RSA)" as ref3
+usecase "UC-REF-004\nTransmission donnees\nreferencement" as ref4
+usecase "UC-REF-005\nGeneration token\nde session" as ref5
+usecase "UC-REF-006\nVerification token\npar backend" as ref6
+usecase "UC-REF-007\nLimitation tentatives\nreferencement" as ref7
+usecase "UC-REF-008\nMise a jour auto\nchangement PDV" as ref8
+
+userTPE --> ref1
+ref1 .> ref2 : <<include>>
+ref2 .> monetic : App2App
+ref2 .> ref3 : <<include>>
+ref3 .> ref4 : <<include>>
+ref4 .> backend : API securisee
+ref4 .> ref5 : <<include>>
+backend --> ref6
+backend --> ref7
+userTPE --> ref8
+ref8 .> monetic : App2App
+
+note right of ref3
+  Generation locale :
+  - Paire de cles RSA
+  - Numero de serie + MAC
+  - Token Firebase
+end note
+
+note right of ref5
+  Signature locale :
+  N° PDV + Code Logique
+  + ID temporaire
+  + Serial + Cle publique
+end note
+
+note right of ref7
+  **RG-REF-001**: Recuperation auto
+  App2App a la 1ere ouverture
+  **RG-REF-002**: Max 2 tentatives/jour
+  **RG-REF-003**: Token signe RSA
+  **RG-REF-004**: Verification backend
+end note
+
+@enduml
