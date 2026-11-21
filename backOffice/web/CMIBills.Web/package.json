@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0",
+  "name": "CMIBillsWeb",
+  "private": true,
+  "dependencies": {
+    "@abp/chart.js": "~9.2.0",
+    "@volo/abp.aspnetcore.mvc.ui.theme.leptonx": "~4.2.0",
+    "@volo/account": "~9.2.0",
+    "@volo/audit-logging": "~9.2.0",
+    "@volo/file-management": "~9.2.0",
+    "@volo/identity": "~9.2.0",
+    "@volo/language-management": "~9.2.0",
+    "@volo/saas": "~9.2.0",
+    "bs-stepper": "^1.7.0"
+  }
+}

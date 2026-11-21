@@ -1,0 +1,149 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.MerchantConfiguration.Permissions
+@using CMIBills.MerchantConfiguration.Web.Pages.Operators
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["Operators"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.Operators;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/Operators/index.js" />
+    <script>
+        window.actorDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActorDictionary));
+        window.operatorTypeDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OperatorTypeDictionary));
+    </script>
+}
+
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.Operators.Create))
+    {
+        <abp-button id="NewOperatorButton" text="@L["NewOperator"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+    
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="ContactEmailFilter" label="@L["ContactEmail"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ContactPhoneFilter" label="@L["ContactPhone"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="OperatorTypeIdFilter" asp-items="Model.OperatorTypeSelectList" label="@L["OperatorType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="GovernmentLicenseFilter" label="@L["GovernmentLicense"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="RegulatoryBodyFilter" label="@L["RegulatoryBody"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="OperatingLicenseFilter" label="@L["OperatingLicense"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LicenseExpiryDateFilterMin" label="@L["MinLicenseExpiryDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LicenseExpiryDateFilterMax" label="@L["MaxLicenseExpiryDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-input asp-for="CompanySizeFilter" label="@L["CompanySize"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="IndustryFilter" label="@L["Industry"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="WebsiteFilter" label="@L["Website"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="EmployeeCountFilterMin" label="@L["MinEmployeeCount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="EmployeeCountFilterMax" label="@L["MaxEmployeeCount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="ParentCompanyIdFilter" asp-items="Model.ParentSelectList" label="@L["Parent"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="OperatorsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+                    <th>@L["OperatorType"]</th>
+                    <th>@L["ParentCompanyId"]</th>
+					<th>@L["ContactEmail"]</th>
+					<th>@L["ContactPhone"]</th>					
+					<th>@L["GovernmentLicense"]</th>
+					<th>@L["RegulatoryBody"]</th>
+					<th>@L["OperatingLicense"]</th>
+					<th>@L["LicenseExpiryDate"]</th>
+					<th>@L["CompanySize"]</th>
+					<th>@L["Industry"]</th>
+					<th>@L["Website"]</th>
+					<th>@L["EmployeeCount"]</th>
+					
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

@@ -1,0 +1,110 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.FormLines
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.FormLines;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/FormLines/EditModal" autocomplete="off">
+    <abp-modal id="FormLineEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    <abp-input asp-for="FormLine.FormId" type="hidden" />
+                    
+                    
+
+            <abp-input asp-for="FormLine.Label"    />
+
+
+            <abp-input asp-for="FormLine.Name"    />
+
+
+            <abp-select asp-for="FormLine.FieldType"    />
+
+
+            <abp-input asp-for="FormLine.IsRequired"    />
+
+
+            <abp-input asp-for="FormLine.Placeholder"    />
+
+
+            <abp-input asp-for="FormLine.Order"    />
+
+
+            <abp-input asp-for="FormLine.DefaultValue"    />
+
+
+            <abp-input asp-for="FormLine.HelpText"    />
+
+
+            <abp-input asp-for="FormLine.IsVisible"    />
+
+
+            <abp-input asp-for="FormLine.IsActive"    />
+
+
+            <abp-input asp-for="FormLine.Icon"    />
+
+
+            <abp-input asp-for="FormLine.IsReadOnly"    />
+
+
+            <abp-input asp-for="FormLine.MaxLength"    />
+
+
+            <abp-input asp-for="FormLine.MinLength"    />
+
+
+            <abp-input asp-for="FormLine.MaxValue"   data-val="false" />
+
+
+            <abp-input asp-for="FormLine.MinValue"   data-val="false" />
+
+
+            <abp-input asp-for="FormLine.Step"   data-val="false" />
+
+
+            <abp-input asp-for="FormLine.Regex"    />
+
+
+            <abp-input asp-for="FormLine.OptionsJson"    />
+
+
+            <abp-input asp-for="FormLine.OptionsUrl"    />
+
+
+            <abp-select asp-for="FormLine.StorageType"    />
+
+
+            <abp-input asp-for="FormLine.SystemKey"    />
+
+
+            <abp-input asp-for="FormLine.IsInfoToShow"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

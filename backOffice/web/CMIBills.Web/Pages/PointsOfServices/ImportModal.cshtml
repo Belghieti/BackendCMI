@@ -1,0 +1,56 @@
+@page
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@model CMIBills.MerchantConfiguration.Web.Pages.PointsOfServices.ImportModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/PointsOfServices/ImportModal" enctype="multipart/form-data" autocomplete="off">
+    <abp-modal id="PointsOfServiceImportModal">
+        <abp-modal-header title="Importer Points Of Services"></abp-modal-header>
+
+        <abp-modal-body>
+            <div class="mb-3">
+                <label for="ExcelFile" class="form-label">Sélectionner le fichier (.xlsx)</label>
+                <input type="file" class="form-control" id="ExcelFile" name="ExcelFile" accept=".xlsx" required />
+            </div>
+
+            <div class="alert alert-info">
+                <h6>Instructions</h6>
+                <ul class="mb-0">
+                    <li><strong>Colonnes attendues:</strong> ActorId, PdvTypeId, OperatingHours, Timezone, MaxDailyLimit, MaxMonthlyLimit, CurrentDailyVolume, CurrentMonthlyVolume, Latitude, Longitude, GeofenceRadius, MaintenanceSchedule, LastMaintenanceDate, NextMaintenanceDate, ParentActorId</li>
+                    <li><strong>Dates:</strong> yyyy-MM-dd</li>
+                </ul>
+            </div>
+
+            <div id="ImportProgress" class="d-none">
+                <div class="progress">
+                    <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="text-center mt-2">
+                    <span id="ProgressText">Traitement en cours...</span>
+                </div>
+            </div>
+
+            <div id="ImportResults" class="d-none">
+                <div class="alert alert-success">
+                    <h6>Import réussi</h6>
+                    <p id="SuccessMessage"></p>
+                </div>
+                <div class="alert alert-warning d-none" id="WarningMessage">
+                    <h6>Avertissements</h6>
+                    <ul id="WarningList"></ul>
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel)">
+            <abp-button button-type="Primary" text="Importer" id="ImportButton" />
+        </abp-modal-footer>
+    </abp-modal>
+</form>
+
+@section scripts {
+    <script src="~/Pages/PointsOfServices/importModal.js"></script>
+}
+

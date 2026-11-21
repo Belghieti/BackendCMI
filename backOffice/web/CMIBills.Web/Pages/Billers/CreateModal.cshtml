@@ -1,0 +1,82 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Web.Pages.Billers
+@using CMIBills.MerchantConfiguration.Billers;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/Billers/CreateModal" autocomplete="off">
+    <abp-modal id="BillerCreateModal">
+        <abp-modal-header title="@L["NewBiller"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+                
+                    
+                    
+
+           @*  <abp-input asp-for="Biller.ActorId"    /> *@
+            <abp-select asp-for="Biller.ActorId" asp-items="Model.Actor" label="@L["Actors"]" />
+
+            <abp-input asp-for="Biller.BusinessType"    />
+
+
+            <abp-input asp-for="Biller.VatNumber"    />
+
+
+            <abp-input asp-for="Biller.BankAccountNumber"    />
+
+
+            <abp-input asp-for="Biller.BankName"    />
+
+
+            <abp-input asp-for="Biller.Iban"    />
+
+
+            <abp-input asp-for="Biller.Swift"    />
+
+
+            <abp-input asp-for="Biller.CreditLimit"   data-val="false" />
+
+
+            <abp-input asp-for="Biller.PaymentTerms"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Biller.ContractStartDate" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Biller.ContractEndDate" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+
+            <abp-input asp-for="Biller.CommissionRate"   data-val="false" />
+
+
+            <abp-input asp-for="Biller.RiskLevel"    />
+
+
+            <abp-input asp-for="Biller.KycStatus"    />
+
+
+            <abp-input asp-for="Biller.FatouratiId"    />
+
+
+            <abp-input asp-for="Biller.ParentActorId"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

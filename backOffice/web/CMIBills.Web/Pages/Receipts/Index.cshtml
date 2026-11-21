@@ -1,0 +1,153 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.Payment.Permissions
+@using CMIBills.Payment.Web.Pages.Receipts
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@inject IHtmlLocalizer<PaymentResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["Receipts"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.Receipts;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/Receipts/index.js" />
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(PaymentPermissions.Receipts.Create))
+    {
+        <abp-button id="NewReceiptButton" text="@L["NewReceipt"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="TransactionIdFilter" label="@L["TransactionId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ReceiptNumberFilter" label="@L["ReceiptNumber"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TemplateFilter" label="@L["Template"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DataFilter" label="@L["Data"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="FormatFilter" label="@L["Format"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="PrintedAtFilterMin" label="@L["MinPrintedAt"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="PrintedAtFilterMax" label="@L["MaxPrintedAt"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ReprintedAtFilterMin" label="@L["MinReprintedAt"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ReprintedAtFilterMax" label="@L["MaxReprintedAt"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-select asp-for="IsPrintedFilter" label="@L["IsPrinted"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ReprintCountFilterMin" label="@L["MinReprintCount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ReprintCountFilterMax" label="@L["MaxReprintCount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="QrCodeFilter" label="@L["QrCode"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DigitalCopyFilter" label="@L["DigitalCopy"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="EmailSentFilter" label="@L["EmailSent"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="SmsSentFilter" label="@L["SmsSent"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="ReceiptsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["TransactionId"]</th>
+					<th>@L["ReceiptNumber"]</th>
+					<th>@L["Template"]</th>
+					<th>@L["Data"]</th>
+					<th>@L["Format"]</th>
+					<th>@L["PrintedAt"]</th>
+					<th>@L["ReprintedAt"]</th>
+					<th>@L["IsPrinted"]</th>
+					<th>@L["ReprintCount"]</th>
+					<th>@L["QrCode"]</th>
+					<th>@L["DigitalCopy"]</th>
+					<th>@L["EmailSent"]</th>
+					<th>@L["SmsSent"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

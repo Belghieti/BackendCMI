@@ -1,0 +1,80 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.Forms
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Forms;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/Forms/EditModal" autocomplete="off">
+    <abp-modal id="FormEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    
+                    <abp-input asp-for="Form.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+                    
+
+            <abp-input asp-for="Form.Name"    />
+
+
+            <abp-input asp-for="Form.Code"    />
+
+
+            <abp-input asp-for="Form.Title"    />
+
+
+            <abp-input asp-for="Form.Description" text-area   />
+
+
+            <abp-input asp-for="Form.BillId"    />
+
+
+            <abp-select asp-for="Form.FormType"    />
+
+
+            <abp-input asp-for="Form.Version"    />
+
+
+            <abp-input asp-for="Form.IsActive"    />
+
+
+            <abp-select asp-for="Form.Layout"    />
+
+
+            <abp-input asp-for="Form.SubmitButtonText"    />
+
+
+            <abp-input asp-for="Form.CancelButtonText"    />
+
+
+            <abp-input asp-for="Form.ShowProgressBar"    />
+
+
+            <abp-input asp-for="Form.SubmissionLimit"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

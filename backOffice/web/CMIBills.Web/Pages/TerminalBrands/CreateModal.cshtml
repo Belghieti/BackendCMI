@@ -1,0 +1,39 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Web.Pages.TerminalBrands
+@using CMIBills.MerchantConfiguration.TerminalBrands;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/TerminalBrands/CreateModal" autocomplete="off">
+    <abp-modal id="TerminalBrandCreateModal" size="ExtraLarge">
+        <abp-modal-header title="@L["NewTerminalBrand"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-input asp-for="TerminalBrand.Name" />
+                    <abp-input asp-for="TerminalBrand.Manufacturer" />
+                    <abp-input asp-for="TerminalBrand.CertificationLevel" />
+                    <abp-input asp-for="TerminalBrand.WarrantyPeriod" />
+                    <abp-input asp-for="TerminalBrand.IsActive" />                    
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="TerminalBrand.Country" />
+                    <abp-input asp-for="TerminalBrand.Website" />
+                    <abp-input asp-for="TerminalBrand.SupportEmail" />
+                    <abp-input asp-for="TerminalBrand.SupportPhone" />
+                </div>
+            </div>
+        </abp-modal-body>
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

@@ -1,0 +1,39 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.TerminalModels
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.TerminalModels
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+<form autocomplete="off">
+    <abp-modal id="TerminalModelDetailModal">
+        <abp-modal-header title="@L["terminalModelDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+
+            <abp-input asp-for="TerminalModel.ConcurrencyStamp" hidden="true" suppress-label="true" />
+            <abp-input asp-for="terminalBrandName" readonly="true" />
+            <abp-input asp-for="TerminalModel.ModelName" readonly="true" />
+            <abp-input asp-for="TerminalModel.ModelNumber" readonly="true" />
+            <abp-input asp-for="TerminalModel.Dimensions" readonly="true" />
+            <abp-input asp-for="TerminalModel.Weight" readonly="true" />
+            <abp-input asp-for="TerminalModel.DisplaySize" readonly="true" />
+            <abp-input asp-for="TerminalModel.DisplayType" readonly="true" />
+            @* <abp-input asp-for="TerminalModel.IsActive" readonly="true" /> *@
+            <div class="form-group">
+                <label>@L["IsActive"]</label>
+                <input class="form-control" value="@(Model.TerminalModel.IsActive ? "Actif" : "Inactif")" readonly />
+            </div><br />
+            <abp-input asp-for="TerminalModel.KeypadType" readonly="true" />
+            <abp-input asp-for="TerminalModel.Certifications" readonly="true" />
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

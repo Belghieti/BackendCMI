@@ -1,0 +1,76 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@using CMIBills.Payment.Web.Pages.Receipts
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Payment.Receipts;
+@using System.Globalization
+@inject IHtmlLocalizer<PaymentResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/Receipts/EditModal" autocomplete="off">
+    <abp-modal id="ReceiptEditModal">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+
+            <abp-input asp-for="Id" />
+
+                
+                    
+                    
+                    
+
+            <abp-input asp-for="Receipt.TransactionId"    />
+
+
+            <abp-input asp-for="Receipt.ReceiptNumber"    />
+
+
+            <abp-input asp-for="Receipt.Template"    />
+
+
+            <abp-input asp-for="Receipt.Data"    />
+
+
+            <abp-input asp-for="Receipt.Format"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Receipt.PrintedAt"  />
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Receipt.ReprintedAt"  />
+
+            <abp-input asp-for="Receipt.IsPrinted"    />
+
+
+            <abp-input asp-for="Receipt.ReprintCount"    />
+
+
+            <abp-input asp-for="Receipt.QrCode"    />
+
+
+            <abp-input asp-for="Receipt.DigitalCopy"    />
+
+
+            <abp-input asp-for="Receipt.EmailSent"    />
+
+
+            <abp-input asp-for="Receipt.SmsSent"    />
+
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

@@ -1,0 +1,136 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.Operators
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Operators
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+    string Show(object value)
+    {
+        if (value == null) return "N/A";
+        var s = value.ToString();
+        if (string.IsNullOrWhiteSpace(s) || s == "string") return "N/A";
+        return s;
+    }
+    bool HasUrl(string url) => !string.IsNullOrWhiteSpace(url) && (url.StartsWith("http://") || url.StartsWith("https://"));
+}
+
+<form method="post" autocomplete="off">
+    <abp-modal id="operatorDetails" size="ExtraLarge">
+        <abp-modal-header title="@L["OperatorDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+            <abp-input asp-for="Operator.ConcurrencyStamp" hidden="true" suppress-label="true" />
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body p-3">
+                            <table class="table table-sm table-borderless align-middle mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-50">@L["OperatorType"]</th>
+                                        <td class="fw-semibold">@Show(Model.OperatorTypeName)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Parent"]</th>
+                                        <td class="fw-semibold">@Show(Model.ParentName)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Name"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.Actor?.Name ?? Model.ActorName)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Code"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.Actor?.Code)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Description"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.Actor?.Description)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["MerchantCode"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.MerchantCode)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["IsActive"]</th>
+                                        <td>
+                                            <span class="badge @(Model.Operator.Actor?.IsActive == true ? "bg-success" : "bg-secondary")">
+                                                @(Model.Operator.Actor?.IsActive == true ? "Yes" : "No")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body p-3">
+                            <table class="table table-sm table-borderless align-middle mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-50">@L["ContactEmail"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.ContactEmail)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["ContactPhone"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.ContactPhone)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["GovernmentLicense"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.GovernmentLicense)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["RegulatoryBody"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.RegulatoryBody)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["OperatingLicense"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.OperatingLicense)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["LicenseExpiryDate"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.LicenseExpiryDate.ToString("dd/MM/yyyy"))</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["CompanySize"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.CompanySize)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Industry"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.Industry)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Website"]</th>
+                                        <td class="fw-semibold">
+                                            @if (HasUrl(Model.Operator.Website))
+                                            {
+                                                <a href="@Model.Operator.Website" target="_blank" rel="noopener">@Model.Operator.Website</a>
+                                            }
+                                            else { @Show(Model.Operator.Website) }
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["EmployeeCount"]</th>
+                                        <td class="fw-semibold">@Show(Model.Operator.EmployeeCount)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

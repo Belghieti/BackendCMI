@@ -1,0 +1,160 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.Payment.Permissions
+@using CMIBills.Payment.Web.Pages.PaymentMethods
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@inject IHtmlLocalizer<PaymentResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["PaymentMethods"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.PaymentMethods;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/PaymentMethods/index.js" />
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(PaymentPermissions.PaymentMethods.Create))
+    {
+        <abp-button id="NewPaymentMethodButton" text="@L["NewPaymentMethod"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="NameFilter" label="@L["Name"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CodeFilter" label="@L["Code"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DescriptionFilter" label="@L["Description"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ProviderFilter" label="@L["Provider"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="IsActiveFilter" label="@L["IsActive"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MinAmountFilterMin" label="@L["MinMinAmount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MinAmountFilterMax" label="@L["MaxMinAmount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxAmountFilterMin" label="@L["MinMaxAmount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MaxAmountFilterMax" label="@L["MaxMaxAmount"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TransactionFeeFilterMin" label="@L["MinTransactionFee"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TransactionFeeFilterMax" label="@L["MaxTransactionFee"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="SupportedCurrenciesFilter" label="@L["SupportedCurrencies"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="RequiredFieldsFilter" label="@L["RequiredFields"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ConfigurationFilter" label="@L["Configuration"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ApiEndpointFilter" label="@L["ApiEndpoint"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TestModeFilter" label="@L["TestMode"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PriorityFilterMin" label="@L["MinPriority"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PriorityFilterMax" label="@L["MaxPriority"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="IconUrlFilter" label="@L["IconUrl"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="PaymentMethodsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["Name"]</th>
+					<th>@L["Code"]</th>
+					<th>@L["Description"]</th>
+					<th>@L["Provider"]</th>
+					<th>@L["IsActive"]</th>
+					<th>@L["MinAmount"]</th>
+					<th>@L["MaxAmount"]</th>
+					<th>@L["TransactionFee"]</th>
+					<th>@L["SupportedCurrencies"]</th>
+					<th>@L["RequiredFields"]</th>
+					<th>@L["Configuration"]</th>
+					<th>@L["ApiEndpoint"]</th>
+					<th>@L["TestMode"]</th>
+					<th>@L["Priority"]</th>
+					<th>@L["IconUrl"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

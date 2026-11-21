@@ -1,0 +1,174 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.MerchantConfiguration.Permissions
+@using CMIBills.MerchantConfiguration.Web.Pages.Billers
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["Billers"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.Billers;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/Billers/index.js" />
+    <script>
+        window.actorDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActorDictionary));
+    </script>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(MerchantConfigurationPermissions.Billers.Create))
+    {
+        <abp-button id="NewBillerButton" text="@L["NewBiller"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="ActorIdFilter" label="@L["ActorId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="BusinessTypeFilter" label="@L["BusinessType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="VatNumberFilter" label="@L["VatNumber"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="BankAccountNumberFilter" label="@L["BankAccountNumber"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="BankNameFilter" label="@L["BankName"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="IbanFilter" label="@L["Iban"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="SwiftFilter" label="@L["Swift"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CreditLimitFilterMin" label="@L["MinCreditLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CreditLimitFilterMax" label="@L["MaxCreditLimit"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PaymentTermsFilterMin" label="@L["MinPaymentTerms"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PaymentTermsFilterMax" label="@L["MaxPaymentTerms"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ContractStartDateFilterMin" label="@L["MinContractStartDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ContractStartDateFilterMax" label="@L["MaxContractStartDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ContractEndDateFilterMin" label="@L["MinContractEndDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ContractEndDateFilterMax" label="@L["MaxContractEndDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-input asp-for="CommissionRateFilterMin" label="@L["MinCommissionRate"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CommissionRateFilterMax" label="@L["MaxCommissionRate"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="RiskLevelFilter" label="@L["RiskLevel"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="KycStatusFilter" label="@L["KycStatus"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="FatouratiIdFilter" label="@L["FatouratiId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ParentActorIdFilter" label="@L["ParentActorId"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="BillersTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["ActorId"]</th>
+					<th>@L["BusinessType"]</th>
+					<th>@L["VatNumber"]</th>
+					<th>@L["BankAccountNumber"]</th>
+					<th>@L["BankName"]</th>
+					<th>@L["Iban"]</th>
+					<th>@L["Swift"]</th>
+					<th>@L["CreditLimit"]</th>
+					<th>@L["PaymentTerms"]</th>
+					<th>@L["ContractStartDate"]</th>
+					<th>@L["ContractEndDate"]</th>
+					<th>@L["CommissionRate"]</th>
+					<th>@L["RiskLevel"]</th>
+					<th>@L["KycStatus"]</th>
+					<th>@L["FatouratiId"]</th>
+					<th>@L["ParentActorId"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

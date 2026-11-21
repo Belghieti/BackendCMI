@@ -1,0 +1,24 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.ThemeManagement.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Web.Pages.CreditorThemes
+@using CMIBills.ThemeManagement.CreditorThemes;
+@inject IHtmlLocalizer<ThemeManagementResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+<abp-dynamic-form abp-model="CreditorTheme" asp-page="/CreditorThemes/CreateModal">
+    <abp-modal>
+        <abp-modal-header title="@L["NewCreditorTheme"].Value"></abp-modal-header>
+        <abp-modal-body>
+            <abp-input asp-for="CreditorTheme.CreditorId" />
+            <abp-input asp-for="CreditorTheme.CreditorName" />
+            <abp-input asp-for="CreditorTheme.CreditorShortName" />
+            <abp-input asp-for="CreditorTheme.LogoUrl" />
+            <abp-input asp-for="CreditorTheme.IsActive" />
+        </abp-modal-body>
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)"></abp-modal-footer>
+    </abp-modal>
+</abp-dynamic-form>

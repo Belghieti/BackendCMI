@@ -1,0 +1,224 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.POSAuthentication.Permissions
+@using CMIBills.POSAuthentication.Web.Pages.Terminals
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModalModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["Terminals"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.Terminals;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/Terminals/index.js" />
+    <script>
+        window.actorDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActorDictionary));
+        window.pdvDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PdvDictionary));
+        window.terminalBrandDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalBrandDictionary));
+        window.terminalModelDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalModelDictionary));
+        window.terminalOsDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalOsDictionary));
+        window.terminalTypeDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalTypeDictionary));
+        window.terminalCapacityDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalCapacityDictionary));
+        window.terminalStatusDictionary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TerminalStatusDictionary));
+    </script>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(POSAuthenticationPermissions.Terminals.Create))
+    {
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa fa-plus me-1"></i>@L["NewTerminal"].Value
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="#" id="NewTerminalButton">
+                    <i class="fa fa-plus me-2"></i>@L["AddTerminal"].Value
+                </a></li>
+                <li><a class="dropdown-item" href="#" id="ImportTerminalsButton">
+                    <i class="fa fa-file-excel me-2"></i>@L["ImportTerminals"].Value
+                </a></li>
+            </ul>
+        </div>
+        <abp-button id="ExportTerminalsButton" text="@L["ExportToExcel"].Value" icon="file-excel" size="Small" button-type="Success" class="ms-2" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            
+            <abp-column size="_3">
+                <abp-select asp-for="PdvIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.PdvDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["Pdv"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalBrandIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalBrandDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalBrand"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalModelIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalModelDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalModel"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalOsIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalOsDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalOs"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalTypeIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalTypeDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalCapacityIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalCapacityDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalCapacity"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="TerminalStatusIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.TerminalStatusDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["TerminalStatus"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="SerialNumberFilter" label="@L["SerialNumber"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="MacAddressFilter" label="@L["MacAddress"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="IpAddressFilter" label="@L["IpAddress"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-select asp-for="ParentActorIdFilter" asp-items="@(new[]{ new SelectListItem(L["All"].Value, "") }.Concat(Model.ActorDictionary.Select(kv => new SelectListItem(kv.Value, kv.Key.ToString()))))" label="@L["Parent"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="InstallationDateFilterMin" label="@L["MinInstallationDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="InstallationDateFilterMax" label="@L["MaxInstallationDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastActivityFilterMin" label="@L["MinLastActivity"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastActivityFilterMax" label="@L["MaxLastActivity"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-input asp-for="BatteryLevelFilterMin" label="@L["MinBatteryLevel"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="BatteryLevelFilterMax" label="@L["MaxBatteryLevel"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="SignalStrengthFilterMin" label="@L["MinSignalStrength"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="SignalStrengthFilterMax" label="@L["MaxSignalStrength"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TemperatureFilterMin" label="@L["MinTemperature"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="TemperatureFilterMax" label="@L["MaxTemperature"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="UptimeFilterMin" label="@L["MinUptime"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="UptimeFilterMax" label="@L["MaxUptime"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastRebootTimeFilterMin" label="@L["MinLastRebootTime"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="LastRebootTimeFilterMax" label="@L["MaxLastRebootTime"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-input asp-for="ConfigurationHashFilter" label="@L["ConfigurationHash"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ImprintFilter" label="@L["Imprint"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PublicKeyFilter" label="@L["PublicKey"].Value" />
+            </abp-column>
+            
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="TerminalsTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["PdvId"]</th>
+					<th>@L["TerminalBrandId"]</th>
+					<th>@L["TerminalModelId"]</th>
+					<th>@L["TerminalOsId"]</th>
+					<th>@L["TerminalTypeId"]</th>
+					<th>@L["TerminalCapacityId"]</th>
+					<th>@L["TerminalStatusId"]</th>
+					<th>@L["SerialNumber"]</th>
+					<th>@L["MacAddress"]</th>
+					<th>@L["IpAddress"]</th>
+					<th>@L["InstallationDate"]</th>
+					<th>@L["LastActivity"]</th>
+					<th>@L["BatteryLevel"]</th>
+					<th>@L["SignalStrength"]</th>
+					<th>@L["Temperature"]</th>
+					<th>@L["Uptime"]</th>
+					<th>@L["LastRebootTime"]</th>
+					<th>@L["ConfigurationHash"]</th>
+					<th>@L["Imprint"]</th>
+					<th>@L["PublicKey"]</th>
+					<th>@L["ParentActorId"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

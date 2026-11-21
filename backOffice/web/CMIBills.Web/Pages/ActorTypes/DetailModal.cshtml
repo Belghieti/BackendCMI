@@ -1,0 +1,44 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.ActorTypes
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.ActorTypes
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+
+<form autocomplete="off">
+    <abp-modal id="actortypeDetailsModal">
+        <abp-modal-header title="@L["actortypeDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+
+
+
+            <abp-input asp-for="Actortype.ConcurrencyStamp" hidden="true" suppress-label="true" />
+
+
+            <abp-input asp-for="Actortype.Code" readonly="true" />
+
+
+            <abp-input asp-for="Actortype.Label" readonly="true" />
+
+
+            <abp-input asp-for="Actortype.Description" readonly="true" />
+
+
+            @* <abp-input asp-for="Actortype.IsActive" readonly="true" /> *@
+            <div class="form-group">
+                <label>@L["IsActive"]</label>
+                <input class="form-control" value="@(Model.Actortype.IsActive ? "Actif" : "Inactif")" readonly />
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

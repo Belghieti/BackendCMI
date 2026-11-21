@@ -1,0 +1,54 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.POSAuthentication.Web.Pages.AuthChallenges
+@using CMIBills.POSAuthentication.AuthChallenges;
+@using System.Globalization
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/AuthChallenges/CreateModal" autocomplete="off">
+    <abp-modal id="AuthChallengeCreateModal">
+        <abp-modal-header title="@L["NewAuthChallenge"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+                
+                    
+                    
+
+            <abp-input asp-for="AuthChallenge.TerminalId"    />
+
+
+            <abp-input asp-for="AuthChallenge.ChallengeType"    />
+
+
+            <abp-input asp-for="AuthChallenge.ChallengeData"    />
+
+
+            <abp-input asp-for="AuthChallenge.ResponseData"    />
+
+
+            <abp-input asp-for="AuthChallenge.Status"    />
+
+            <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="AuthChallenge.ExpiresAt" data-date="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    
+                
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+        </abp-modal-footer>
+    </abp-modal>
+</form>

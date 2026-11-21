@@ -1,0 +1,109 @@
+{
+  "packages": {
+    "CMIBills.Web": {
+      "path": "CMIBills.Web/CMIBills.Web.abppkg"
+    }
+  },
+  "imports": {
+    "Volo.Abp.LeptonXTheme": {
+      "version": "4.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.Account.Pro": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.Gdpr": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.GdprService": {
+      "path": "../../services/gdpr/CMIBills.GdprService.abpmdl",
+      "isInstalled": true
+    },
+    "Volo.Abp.AuditLogging.Pro": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.AuditLoggingService": {
+      "path": "../../services/audit-logging/CMIBills.AuditLoggingService.abpmdl",
+      "isInstalled": true
+    },
+    "Volo.Saas": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.SaasService": {
+      "path": "../../services/saas/CMIBills.SaasService.abpmdl",
+      "isInstalled": true
+    },
+    "Volo.FileManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.FileManagementService": {
+      "path": "../../services/file-management/CMIBills.FileManagementService.abpmdl",
+      "isInstalled": true
+    },
+    "Volo.LanguageManagement": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.LanguageService": {
+      "path": "../../services/language/CMIBills.LanguageService.abpmdl",
+      "isInstalled": true
+    },
+    "Volo.Abp.OpenIddict.Pro": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "Volo.Abp.Identity.Pro": {
+      "version": "9.2.0",
+      "isInstalled": true
+    },
+    "CMIBills.Payment": {
+      "path": "../../services/payment/CMIBills.Payment.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Reconciliation": {
+      "path": "../../services/reconciliation/CMIBills.Reconciliation.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.MerchantConfiguration": {
+      "path": "../../services/merchantconfiguration/CMIBills.MerchantConfiguration.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Creances": {
+      "path": "../../services/creances/CMIBills.Creances.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Integration": {
+      "path": "../../services/integration/CMIBills.Integration.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Notification": {
+      "path": "../../services/notification/CMIBills.Notification.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.POSAuthentication": {
+      "path": "../../services/posauthentication/CMIBills.POSAuthentication.abpmdl",
+      "isInstalled": true
+    },
+    "CMIBills.Authentication": {
+      "path": "../../services/authentication/CMIBills.Authentication.abpmdl",
+      "isInstalled": true
+    }
+  }
+}

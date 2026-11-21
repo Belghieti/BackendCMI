@@ -1,0 +1,116 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.POSAuthentication.Permissions
+@using CMIBills.POSAuthentication.Web.Pages.AuthChallenges
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.POSAuthentication.Localization
+@inject IHtmlLocalizer<POSAuthenticationResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["AuthChallenges"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.AuthChallenges;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/AuthChallenges/index.js" />
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(POSAuthenticationPermissions.AuthChallenges.Create))
+    {
+        <abp-button id="NewAuthChallengeButton" text="@L["NewAuthChallenge"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="TerminalIdFilter" label="@L["TerminalId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ChallengeTypeFilter" label="@L["ChallengeType"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ChallengeDataFilter" label="@L["ChallengeData"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ResponseDataFilter" label="@L["ResponseData"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="StatusFilter" label="@L["Status"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ExpiresAtFilterMin" label="@L["MinExpiresAt"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="ExpiresAtFilterMax" label="@L["MaxExpiresAt"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="AuthChallengesTable">
+            <thead>
+				<tr>
+				    
+				    
+					<th>@L["Actions"]</th>
+					<th>@L["TerminalId"]</th>
+					<th>@L["ChallengeType"]</th>
+					<th>@L["ChallengeData"]</th>
+					<th>@L["ResponseData"]</th>
+					<th>@L["Status"]</th>
+					<th>@L["ExpiresAt"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

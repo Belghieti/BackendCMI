@@ -1,0 +1,49 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Web.Pages.Operators
+@using CMIBills.MerchantConfiguration.Operators;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/Operators/CreateModal" autocomplete="off">
+    <abp-modal id="OperatorCreateModal" size="ExtraLarge">
+        <abp-modal-header title="@L["NewOperator"]"></abp-modal-header>
+
+        <abp-modal-body>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <abp-select asp-for="Operator.OperatorTypeId" asp-items="Model.OperatorTypes" label="Operator Type" />
+                    <abp-select asp-for="Operator.ParentCompanyId" asp-items="Model.Actor" label="Parent" />
+                    <abp-input asp-for="Operator.Name" />
+                    <abp-input asp-for="Operator.Description" />
+                    <abp-input asp-for="Operator.Code" />
+                    <abp-input asp-for="Operator.MerchantCode" label="Merchant Code" maxlength="6" />
+                    <abp-input asp-for="Operator.EmployeeCount" />
+                    <abp-input asp-for="Operator.IsActive" />
+                </div>
+                <div class="col-md-6">
+                    <abp-input asp-for="Operator.ContactPhone" />
+                    <abp-input asp-for="Operator.ContactEmail" type="email" data-val="true" data-val-required="L'email est obligatoire." data-val-email="Veuillez entrer une adresse e-mail valide." />
+                    <span asp-validation-for="Operator.ContactEmail" class="text-danger"></span>
+                    <abp-input asp-for="Operator.GovernmentLicense" />
+                    <abp-input asp-for="Operator.RegulatoryBody" />
+                    <abp-input asp-for="Operator.OperatingLicense" />
+                    <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="Operator.LicenseExpiryDate" data-date='@DateTime.Now.ToString("yyyy-MM-dd")' />
+                    <abp-input asp-for="Operator.CompanySize" />
+                    <abp-input asp-for="Operator.Industry" />
+                    <abp-input asp-for="Operator.Website" type="url" data-val="true" data-val-required="Le site web est obligatoire." data-val-url="Veuillez entrer une URL valide (ex: https://www.exemple.com)" />
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel|AbpModalButtons.Save)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

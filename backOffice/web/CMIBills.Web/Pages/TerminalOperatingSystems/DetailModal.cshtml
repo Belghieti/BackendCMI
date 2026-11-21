@@ -1,0 +1,36 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.TerminalOperatingSystems
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.TerminalOperatingSystems
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+<form autocomplete="off">
+    <abp-modal id="TerminalOpSysDetailsModal">
+        <abp-modal-header title="@L["terminalOpSysDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+
+            <abp-input asp-for="TerminalOpSys.ConcurrencyStamp" hidden="true" suppress-label="true" />
+            <abp-input asp-for="TerminalOpSys.Name" readonly="true" />
+            <abp-input asp-for="TerminalOpSys.Version" readonly="true" />
+            <abp-input asp-for="TerminalOpSys.Vendor" readonly="true" />
+            <abp-input asp-for="TerminalOpSys.Architecture" readonly="true" />
+            <abp-input asp-for="TerminalOpSys.SecurityLevel" readonly="true" />
+            <div class="form-group">
+                <label>@L["IsActive"]</label>
+                <input class="form-control" value="@(Model.TerminalOpSys.IsActive ? "Actif" : "Inactif")" readonly />
+            </div>
+            <br />
+            <abp-input asp-for="TerminalOpSys.LicenseType" readonly="true" />
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

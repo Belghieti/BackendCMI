@@ -1,0 +1,98 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.PointsOfServices
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.PointsOfServices;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+
+@model DetailModalModel
+@{
+        Layout = null;
+        string Show(object value)
+        {
+            if (value == null) return "N/A";
+            var s = value.ToString();
+            if (string.IsNullOrWhiteSpace(s) || s == "string") return "N/A";
+            return s;
+        }
+}
+
+<form autocomplete="off">
+    <abp-modal id="PointsOfServiceDetailsModal" size="ExtraLarge">
+        <abp-modal-header title="@L["PointsOfServiceDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+            <abp-input asp-for="PointsOfService.ConcurrencyStamp" hidden="true" suppress-label="true" />
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-semibold">@L["General"]</div>
+                        <div class="card-body p-3">
+                            <table class="table table-sm table-borderless align-middle mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-50">@L["Actor"]</th>
+                                        <td class="fw-semibold">@Show(Model.ActorName)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["PdvType"]</th>
+                                        <td class="fw-semibold">@Show(Model.PdvTypes)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["OperatingHours"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.OperatingHours)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Timezone"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.Timezone)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-semibold">@L["MetricsAndGeo"]</div>
+                        <div class="card-body p-3">
+                            <table class="table table-sm table-borderless align-middle mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-50">@L["MaxDailyLimit"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.MaxDailyLimit)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["MaxMonthlyLimit"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.MaxMonthlyLimit)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Latitude"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.Latitude)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["Longitude"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.Longitude)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["GeofenceRadius"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.GeofenceRadius)</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@L["MaintenanceSchedule"]</th>
+                                        <td class="fw-semibold">@Show(Model.PointsOfService.MaintenanceSchedule)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)"></abp-modal-footer>
+    </abp-modal>
+</form>

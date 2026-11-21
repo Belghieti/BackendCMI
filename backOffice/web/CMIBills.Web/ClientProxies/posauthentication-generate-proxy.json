@@ -1,0 +1,2426 @@
+{
+  "modules": {
+    "posauthentication": {
+      "rootPath": "posauthentication",
+      "remoteServiceName": "POSAuthentication",
+      "controllers": {
+        "CMIBills.POSAuthentication.AuthChallenges.AuthChallengesAppService": {
+          "controllerName": "AuthChallenges",
+          "controllerGroupName": "AuthChallenges",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengesAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService",
+              "name": "IAuthChallengesAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput",
+                      "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                    "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                      "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                    "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                      "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                    "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/auth-challenges",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput",
+                  "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.GetAuthChallengesInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ChallengeType",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ChallengeData",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ResponseData",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Status",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ExpiresAtMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ExpiresAtMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/auth-challenges/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/posauthentication/auth-challenges/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/auth-challenges",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/posauthentication/auth-challenges/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto",
+                "typeSimple": "CMIBills.POSAuthentication.AuthChallenges.AuthChallengeDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.AuthChallenges.IAuthChallengesAppService"
+            }
+          }
+        },
+        "CMIBills.POSAuthentication.Controllers.DemoController": {
+          "controllerName": "Demo",
+          "controllerGroupName": "Demo",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.POSAuthentication.Controllers.DemoController",
+          "interfaces": [],
+          "actions": {
+            "HelloWorld": {
+              "uniqueName": "HelloWorld",
+              "name": "HelloWorld",
+              "httpMethod": "GET",
+              "url": "api/p-oSAuthentication/demo/hello",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.DemoController"
+            },
+            "HelloWorldAuthorized": {
+              "uniqueName": "HelloWorldAuthorized",
+              "name": "HelloWorldAuthorized",
+              "httpMethod": "GET",
+              "url": "api/p-oSAuthentication/demo/hello-authorized",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.String",
+                "typeSimple": "string"
+              },
+              "allowAnonymous": false,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.DemoController"
+            }
+          }
+        },
+        "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController": {
+          "controllerName": "TPEAuthentication",
+          "controllerGroupName": "TPEAuthentication",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController",
+          "interfaces": [],
+          "actions": {
+            "VerifyAndUpdateAsyncByInput": {
+              "uniqueName": "VerifyAndUpdateAsyncByInput",
+              "name": "VerifyAndUpdateAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/verify-reference",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "Microsoft.AspNetCore.Mvc.IActionResult",
+                "typeSimple": "Microsoft.AspNetCore.Mvc.IActionResult"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "InitiateAuthenticationAsyncByTerminalIdAndInput": {
+              "uniqueName": "InitiateAuthenticationAsyncByTerminalIdAndInput",
+              "name": "InitiateAuthenticationAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/{terminalId}/initiate-auth",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationRequestDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationResultDto",
+                "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationInitiationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "CompleteAuthenticationAsyncByTerminalIdAndInput": {
+              "uniqueName": "CompleteAuthenticationAsyncByTerminalIdAndInput",
+              "name": "CompleteAuthenticationAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/{terminalId}/complete-auth",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Authentication.AuthenticationCompletionRequestDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Authentication.AuthenticationCompletionRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationCompletionRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Authentication.AuthenticationCompletionRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationCompletionRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Authentication.AuthenticationResultDto",
+                "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "VerifyHardwareAsyncByTerminalIdAndInput": {
+              "uniqueName": "VerifyHardwareAsyncByTerminalIdAndInput",
+              "name": "VerifyHardwareAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/{terminalId}/verify-hardware",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Authentication.HardwareVerificationRequestDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Authentication.HardwareVerificationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.HardwareVerificationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Authentication.HardwareVerificationRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.HardwareVerificationRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Authentication.HardwareVerificationResultDto",
+                "typeSimple": "CMIBills.POSAuthentication.Authentication.HardwareVerificationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "RefreshKeysAsyncByTerminalIdAndInput": {
+              "uniqueName": "RefreshKeysAsyncByTerminalIdAndInput",
+              "name": "RefreshKeysAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/{terminalId}/refresh-keys",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Authentication.KeyRefreshRequestDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Authentication.KeyRefreshRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.KeyRefreshRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Authentication.KeyRefreshRequestDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Authentication.KeyRefreshRequestDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Authentication.KeyRefreshResultDto",
+                "typeSimple": "CMIBills.POSAuthentication.Authentication.KeyRefreshResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "ValidateSessionAsyncByTerminalIdAndSessionToken": {
+              "uniqueName": "ValidateSessionAsyncByTerminalIdAndSessionToken",
+              "name": "ValidateSessionAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/terminals/{terminalId}/validate-session",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "sessionToken",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "Authorization",
+                  "name": "Authorization",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Header",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Authentication.AuthenticationResultDto",
+                "typeSimple": "CMIBills.POSAuthentication.Authentication.AuthenticationResultDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "RevokeSessionAsyncByTerminalIdAndSessionToken": {
+              "uniqueName": "RevokeSessionAsyncByTerminalIdAndSessionToken",
+              "name": "RevokeSessionAsync",
+              "httpMethod": "DELETE",
+              "url": "api/posauthentication/terminals/{terminalId}/revoke-session",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "sessionToken",
+                  "typeAsString": "System.String, System.Private.CoreLib",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "Authorization",
+                  "name": "Authorization",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Header",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "Microsoft.AspNetCore.Mvc.IActionResult",
+                "typeSimple": "Microsoft.AspNetCore.Mvc.IActionResult"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            },
+            "RevokeAllSessionsAsyncByTerminalId": {
+              "uniqueName": "RevokeAllSessionsAsyncByTerminalId",
+              "name": "RevokeAllSessionsAsync",
+              "httpMethod": "DELETE",
+              "url": "api/posauthentication/terminals/{terminalId}/revoke-all-sessions",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "Microsoft.AspNetCore.Mvc.IActionResult",
+                "typeSimple": "Microsoft.AspNetCore.Mvc.IActionResult"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Controllers.TPEAuthenticationController"
+            }
+          }
+        },
+        "CMIBills.POSAuthentication.Terminals.TerminalsAppService": {
+          "controllerName": "Terminals",
+          "controllerGroupName": "Terminals",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": null,
+          "type": "CMIBills.POSAuthentication.Terminals.TerminalsAppService",
+          "interfaces": [
+            {
+              "type": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService",
+              "name": "ITerminalsAppService",
+              "methods": [
+                {
+                  "name": "GetListAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput",
+                      "typeSimple": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Terminals.TerminalDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Terminals.TerminalDto>"
+                  }
+                },
+                {
+                  "name": "GetAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "DeleteAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "CreateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                      "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "UpdateAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "id",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                      "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "VerifyTerminalAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                      "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalVerificationRequestDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "CreateWithActorAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                      "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "UpdateWithActorAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "terminalId",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                      "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+                  }
+                },
+                {
+                  "name": "DeleteWithActorAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "terminalId",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    },
+                    {
+                      "name": "deleteActor",
+                      "typeAsString": "System.Boolean, System.Private.CoreLib",
+                      "type": "System.Boolean",
+                      "typeSimple": "boolean",
+                      "isOptional": true,
+                      "defaultValue": true
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "System.Void",
+                    "typeSimple": "System.Void"
+                  }
+                },
+                {
+                  "name": "GetTerminalWithActorAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "terminalId",
+                      "typeAsString": "System.Guid, System.Private.CoreLib",
+                      "type": "System.Guid",
+                      "typeSimple": "string",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto",
+                    "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto"
+                  }
+                },
+                {
+                  "name": "GetTerminalsWithActorsAsync",
+                  "parametersOnMethod": [
+                    {
+                      "name": "input",
+                      "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput, CMIBills.POSAuthentication.Contracts",
+                      "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput",
+                      "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput",
+                      "isOptional": false,
+                      "defaultValue": null
+                    }
+                  ],
+                  "returnValue": {
+                    "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto>",
+                    "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto>"
+                  }
+                }
+              ]
+            }
+          ],
+          "actions": {
+            "CreateWithActorAsyncByInput": {
+              "uniqueName": "CreateWithActorAsyncByInput",
+              "name": "CreateWithActorAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals/with-actor",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.CreateTerminalWithActorDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "UpdateWithActorAsyncByTerminalIdAndInput": {
+              "uniqueName": "UpdateWithActorAsyncByTerminalIdAndInput",
+              "name": "UpdateWithActorAsync",
+              "httpMethod": "PUT",
+              "url": "api/posauthentication/terminals/with-actor/{terminalId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.UpdateTerminalWithActorDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "DeleteWithActorAsyncByTerminalIdAndDeleteActor": {
+              "uniqueName": "DeleteWithActorAsyncByTerminalIdAndDeleteActor",
+              "name": "DeleteWithActorAsync",
+              "httpMethod": "DELETE",
+              "url": "api/posauthentication/terminals/with-actor/{terminalId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "deleteActor",
+                  "typeAsString": "System.Boolean, System.Private.CoreLib",
+                  "type": "System.Boolean",
+                  "typeSimple": "boolean",
+                  "isOptional": true,
+                  "defaultValue": true
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "deleteActor",
+                  "name": "deleteActor",
+                  "jsonName": null,
+                  "type": "System.Boolean",
+                  "typeSimple": "boolean",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "GetTerminalWithActorAsyncByTerminalId": {
+              "uniqueName": "GetTerminalWithActorAsyncByTerminalId",
+              "name": "GetTerminalWithActorAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/terminals/terminal-with-actor/{terminalId}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "terminalId",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "terminalId",
+                  "name": "terminalId",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto",
+                "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "GetTerminalsWithActorsAsyncByInput": {
+              "uniqueName": "GetTerminalsWithActorsAsyncByInput",
+              "name": "GetTerminalsWithActorsAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/terminals/terminals-with-actors",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput",
+                  "typeSimple": "CMIBills.POSAuthentication.Services.Dtos.Terminals.GetTerminalsWithActorsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorFilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorName",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorCode",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorDescription",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorIsActive",
+                  "jsonName": null,
+                  "type": "System.Boolean?",
+                  "typeSimple": "boolean?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorTypeId",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorIds",
+                  "jsonName": null,
+                  "type": "System.Collections.Generic.List<System.Guid>",
+                  "typeSimple": "[string]",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalFilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PdvId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalBrandId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalModelId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalOsId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalTypeId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalCapacityId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalStatusId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SerialNumber",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MacAddress",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IpAddress",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "InstallationDateMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "InstallationDateMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastActivityMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastActivityMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BatteryLevelMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BatteryLevelMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SignalStrengthMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SignalStrengthMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TemperatureMin",
+                  "jsonName": null,
+                  "type": "System.Double?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TemperatureMax",
+                  "jsonName": null,
+                  "type": "System.Double?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "UptimeMin",
+                  "jsonName": null,
+                  "type": "System.Int64?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "UptimeMax",
+                  "jsonName": null,
+                  "type": "System.Int64?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastRebootTimeMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastRebootTimeMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ConfigurationHash",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Imprint",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PublicKey",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ParentActorId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Services.Dtos.Terminals.TerminalWithActorDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "GetListAsyncByInput": {
+              "uniqueName": "GetListAsyncByInput",
+              "name": "GetListAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/terminals",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.GetTerminalsInput",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "FilterText",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ActorId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PdvId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalBrandId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalModelId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalOsId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalTypeId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalCapacityId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TerminalStatusId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SerialNumber",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MacAddress",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "IpAddress",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "InstallationDateMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "InstallationDateMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastActivityMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastActivityMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BatteryLevelMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "BatteryLevelMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SignalStrengthMin",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SignalStrengthMax",
+                  "jsonName": null,
+                  "type": "System.Int32?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TemperatureMin",
+                  "jsonName": null,
+                  "type": "System.Double?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "TemperatureMax",
+                  "jsonName": null,
+                  "type": "System.Double?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "UptimeMin",
+                  "jsonName": null,
+                  "type": "System.Int64?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "UptimeMax",
+                  "jsonName": null,
+                  "type": "System.Int64?",
+                  "typeSimple": "number?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastRebootTimeMin",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "LastRebootTimeMax",
+                  "jsonName": null,
+                  "type": "System.DateTime?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ConfigurationHash",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Imprint",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "PublicKey",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "ParentActorId",
+                  "jsonName": null,
+                  "type": "System.Guid?",
+                  "typeSimple": "string?",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "Sorting",
+                  "jsonName": null,
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "SkipCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "MaxResultCount",
+                  "jsonName": null,
+                  "type": "System.Int32",
+                  "typeSimple": "number",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "ModelBinding",
+                  "descriptorName": "input"
+                }
+              ],
+              "returnValue": {
+                "type": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Terminals.TerminalDto>",
+                "typeSimple": "Volo.Abp.Application.Dtos.PagedResultDto<CMIBills.POSAuthentication.Terminals.TerminalDto>"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "GetAsyncById": {
+              "uniqueName": "GetAsyncById",
+              "name": "GetAsync",
+              "httpMethod": "GET",
+              "url": "api/posauthentication/terminals/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "DeleteAsyncById": {
+              "uniqueName": "DeleteAsyncById",
+              "name": "DeleteAsync",
+              "httpMethod": "DELETE",
+              "url": "api/posauthentication/terminals/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "System.Void",
+                "typeSimple": "System.Void"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "CreateAsyncByInput": {
+              "uniqueName": "CreateAsyncByInput",
+              "name": "CreateAsync",
+              "httpMethod": "POST",
+              "url": "api/posauthentication/terminals",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalCreateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            },
+            "UpdateAsyncByIdAndInput": {
+              "uniqueName": "UpdateAsyncByIdAndInput",
+              "name": "UpdateAsync",
+              "httpMethod": "PUT",
+              "url": "api/posauthentication/terminals/{id}",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "id",
+                  "typeAsString": "System.Guid, System.Private.CoreLib",
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
+                },
+                {
+                  "name": "input",
+                  "typeAsString": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto, CMIBills.POSAuthentication.Contracts",
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "id",
+                  "name": "id",
+                  "jsonName": null,
+                  "type": "System.Guid",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Path",
+                  "descriptorName": ""
+                },
+                {
+                  "nameOnMethod": "input",
+                  "name": "input",
+                  "jsonName": null,
+                  "type": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                  "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalUpdateDto",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": null,
+                  "bindingSourceId": "Body",
+                  "descriptorName": ""
+                }
+              ],
+              "returnValue": {
+                "type": "CMIBills.POSAuthentication.Terminals.TerminalDto",
+                "typeSimple": "CMIBills.POSAuthentication.Terminals.TerminalDto"
+              },
+              "allowAnonymous": null,
+              "implementFrom": "CMIBills.POSAuthentication.Terminals.ITerminalsAppService"
+            }
+          }
+        }
+      }
+    }
+  },
+  "types": {}
+}

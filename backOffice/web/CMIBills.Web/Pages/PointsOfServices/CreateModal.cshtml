@@ -1,0 +1,86 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.Web.Pages.PointsOfServices
+@using CMIBills.MerchantConfiguration.PointsOfServices;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model CreateModalModel
+@{
+    Layout = null;
+}
+
+
+<form data-ajaxForm="true" asp-page="/PointsOfServices/CreateModal" autocomplete="off">
+    <abp-modal id="PointsOfServiceCreateModal" size="ExtraLarge">
+        <abp-modal-header title="@L["NewPointsOfService"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <ul class="nav nav-tabs" id="pdvCreateTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="pdv-tab" data-bs-toggle="tab" data-bs-target="#pdvTabPane" type="button" role="tab">@L["PointOfService"]</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link disabled" id="methods-tab" data-bs-toggle="tab" data-bs-target="#methodsTabPane" type="button" role="tab" aria-disabled="true">@L["PaymentMethods"]</button>
+                </li>
+            </ul>
+            <div class="tab-content border border-top-0 p-3">
+                <div class="tab-pane fade show active" id="pdvTabPane" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <abp-select asp-for="PointsOfService.ParentActorId" asp-items="Model.Actor"  />
+                            <abp-select asp-for="PointsOfService.PdvTypeId" asp-items="Model.PdvTypes"  />
+                            <abp-input asp-for="PointsOfService.Name" />
+                            <abp-input asp-for="PointsOfService.Code"  />
+                            <abp-input asp-for="PointsOfService.Description"  />
+                            <abp-input asp-for="PointsOfService.OperatingHours"  />
+                            <abp-input asp-for="PointsOfService.Timezone"  />
+                            <abp-input asp-for="PointsOfService.MaintenanceSchedule" />
+                            <abp-input asp-for="PointsOfService.IsActive" />
+                        </div>
+                        <div class="col-md-6">
+                            <abp-input asp-for="PointsOfService.Longitude" />
+                            <abp-input asp-for="PointsOfService.Latitude" />
+                            <abp-input asp-for="PointsOfService.CurrentMonthlyVolume" />
+                            <abp-input asp-for="PointsOfService.CurrentDailyVolume" />
+                            <abp-input asp-for="PointsOfService.MaxMonthlyLimit" />
+                            <abp-input asp-for="PointsOfService.MaxDailyLimit" />
+                            <abp-input asp-for="PointsOfService.GeofenceRadius" />
+                            <abp-input asp-for="PointsOfService.LastMaintenanceDate" />
+                            <abp-input asp-for="PointsOfService.NextMaintenanceDate" />
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="methodsTabPane" role="tabpanel">
+                    <div class="alert alert-info mb-3" id="methodsInfo">@L["SavePdvFirst"]</div>
+                    <div id="paymentMethodsList">
+                        @if (Model?.PaymentMethods != null)
+                        {
+                            foreach (var pm in Model.PaymentMethods)
+                            {
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" value="@pm.Value" id="pm_@pm.Value" />
+                                    <label class="form-check-label" for="pm_@pm.Value">@pm.Text</label>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-success" id="btnAssignMethods">@L["Assign"]</button>
+                    </div>
+                </div>
+            </div>
+            <input type="hidden" id="CreatedPdvActorId" />
+        </abp-modal-body>
+
+        <abp-modal-footer>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+            <button type="button" class="btn btn-primary" id="btnSaveContinue">@L["SaveAndContinue"]</button>
+            <button type="submit" class="btn btn-primary">@L["Save"]</button>
+        </abp-modal-footer>
+
+    </abp-modal>
+</form>
+
+@* Scripts are loaded via ModalManager.scriptUrl to avoid cache issues *@

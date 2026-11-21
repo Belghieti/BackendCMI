@@ -1,0 +1,143 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Volo.Abp.AspNetCore.Mvc.UI.Layout
+@using CMIBills.Creances.Permissions
+@using CMIBills.Creances.Web.Pages.Bills
+@using CMIBills.Web.Navigation
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Creances.Localization
+@inject IHtmlLocalizer<CreancesResource> L
+@inject IAuthorizationService Authorization
+@model IndexModel
+@inject IPageLayout PageLayout
+@{
+    PageLayout.Content.Title = L["Bills"].Value;
+    PageLayout.Content.MenuItemName = CMIBillsMenus.Bills;
+}
+
+@section styles
+{
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+}
+
+@section scripts
+{
+    <abp-script src="/Pages/Bills/index.js" />
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+}
+
+@section content_toolbar {
+
+    @if (await Authorization.IsGrantedAsync(CreancesPermissions.Bills.Create))
+    {
+        <abp-button id="NewBillButton" text="@L["NewBill"].Value" icon="plus" size="Small" button-type="Primary" />
+    }
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+}
+
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+
+<abp-card>
+    <abp-card-body>
+		<abp-row class="mb-3">
+            <abp-column size-md="_8" size-lg="_10">
+                <div class="mb-3">
+                    <form id="SearchForm" autocomplete="off">
+                        <div class="input-group">
+                            <input class="form-control page-search-filter-text" id="FilterText" placeholder="@L["Search"]"/>
+                            <abp-button button-type="Primary" type="submit" icon="search"/>
+                        </div>
+                    </form>
+                </div>
+            </abp-column>
+            <abp-column size-md="_4" size-lg="_2">
+                <div class="mb-3">
+                    <abp-button style="width:100%" id="AdvancedFilterSectionToggler" button-type="Outline_Primary">
+                        @L["Filters"]<i aria-hidden="true" class="fa ms-1 fa-angle-down"></i>
+                    </abp-button>
+                </div>
+            </abp-column>
+        </abp-row>
+
+        <abp-row id="AdvancedFilterSection" class="mt-3" style="display: none;">
+            <abp-column size="_3">
+                <abp-input asp-for="BillerIdFilter" label="@L["BillerId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ReferenceFilter" label="@L["Reference"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="ExternalReferenceFilter" label="@L["ExternalReference"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="NameFilter" label="@L["Name"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="DescriptionFilter" label="@L["Description"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CategoryFilter" label="@L["Category"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="CurrencyFilter" label="@L["Currency"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="PriorityFilter" label="@L["Priority"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="StatusFilter" label="@L["Status"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="FtouratiIdFilter" label="@L["FtouratiId"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="SyncDateFilterMin" label="@L["MinSyncDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-date-picker auto-update-input="false" today-button-classes="btn-primary" asp-for="SyncDateFilterMax" label="@L["MaxSyncDate"].Value" />
+            </abp-column>
+
+            <abp-column size="_3">
+                <abp-select asp-for="IsActiveFilter" label="@L["IsActive"].Value" />
+            </abp-column>
+            <abp-column size="_3">
+                <abp-input asp-for="NotesFilter" label="@L["Notes"].Value" />
+            </abp-column>
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        </abp-row>
+
+
+        <abp-table striped-rows="true" id="BillsTable">
+            <thead>
+				<tr>				    
+					<th>@L["Actions"]</th>
+					<th>@L["BillerId"]</th>
+					<th>@L["Reference"]</th>
+					<th>@L["ExternalReference"]</th>
+					<th>@L["Name"]</th>
+					<th>@L["Description"]</th>
+					<th>@L["Category"]</th>
+					<th>@L["Currency"]</th>
+					<th>@L["Priority"]</th>
+					<th>@L["Status"]</th>
+					<th>@L["FtouratiId"]</th>
+					<th>@L["SyncDate"]</th>
+					<th>@L["IsActive"]</th>
+					<th>@L["Notes"]</th>
+
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+				</tr>
+            </thead>
+        </abp-table>
+    </abp-card-body>
+</abp-card>
+
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@

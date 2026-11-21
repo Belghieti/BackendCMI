@@ -1,0 +1,92 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.PointsOfServices
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.PointsOfServices;
+@using System.Globalization
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model EditModalModel
+@{
+    Layout = null;
+}
+
+<form data-ajaxForm="true" asp-page="/PointsOfServices/EditModal" autocomplete="off">
+    <abp-modal id="PointsOfServiceEditModal" size="ExtraLarge">
+        <abp-modal-header title="@L["Update"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+            <abp-input asp-for="PointsOfService.ConcurrencyStamp" hidden="true" suppress-label="true"/>
+
+            <ul class="nav nav-tabs mb-3" id="pdvEditTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="pdv-details-edit-tab" data-bs-toggle="tab" data-bs-target="#pdv-details-edit" type="button" role="tab" aria-controls="pdv-details-edit" aria-selected="true">@L["PdvDetails"]</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="payment-methods-edit-tab" data-bs-toggle="tab" data-bs-target="#payment-methods-edit" type="button" role="tab" aria-controls="payment-methods-edit" aria-selected="false">@L["PaymentMethods"]</button>
+                </li>
+            </ul>
+            <div class="tab-content" id="pdvEditTabContent">
+                <div class="tab-pane fade show active" id="pdv-details-edit" role="tabpanel" aria-labelledby="pdv-details-edit-tab">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <abp-input asp-for="PointsOfService.Name" />
+                            <abp-input asp-for="PointsOfService.Code" />
+                            <abp-input asp-for="PointsOfService.Description" />
+                            <abp-input asp-for="PointsOfService.IsActive" />
+                            <abp-select asp-for="PointsOfService.PdvTypeId" asp-items="Model.PdvTypes" label="@L["PdvType"]" />
+                            <abp-input asp-for="PointsOfService.OperatingHours" />
+                            <abp-input asp-for="PointsOfService.Timezone" />
+                            <abp-input asp-for="PointsOfService.MaxDailyLimit" data-val="false" />
+                            <abp-input asp-for="PointsOfService.MaxMonthlyLimit" data-val="false" />
+                            <abp-input asp-for="PointsOfService.GeofenceRadius" />
+                            <abp-input asp-for="PointsOfService.MaintenanceSchedule" />
+                        </div>
+                        <div class="col-md-6">
+                            <abp-input asp-for="PointsOfService.CurrentDailyVolume" data-val="false" />
+                            <abp-input asp-for="PointsOfService.CurrentMonthlyVolume" data-val="false" />
+                            <abp-input asp-for="PointsOfService.Latitude" />
+                            <abp-input asp-for="PointsOfService.Longitude" />
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="PointsOfService.LastMaintenanceDate" />
+                                </div>
+                                <div class="col-md-6">
+                                    <abp-date-picker auto-update-input="true" today-button-classes="btn-primary" asp-for="PointsOfService.NextMaintenanceDate" />
+                                </div>
+                            </div>
+                            <abp-select asp-for="PointsOfService.ParentActorId" asp-items="Model.Parents" label="@L["Parents"]" />
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="payment-methods-edit" role="tabpanel" aria-labelledby="payment-methods-edit-tab">
+                    <div class="form-group">
+                        <label>Méthodes de paiement disponibles :</label>
+                        @foreach (var pm in Model.PaymentMethods)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="SelectedPaymentMethods" value="@pm.Value" id="pm_edit_@pm.Value">
+                                <label class="form-check-label" for="pm_edit_@pm.Value">
+                                    @pm.Text
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <button type="button" id="btnUpdatePaymentMethods" class="btn btn-primary mt-3">Mettre à jour les méthodes de paiement</button>
+                </div>
+            </div>
+        </abp-modal-body>
+
+        <abp-modal-footer>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@L["Cancel"]</button>
+            <button type="button" class="btn btn-primary" id="btnSaveContinueEdit">@L["SaveAndContinue"]</button>
+            <button type="submit" class="btn btn-primary">@L["Save"]</button>
+        </abp-modal-footer>
+    </abp-modal>
+</form>
+
+@section scripts {
+    <script src="~/libs/abp/core/abp.modals.js"></script>
+    <script src="~/Pages/PointsOfServices/editModal.js?v=1"></script>
+}

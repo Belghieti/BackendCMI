@@ -1,0 +1,44 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.Payment.Localization
+@using CMIBills.Web.Pages.PaymentMethods
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.Payment.PaymentMethods
+@model DetailModalModel
+@{
+    Layout = null;
+}
+
+<form autocomplete="off">
+    <abp-modal id="PaymentMethodDetailModal">
+        <abp-modal-header title="payementMethodDetails"></abp-modal-header>
+        <abp-modal-body>
+            <abp-input asp-for="Id" />
+            <abp-input asp-for="PaymentMethod.Name" readonly="true" />
+            <abp-input asp-for="PaymentMethod.Code" readonly="true" />
+            <abp-input asp-for="PaymentMethod.Description" readonly="true" />
+            <abp-input asp-for="PaymentMethod.Provider" readonly="true" />
+            <div class="form-group">
+                <label>Is Active</label>
+                <input class="form-control" value="@(Model.PaymentMethod.IsActive ? "Actif" : "Inactif")" readonly />
+            </div>
+            <abp-input asp-for="PaymentMethod.MinAmount" readonly="true" />
+            <abp-input asp-for="PaymentMethod.MaxAmount" readonly="true" />
+            <abp-input asp-for="PaymentMethod.TransactionFee" readonly="true" />
+            <abp-input asp-for="PaymentMethod.SupportedCurrencies" readonly="true" />
+            <abp-input asp-for="PaymentMethod.RequiredFields" readonly="true" />
+            <abp-input asp-for="PaymentMethod.Configuration" readonly="true" />
+            <abp-input asp-for="PaymentMethod.ApiEndpoint" readonly="true" />
+            <div class="form-group">
+                <label>Is Active</label>
+                <input class="form-control" value="@(Model.PaymentMethod.TestMode ? "Actif" : "Inactif")" readonly />
+            </div>
+            <abp-input asp-for="PaymentMethod.Priority" readonly="true" />
+            <abp-input asp-for="PaymentMethod.IconUrl" readonly="true" />
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Cancel | AbpModalButtons.Save)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>
+

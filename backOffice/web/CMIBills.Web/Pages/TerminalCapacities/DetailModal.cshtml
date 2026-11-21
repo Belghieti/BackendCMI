@@ -1,0 +1,37 @@
+﻿@page
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CMIBills.MerchantConfiguration.Localization
+@using CMIBills.MerchantConfiguration.Web.Pages.TerminalCapacities
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Modal
+@using CMIBills.MerchantConfiguration.TerminalCapacities
+@inject IHtmlLocalizer<MerchantConfigurationResource> L
+@model DetailModalModel
+@{
+    Layout = null;
+}
+<form autocomplete="off">
+    <abp-modal id="TerminalCapacityDetailModal">
+        <abp-modal-header title="@L["terminalCapacityDetails"].Value"></abp-modal-header>
+
+        <abp-modal-body>
+            <abp-input asp-for="Id" readonly="true" />
+
+            <abp-input asp-for="terminalCapacity.ConcurrencyStamp" hidden="true" suppress-label="true" />
+            <abp-input asp-for="terminalCapacity.Name" readonly="true" />
+            <abp-input asp-for="terminalCapacity.Description" readonly="true" />
+            <div class="form-group">
+                <label>@L["IsActive"]</label>
+                <input class="form-control" value="@(Model.terminalCapacity.IsActive ? "Actif" : "Inactif")" readonly />
+            </div>
+            <br />
+            <abp-input asp-for="terminalCapacity.CapacityType" readonly="true" />
+            <abp-input asp-for="terminalCapacity.MaxValue" readonly="true" />
+            <abp-input asp-for="terminalCapacity.Unit" readonly="true" />
+            <abp-input asp-for="terminalCapacity.MeasurementMethod" readonly="true" />            
+            <abp-input asp-for="terminalCapacity.BenchmarkValue" readonly="true" />
+        </abp-modal-body>
+
+        <abp-modal-footer buttons="@(AbpModalButtons.Close)">
+        </abp-modal-footer>
+    </abp-modal>
+</form>

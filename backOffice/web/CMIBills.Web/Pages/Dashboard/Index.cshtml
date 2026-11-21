@@ -1,0 +1,143 @@
+@page
+@using Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Card
+@model CMIBills.Web.Pages.Dashboard.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid">
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Terminaux</span>
+                        <i class="fa fa-tablet-alt text-secondary"></i>
+                    </div>
+                    <div class="h3 mt-2">@Model.TotalTerminals</div>
+                    <div class="@(Model.TerminalsVariation > 0 ? "text-success" : Model.TerminalsVariation < 0 ? "text-danger" : "text-muted") small">
+                        @(Model.TerminalsVariation > 0 ? "+" : "")@Model.TerminalsVariation.ToString("F1")% vs hier
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Points de Ventes</span>
+                        <i class="fa fa-check-circle text-success"></i>
+                    </div>
+                    <div class="h3 mt-2">@Model.TotalPointsOfServices</div>
+                    <div class="@(Model.PointsOfServicesVariation > 0 ? "text-success" : Model.PointsOfServicesVariation < 0 ? "text-danger" : "text-muted") small">
+                        @(Model.PointsOfServicesVariation > 0 ? "+" : "")@Model.PointsOfServicesVariation.ToString("F1")% vs hier
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Operators</span>
+                        <i class="fa fa-coins text-warning"></i>
+                    </div>
+                    <div class="h3 mt-2">@Model.TotalOperators</div>
+                    <div class="@(Model.OperatorsVariation > 0 ? "text-success" : Model.OperatorsVariation < 0 ? "text-danger" : "text-muted") small">
+                        @(Model.OperatorsVariation > 0 ? "+" : "")@Model.OperatorsVariation.ToString("F1")% vs hier
+                    </div>
+                </div>
+            </div>
+        </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Transactions (7j)</span>
+                                <i class="fa fa-receipt text-primary"></i>
+                            </div>
+                            <div class="h3 mt-2">@Model.TotalTransactions.ToString("N0")</div>
+                            <div class="@(Model.TransactionsVariation > 0 ? "text-success" : Model.TransactionsVariation < 0 ? "text-danger" : "text-muted") small">
+                                @(Model.TransactionsVariation > 0 ? "+" : "")@Model.TransactionsVariation.ToString("F1")% vs hier
+                            </div>
+                        </div>
+                    </div>
+                </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Activité 7 jours</span>
+                    <span class="text-muted small">Transactions & Taux succès</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartActivity" style="height:280px;"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Statut terminaux</span>
+                    <span class="text-muted small">Répartition</span>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartStatus" style="height:280px;"></canvas>
+                    <div class="mt-3 small text-muted">
+                        Actifs 72% · Inactifs 18% · Panne 6% · Maintenance 4%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header">Top 10 Créances (volume)</div>
+                <div class="card-body">
+                    <canvas id="chartTopBills" style="height:260px;"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header">Terminaux à risque</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Terminal</th>
+                                <th>PDV</th>
+                                <th>Signal</th>
+                                <th>Batterie</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>TRM-01923</td><td>PDV Alpha</td><td><span class="text-danger">Faible</span></td><td>12%</td></tr>
+                            <tr><td>TRM-02771</td><td>PDV Zeta</td><td>Moyen</td><td><span class="text-warning">21%</span></td></tr>
+                            <tr><td>TRM-03002</td><td>PDV Omega</td><td><span class="text-danger">Faible</span></td><td>9%</td></tr>
+                            <tr><td>TRM-01118</td><td>PDV Beta</td><td>Bon</td><td>18%</td></tr>
+                            <tr><td>TRM-01877</td><td>PDV Delta</td><td>Moyen</td><td>25%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Pass transaction data from server to JavaScript
+        window.dashboardData = @Html.Raw(Json.Serialize(Model.Last7DaysTransactions));
+    </script>
+    <script src="~/Pages/Dashboard/index.js?v=2"></script>
+}
+
+
